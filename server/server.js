@@ -21,6 +21,9 @@ const DB_FILE = path.join(DATA_DIR, 'db.json');
 const PHOTOS = path.join(DATA_DIR, 'photos');
 const TRASH = path.join(DATA_DIR, 'trash');
 const SECRET_FILE = path.join(DATA_DIR, 'secret.txt');
+const IMMICH_KEY_FILE = path.join(DATA_DIR, 'immich-key.txt');
+const IMMICH_URL = (process.env.IMMICH_URL || '').replace(/\/$/, '');
+const IMMICH_ALBUM = process.env.IMMICH_ALBUM || 'TS';
 for (const d of [DATA_DIR, PHOTOS, TRASH]) fs.mkdirSync(d, { recursive: true });
 
 // Une table = une liste de lignes. Mêmes colonnes que l'ancien Sheets.
@@ -114,6 +117,38 @@ function trashPhoto(fileId) {
   try { fs.renameSync(path.join(PHOTOS, fileId), path.join(TRASH, fileId)); } catch { /* déjà partie */ }
 }
 
+// ─── Album Immich (jeu « Nos souvenirs ») ─────────────────────
+// La clé Immich reste sur le serveur : l'appli ne la voit jamais.
+// Seules les photos de l'album sont servies (liste en cache 10 min).
+let album = { at: 0, items: [], ids: new Set() };
+
+async function immich(pathname, init = {}) {
+  const key = fs.readFileSync(IMMICH_KEY_FILE, 'utf8').trim();
+  const res = await fetch(IMMICH_URL + pathname, { ...init, headers: { 'x-api-key': key, Accept: 'application/json', ...(init.headers || {}) } });
+  if (!res.ok) throw new Error(`Immich a répondu ${res.status} (${pathname})`);
+  return res;
+}
+
+async function souvenirs() {
+  if (!IMMICH_URL || !fs.existsSync(IMMICH_KEY_FILE)) throw new Error('Album Immich non configuré.');
+  if (Date.now() - album.at < 10 * 60 * 1000) return album.items;
+  const albums = await (await immich('/api/albums')).json();
+  const found = albums.find((a) => (a.albumName || '').trim().toLowerCase() === IMMICH_ALBUM.toLowerCase());
+  if (!found) throw new Error(`Album « ${IMMICH_ALBUM} » introuvable dans Immich.`);
+  const items = [];
+  for (let page = 1; page && page < 50; ) {
+    const body = { albumIds: [found.id], type: 'IMAGE', withExif: true, size: 1000, page };
+    const r = await (await immich('/api/search/metadata', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
+    for (const a of r.assets?.items || []) {
+      if (a.type !== 'IMAGE' || a.isTrashed) continue;
+      items.push({ id: a.id, date: a.localDateTime || a.fileCreatedAt, city: a.exifInfo?.city || undefined });
+    }
+    page = r.assets?.nextPage ? Number(r.assets.nextPage) : 0;
+  }
+  album = { at: Date.now(), items, ids: new Set(items.map((i) => i.id)) };
+  return items;
+}
+
 // ─── Code secret ──────────────────────────────────────────────
 function checkSecret(secret) {
   let expected = '';
@@ -134,6 +169,7 @@ function handle(req) {
     case 'insert': case 'update': case 'upsert': case 'delete': { const r = applyOp(req); saveDb(); return r; }
     case 'uploadPhoto': return uploadPhoto(req);
     case 'trashPhoto': trashPhoto(req.file_id); return true;
+    case 'souvenirs': return souvenirs();
     default: throw new Error('Action inconnue : ' + req.action);
   }
 }
@@ -175,6 +211,22 @@ http.createServer((req, res) => {
     return;
   }
 
+  if (req.method === 'GET' && p.startsWith('/souvenirs/')) {
+    const id = p.slice('/souvenirs/'.length);
+    (album.ids.has(id) ? Promise.resolve() : souvenirs().catch(() => {}))
+      .then(() => {
+        if (!album.ids.has(id)) throw new Error('hors album');
+        return immich(`/api/assets/${id}/thumbnail?size=preview`, { headers: { Accept: 'image/*' } })
+      })
+      .then(async (r) => {
+        const buf = Buffer.from(await r.arrayBuffer());
+        res.writeHead(200, { 'Content-Type': r.headers.get('content-type') || 'image/jpeg', 'Content-Length': buf.length, 'Cache-Control': 'private, max-age=604800' });
+        res.end(buf);
+      })
+      .catch(() => send(res, 404, { ok: false }));
+    return;
+  }
+
   if (p === '/api' && req.method === 'GET') return send(res, 200, { ok: true, data: 'Bulle API' });
   if (p !== '/api' || req.method !== 'POST') return send(res, 404, { ok: false, error: 'Introuvable' });
 
@@ -185,12 +237,12 @@ http.createServer((req, res) => {
     if (size > MAX_BODY) { send(res, 413, { ok: false, error: 'Fichier trop gros.' }); req.destroy(); }
     else chunks.push(c);
   });
-  req.on('end', () => {
+  req.on('end', async () => {
     if (res.writableEnded) return;
     try {
       const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
       checkSecret(body.secret);
-      send(res, 200, { ok: true, data: handle(body) });
+      send(res, 200, { ok: true, data: await handle(body) });
     } catch (err) {
       send(res, 200, { ok: false, error: String((err && err.message) || err) });
     }

@@ -21,7 +21,7 @@ import {
 } from '../services/adeuxContent';
 import { pickRandom, pickFresh, shuffle } from '../services/random';
 import { playersOrDefault } from '../services/settings';
-import { config, refresh, onRefresh } from '../services/api';
+import { config, refresh, onRefresh, fetchSouvenirs } from '../services/api';
 import {
   questionOfDay, dailyAnswers, answerToday, dailyHistory,
   defiOfWeek, defiDone, setDefiDone, defiStreak, changeDefi,
@@ -470,26 +470,59 @@ const VersetACompleter: React.FC<ExperienceProps> = ({ onFinish }) => {
 type SouvenirMode = 'photo' | 'chrono' | 'lieu';
 const SOUVENIR_LABELS: Record<SouvenirMode, string> = { photo: 'Photo mystère', chrono: 'Chronologie', lieu: 'Où était-ce ?' };
 
+// Photos du jeu : l'album Immich « TS » (serveur maison). Si l'album n'est pas
+// joignable (ex. version de test sur GitHub Pages), on se rabat sur les instants.
+type Pool = { status: 'loading' | 'album' | 'instants'; items: Memory[] };
+let albumCache: Memory[] | null = null;
+
+function useSouvenirPool(): Pool {
+  const memories = useMemoryStore((s) => s.memories);
+  const [album, setAlbum] = useState<Memory[] | null | 'error'>(albumCache);
+  useEffect(() => {
+    if (albumCache) return;
+    fetchSouvenirs()
+      .then((list) => {
+        albumCache = list.map((p) => ({
+          id: p.id, text: '', date: p.date, location: p.city, photo_url: `./souvenirs/${p.id}`,
+          ambiance: 'calme', source: 'manual', created_at: p.date, updated_at: p.date,
+        }) as Memory);
+        setAlbum(albumCache);
+      })
+      .catch(() => setAlbum('error'));
+  }, []);
+  if (album === null) return { status: 'loading', items: [] };
+  if (album === 'error') return { status: 'instants', items: memories };
+  return { status: 'album', items: album };
+}
+
+const PoolContext = React.createContext<Memory[]>([]);
+const usePool = () => React.useContext(PoolContext);
+
 const NosSouvenirs: React.FC<ExperienceProps> = (props) => {
   const [mode, setMode] = useState<SouvenirMode>('photo');
+  const pool = useSouvenirPool();
+  if (pool.status === 'loading') return <p className="muted">Chargement de l'album TS…</p>;
   return (
-    <div className="stack">
-      <div className="segmented">
-        {(Object.keys(SOUVENIR_LABELS) as SouvenirMode[]).map((m) => (
-          <button key={m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>{SOUVENIR_LABELS[m]}</button>
-        ))}
+    <PoolContext.Provider value={pool.items}>
+      <div className="stack">
+        <div className="segmented">
+          {(Object.keys(SOUVENIR_LABELS) as SouvenirMode[]).map((m) => (
+            <button key={m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>{SOUVENIR_LABELS[m]}</button>
+          ))}
+        </div>
+        {pool.status === 'instants' && <p className="muted small">Album TS indisponible ici : le jeu utilise vos instants.</p>}
+        {mode === 'photo' && <PhotoMystere key="photo" {...props} />}
+        {mode === 'chrono' && <Chronologie key="chrono" {...props} />}
+        {mode === 'lieu' && <OuEtaitCe key="lieu" {...props} />}
       </div>
-      {mode === 'photo' && <PhotoMystere key="photo" {...props} />}
-      {mode === 'chrono' && <Chronologie key="chrono" {...props} />}
-      {mode === 'lieu' && <OuEtaitCe key="lieu" {...props} />}
-    </div>
+    </PoolContext.Provider>
   );
 };
 
 const BLUR_LEVELS = [28, 16, 8, 0];
 
 const PhotoMystere: React.FC<ExperienceProps> = ({ onFinish, onCreateMemoryFor }) => {
-  const all = useMemoryStore((s) => s.memories);
+  const all = usePool();
   const withPhoto = useMemo(() => all.filter((m) => !!m.photo_url), [all]);
   const { players, scores, add, hasPoints } = useScores();
   const [pick, setPick] = useState<Memory | null>(() => pickRandom(withPhoto));
@@ -497,7 +530,7 @@ const PhotoMystere: React.FC<ExperienceProps> = ({ onFinish, onCreateMemoryFor }
   const [found, setFound] = useState<string | null>(null);
   const [seen, setSeen] = useState<string[]>([]);
 
-  if (withPhoto.length < 3 || !pick) return <Empty text="Il faut au moins 3 instants avec photo pour ce mode." onClose={() => onFinish()} />;
+  if (withPhoto.length < 3 || !pick) return <Empty text="Il faut au moins 3 photos pour ce mode." onClose={() => onFinish()} />;
   const revealed = found !== null || level === BLUR_LEVELS.length - 1;
   const points = BLUR_LEVELS.length - 1 - level;
   const next = () => {
@@ -521,10 +554,10 @@ const PhotoMystere: React.FC<ExperienceProps> = ({ onFinish, onCreateMemoryFor }
       </div>
       {revealed ? (
         <div className="stack-sm">
-          <p className="ink" style={{ margin: 0 }}>{pick.text}</p>
+          {pick.text && <p className="ink" style={{ margin: 0 }}>{pick.text}</p>}
           <p className="muted small">{formatDate(pick.date)}{pick.location ? `, ${pick.location}` : ''}{found ? `. Reconnue par ${found}.` : ''}</p>
           <GameFooter nextLabel="Photo suivante" onNext={next} onEnd={() => onFinish('Nos souvenirs, photo mystère', hasPoints ? { scores } : undefined)} />
-          <KeepMoment onCreateMemoryFor={onCreateMemoryFor} prefill={{ text: `Redécouvert : ${pick.text}`, source_id: 'souvenirs' }} />
+          <KeepMoment onCreateMemoryFor={onCreateMemoryFor} prefill={{ text: `Redécouvert : ${pick.text || `souvenir du ${formatDate(pick.date)}${pick.location ? `, ${pick.location}` : ''}`}`, source_id: 'souvenirs' }} />
         </div>
       ) : (
         <div className="stack-sm">
@@ -542,7 +575,7 @@ const PhotoMystere: React.FC<ExperienceProps> = ({ onFinish, onCreateMemoryFor }
 const dayOf = (m: Memory) => (m.date || m.created_at || '').slice(0, 10);
 
 const Chronologie: React.FC<ExperienceProps> = ({ onFinish }) => {
-  const memories = useMemoryStore((s) => s.memories);
+  const memories = usePool();
   const dated = useMemo(() => memories.filter((m) => dayOf(m)), [memories]);
   const { players, scores, add, hasPoints } = useScores();
   const [round, setRound] = useState(0);
@@ -556,7 +589,7 @@ const Chronologie: React.FC<ExperienceProps> = ({ onFinish }) => {
   const [pair, setPair] = useState(drawPair);
   const [answer, setAnswer] = useState<string | null>(null);
 
-  if (new Set(dated.map(dayOf)).size < 4 || !pair) return <Empty text="Il faut au moins 4 instants à des dates différentes pour ce mode." onClose={() => onFinish()} />;
+  if (new Set(dated.map(dayOf)).size < 4 || !pair) return <Empty text="Il faut au moins 4 photos à des dates différentes pour ce mode." onClose={() => onFinish()} />;
   const player = players[round % 2];
   const first = dayOf(pair[0]) < dayOf(pair[1]) ? pair[0].id : pair[1].id;
 
@@ -568,9 +601,10 @@ const Chronologie: React.FC<ExperienceProps> = ({ onFinish }) => {
         <button key={m.id} className={`choice${answer ? (m.id === first ? ' good' : m.id === answer ? ' bad' : '') : ''}`}
           onClick={() => { if (!answer) { setAnswer(m.id); if (m.id === first) add(player); } }}
           style={{ textAlign: 'left', display: 'flex', gap: 12, alignItems: 'center', fontWeight: 500 }}>
-          {m.photo_url && <img src={m.photo_url} alt="" style={{ width: 52, height: 52, borderRadius: 10, objectFit: 'cover', flexShrink: 0 }} />}
+          {m.photo_url && <img src={m.photo_url} alt="" style={{ width: m.text ? 52 : 110, height: m.text ? 52 : 110, borderRadius: 10, objectFit: 'cover', flexShrink: 0 }} />}
           <span style={{ flex: 1 }}>
             {m.text.length > 90 ? `${m.text.slice(0, 90)}…` : m.text}
+            {!m.text && !answer && <span className="muted small">Photo {m.id === pair[0].id ? 'A' : 'B'}</span>}
             {answer && <span className="muted small" style={{ display: 'block', marginTop: 4 }}>{formatDate(dayOf(m))}</span>}
           </span>
         </button>
@@ -582,7 +616,7 @@ const Chronologie: React.FC<ExperienceProps> = ({ onFinish }) => {
 };
 
 const OuEtaitCe: React.FC<ExperienceProps> = ({ onFinish }) => {
-  const memories = useMemoryStore((s) => s.memories);
+  const memories = usePool();
   const located = useMemo(() => memories.filter((m) => m.location?.trim()), [memories]);
   const places = useMemo(() => [...new Set(located.map((m) => m.location!.trim()))], [located]);
   const { players, scores, add, hasPoints } = useScores();
@@ -596,7 +630,7 @@ const OuEtaitCe: React.FC<ExperienceProps> = ({ onFinish }) => {
   const [q, setQ] = useState(draw);
   const [answer, setAnswer] = useState<string | null>(null);
 
-  if (places.length < 4 || !q) return <Empty text="Il faut des instants dans au moins 4 lieux différents pour ce mode." onClose={() => onFinish()} />;
+  if (places.length < 4 || !q) return <Empty text="Il faut des photos prises dans au moins 4 lieux différents pour ce mode." onClose={() => onFinish()} />;
   const player = players[round % 2];
   const right = q.m.location!.trim();
 
@@ -605,7 +639,7 @@ const OuEtaitCe: React.FC<ExperienceProps> = ({ onFinish }) => {
       <ScoreStrip scores={scores} turn={player} />
       <p className="muted">À {player} : où était-ce ?</p>
       {q.m.photo_url && <img src={q.m.photo_url} alt="" style={{ width: '100%', maxHeight: 200, objectFit: 'cover', borderRadius: 'var(--radius-md)' }} />}
-      <p className="prompt-box">{q.m.text}</p>
+      {q.m.text && <p className="prompt-box">{q.m.text}</p>}
       <div className="option-grid">
         {q.options.map((o) => (
           <button key={o} className={`choice${answer ? (o === right ? ' good' : o === answer ? ' bad' : '') : ''}`}

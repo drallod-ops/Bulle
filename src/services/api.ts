@@ -91,6 +91,12 @@ async function call<T = any>(action: string, payload: Record<string, any> = {}, 
   return json.data as T;
 }
 
+/** Photos de l'album Immich « TS » (serveur maison uniquement). */
+export type Souvenir = { id: string; date: string; city?: string };
+export async function fetchSouvenirs(): Promise<Souvenir[]> {
+  return call<Souvenir[]>('souvenirs');
+}
+
 /** Vérifie une adresse et un code avant de les enregistrer. */
 export async function testConnection(url: string, secret: string): Promise<void> {
   await call('ping', {}, { url, secret });
