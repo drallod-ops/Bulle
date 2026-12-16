@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { Game, GameSession } from '../types';
-import { createGameSession as createGameSessionRemote, getGameSessions, type SessionResult } from '../services/adeuxContent';
+import type { SessionResult } from '../services/adeuxContent';
 import { deleteGameSessionRemote } from '../services/db';
 
 interface GameStore {
@@ -19,17 +19,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
   sessions: [],
   setGames: (games) => set({ games }),
   setSessions: (sessions) => set({ sessions }),
-  loadSessions: async () => {
-    try {
-      set({ sessions: await getGameSessions() });
-    } catch {
-      /* les scores restent consultables au prochain chargement */
-    }
-  },
-  logSession: async (gameId, summary, result) => {
-    const saved = await createGameSessionRemote(gameId, summary, result);
-    set((state) => ({ sessions: [saved, ...state.sessions] }));
-  },
+  loadSessions: async () => {},
+  // Les parties et les scores ne sont plus enregistrés (choix de Steve, déc. 2026).
+  logSession: async () => {},
   deleteSession: async (id) => {
     set((state) => ({ sessions: state.sessions.filter((s) => s.id !== id) }));
     await deleteGameSessionRemote(id);

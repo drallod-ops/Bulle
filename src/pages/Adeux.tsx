@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Shuffle, History, X, Users, Split, Timer, Brain, Target, MessageCircleHeart, BookOpen, Images, RefreshCw, Check } from 'lucide-react';
+import { Shuffle, Users, Split, Timer, Brain, Target, MessageCircleHeart, BookOpen, Images, RefreshCw, Check } from 'lucide-react';
 import { Button, Modal } from '../components/UI';
 import { useMemoryStore } from '../stores/memoryStore';
 import { useGameStore } from '../stores/gameStore';
@@ -28,7 +28,7 @@ import {
 } from '../services/daily';
 import { formatDate } from '../services/time';
 import { persoJePense, persoTuPreferes, isQuestionTheme } from '../services/perso';
-import type { GameSession, Memory } from '../types';
+import type { Memory } from '../types';
 import { CONTEXT } from '../theme';
 
 type Prefill = { text: string; source_id: string };
@@ -55,7 +55,6 @@ function useRefreshTick() {
 export const AdeuxPage: React.FC<{ onCreateMemoryFor?: (prefill: Prefill) => void; initialGame?: string | null }> = ({ onCreateMemoryFor, initialGame }) => {
   const [activeId, setActiveId] = useState<string | null>(initialGame || null);
   const [duree, setDuree] = useState<Duree | 'tout'>('tout');
-  const [showHistory, setShowHistory] = useState(false);
   const logSession = useGameStore((s) => s.logSession);
   const games = DEFAULT_GAMES.filter((g) => duree === 'tout' || g.duree.includes(duree));
 
@@ -81,9 +80,6 @@ export const AdeuxPage: React.FC<{ onCreateMemoryFor?: (prefill: Prefill) => voi
           onClick={() => setActiveId(pickRandom(games.map((g) => g.id)))}>
           <Shuffle size={16} /> Au hasard
         </Button>
-        <Button variant="secondary" onClick={() => setShowHistory(true)} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <History size={16} /> Historique
-        </Button>
       </div>
 
       <div className="game-grid">
@@ -107,54 +103,6 @@ export const AdeuxPage: React.FC<{ onCreateMemoryFor?: (prefill: Prefill) => voi
         onCreateMemoryFor={onCreateMemoryFor}
       />
 
-      <Modal isOpen={showHistory} onClose={() => setShowHistory(false)} title="Historique des jeux">
-        <GameHistory />
-      </Modal>
-    </div>
-  );
-};
-
-// ─── Historique (sans palmarès) ──────────────────────────────
-const GameHistory: React.FC = () => {
-  const sessions = useGameStore((s) => s.sessions);
-  const deleteSession = useGameStore((s) => s.deleteSession);
-  const stats = useMemo(() => {
-    const coop = sessions.filter((s) => s.mode === 'coop' && s.scores);
-    const best = (id: string) => coop.filter((s) => s.game_id === id).reduce((m, s) => Math.max(m, s.scores?.ensemble ?? 0), 0);
-    const thisMonth = sessions.filter((s) => s.played_at.slice(0, 7) === new Date().toISOString().slice(0, 7)).length;
-    return { total: sessions.length, thisMonth, phase: best('tu-preferes'), versets: best('verset') };
-  }, [sessions]);
-
-  if (sessions.length === 0) return <p className="muted">Aucune partie pour l'instant. Vos moments de jeu apparaîtront ici.</p>;
-
-  return (
-    <div className="stack">
-      <div className="board">
-        <div className="board-cell"><span className="big">{stats.thisMonth}</span><span className="label">parties ce mois-ci</span></div>
-        <div className="board-cell"><span className="big">{stats.total}</span><span className="label">parties en tout</span></div>
-        <div className="board-cell"><span className="big">{stats.phase}</span><span className="label">record « en phase »</span></div>
-        <div className="board-cell"><span className="big">{stats.versets}</span><span className="label">versets retrouvés d'affilée</span></div>
-      </div>
-      <div>
-        {sessions.slice(0, 40).map((s) => <HistoryItem key={s.id} session={s} onDelete={() => deleteSession(s.id)} />)}
-      </div>
-    </div>
-  );
-};
-
-const HistoryItem: React.FC<{ session: GameSession; onDelete: () => void }> = ({ session, onDelete }) => {
-  const scores = session.scores
-    ? session.mode === 'coop'
-      ? `${session.scores.ensemble ?? 0} ensemble`
-      : Object.entries(session.scores).map(([k, v]) => `${k} ${v}`).join(', ')
-    : null;
-  return (
-    <div className="history-item">
-      <div style={{ flex: 1 }}>
-        <div>{session.summary || gameName(session.game_id)}</div>
-        <div className="meta">{formatDate(session.played_at, false)}{scores ? `, ${scores}` : ''}</div>
-      </div>
-      <button className="icon-btn" onClick={onDelete} aria-label="Supprimer cette partie"><X size={14} /></button>
     </div>
   );
 };

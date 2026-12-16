@@ -72,7 +72,7 @@ export const SetupScreen: React.FC<{ onDone: () => void }> = ({ onDone }) => {
 
       {step === 'names' && (
         <>
-          <p className="muted">Vos deux prénoms, pour l'historique et les scores des jeux.</p>
+          <p className="muted">Vos deux prénoms, utilisés dans les jeux.</p>
           <input className="field" placeholder="Premier prénom" value={names[0]} onChange={(e) => setNames([e.target.value, names[1]])} autoFocus />
           <input className="field" placeholder="Second prénom" value={names[1]} onChange={(e) => setNames([names[0], e.target.value])} />
           {error && <p className="error-text">{error}</p>}

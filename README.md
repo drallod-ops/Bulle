@@ -1,7 +1,19 @@
 # Bulle
 
 Application à deux : Le Sofa, Instants, À deux (jeux et scores), Envies, Prière.
-React + Vite + TypeScript. Les données vivent dans un Google Sheets, les photos dans Google Drive, via un petit Apps Script qui sert d'API. Hébergement : GitHub Pages.
+React + Vite + TypeScript.
+
+## Deux versions
+
+| | Vraie Bulle | Version de test |
+|---|---|---|
+| Adresse | https://serveur-maison.tail050d9f.ts.net/bulle/ (Tailscale) | GitHub Pages |
+| Données | serveur maison (`server/`) | Google Sheets + Drive (Apps Script) |
+| Mise à jour | branche **prod** (vérifiée toutes les 5 min) | branche **main** (à chaque push) |
+
+Mettre en prod = amener `main` sur `prod`, une fois la version de test vérifiée.
+
+Le dossier `server/` remplace l'Apps Script sur le serveur maison : même API (`ping`, `bootstrap`, `batch`, `uploadPhoto`…), données dans `db.json`, photos sur disque. Les parties et les scores ne sont plus enregistrés.
 
 Installation : voir [INSTALL.md](./INSTALL.md).
 

@@ -1,4 +1,7 @@
-name: Déployer sur GitHub Pages
+name: Déployer sur GitHub Pages (version TEST, base Google)
+
+# GitHub Pages = version de test : elle utilise le Google Sheets comme base
+# de test. La vraie Bulle (serveur maison) suit la branche « prod ».
 
 on:
   push:

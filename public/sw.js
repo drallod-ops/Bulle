@@ -1,9 +1,9 @@
 // Service worker de Bulle.
 // - Pages : réseau d'abord, copie en cache si hors ligne.
 // - Fichiers de l'app (JS, CSS, icônes) : cache d'abord, mis à jour en arrière-plan.
-// - Appels à l'Apps Script et photos Drive : jamais mis en cache ici
-//   (l'app garde déjà sa propre copie des données).
-const CACHE = 'bulle-v2';
+// - Appels à l'API (POST) : jamais mis en cache (l'app garde sa propre copie).
+// - Photos du serveur maison : gardées en cache (elles ne changent jamais).
+const CACHE = 'bulle-v3';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest'])).then(() => self.skipWaiting()));
