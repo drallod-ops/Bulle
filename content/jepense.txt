@@ -1,8 +1,89 @@
-un lieu
-un objet du quotidien
-une envie
-un souvenir
-une personne
-un plat
-un instant
-un événement à venir
+# Un objet de la maison
+La bouilloire
+Le canapé
+Le grille-pain
+Le tapis du salon
+Le réveil
+La planche à repasser
+L'aspirateur
+Le panier à linge
+La télécommande
+Le parapluie
+La boîte à couture
+Le miroir de l'entrée
+# Un aliment
+La raclette
+Le chocolat
+La baguette
+Les crêpes
+L'avocat
+Le riz
+Le poulet rôti
+La pizza
+La mangue
+Le fromage
+Les pâtes
+Les frites
+# Un lieu
+La plage
+La boulangerie
+L'église
+La gare
+L'hôpital
+Le supermarché
+Le cinéma
+La bibliothèque
+L'aéroport
+Le parc
+La piscine
+Le marché
+# Un animal
+Le chat
+Le pingouin
+La girafe
+Le hérisson
+L'éléphant
+Le dauphin
+La tortue
+Le perroquet
+Le lion
+L'abeille
+Le cheval
+Le chien
+# Un personnage de la Bible
+Noé
+Moïse
+David
+Goliath
+Esther
+Jonas
+Pierre
+Marie
+Abraham
+Daniel
+Zachée
+Ruth
+# Un métier
+Boulanger
+Pompier
+Infirmier
+Professeur
+Pilote
+Coiffeur
+Facteur
+Médecin
+Cuisinier
+Agriculteur
+Pasteur
+Architecte
+# Un moment de notre vie
+Notre mariage
+Notre premier rendez-vous
+Notre premier voyage ensemble
+Le jour de notre emménagement
+Notre premier Noël ensemble
+Une soirée chez des amis
+Un culte qui nous a marqués
+Un fou rire mémorable
+Notre dernier week-end
+Un repas de famille

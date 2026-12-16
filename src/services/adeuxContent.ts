@@ -99,7 +99,7 @@ export const DEFAULT_GAMES: (Game & { duree: Duree[]; distance?: boolean; scored
   {
     id: 'je-pense',
     name: 'Je pense à…',
-    description: "L'un pense à quelque chose, l'autre devine avec des questions fermées.",
+    description: "L'un pense à ce qu'il veut, l'autre devine avec des questions fermées.",
     icon: 'Brain',
     enabled: true,
     duree: ['moyen', 'soiree'],
@@ -107,14 +107,26 @@ export const DEFAULT_GAMES: (Game & { duree: Duree[]; distance?: boolean; scored
   {
     id: 'chrono-mots',
     name: 'Chrono-mots',
-    description: 'Faire deviner un maximum de mots avant la fin du sablier.',
+    description: 'Faire deviner un maximum de mots avant la fin du sablier. Vous choisissez qui joue.',
     icon: 'Timer',
     enabled: true,
     duree: ['moyen', 'soiree'],
   },
 ];
 
-export const JE_PENSE_ITEMS = parseLines(jePenseRaw);
+// Idées classées par catégorie (« # Catégorie » dans le fichier).
+export const JE_PENSE_CATEGORIES: Record<string, string[]> = (() => {
+  const out: Record<string, string[]> = {};
+  let current = 'Divers';
+  parseLines(jePenseRaw).forEach((line) => {
+    if (line.startsWith('#')) current = line.slice(1).trim();
+    else (out[current] ||= []).push(line);
+  });
+  return out;
+})();
+export const JE_PENSE_ITEMS = Object.values(JE_PENSE_CATEGORIES).flat();
+export const categoryOf = (item: string) =>
+  Object.entries(JE_PENSE_CATEGORIES).find(([, items]) => items.includes(item))?.[0] || '';
 
 export const JE_PENSE_GUIDING_QUESTIONS = [
   "Est-ce qu'on l'a vécu ensemble ?",
@@ -151,12 +163,16 @@ export interface Verset {
   ref: string;
   text: string;
   word: string;
+  wordDecoys: string[];
+  refDecoys: string[];
 }
+// Une ligne = référence | texte | mot caché | 3 mots leurres | 3 références leurres
+const splitList = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);
 export const VERSETS: Verset[] = parseLines(versetsRaw)
   .filter((l) => !l.startsWith('#'))
   .map((l) => l.split('|').map((x) => x.trim()))
-  .filter((p) => p.length === 3 && p[1].includes(p[2]))
-  .map(([ref, text, word]) => ({ ref, text, word }));
+  .filter((p) => p.length === 5 && p[1].includes(p[2]))
+  .map(([ref, text, word, words, refs]) => ({ ref, text, word, wordDecoys: splitList(words), refDecoys: splitList(refs) }));
 
 // Conservé pour compatibilité (utilisé comme secours dans le modal de jeu)
 export const GAME_PROMPTS: Record<string, string[]> = {

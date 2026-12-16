@@ -36,6 +36,8 @@ src/
 
 - `tupreferes.txt` : une ligne = `option A | option B`.
 - `chronomots.txt` : une ligne = un mot ; `# Catégorie` commence une nouvelle catégorie.
-- `versets.txt` : une ligne = `référence | texte | mot à retrouver` (Louis Segond 1910). Le mot doit apparaître tel quel dans le texte.
+- `versets.txt` : une ligne = `référence | texte | mot caché | 3 mots leurres | 3 références leurres` (Louis Segond 1910). Le mot doit apparaître une seule fois dans le texte, et les leurres doivent être crédibles.
+- `jepense.txt` : idées pour « Je pense à… », une par ligne ; `# Catégorie` commence une nouvelle catégorie.
+- `questions.txt` : `## Thème` commence un thème, puis une question par ligne.
 
 La question du jour et le défi de la semaine sont rangés dans l'onglet `settings` du Sheets (lignes `qdj:…` et `defi:…`).

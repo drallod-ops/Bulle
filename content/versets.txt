@@ -1,26 +1,62 @@
-# Louis Segond 1910 (domaine public). Une ligne = référence | texte | mot à retrouver.
-Jean 3.16 | Car Dieu a tant aimé le monde qu'il a donné son Fils unique, afin que quiconque croit en lui ne périsse point, mais qu'il ait la vie éternelle. | aimé
-Psaume 23.1 | L'Éternel est mon berger: je ne manquerai de rien. | berger
-Philippiens 4.13 | Je puis tout par celui qui me fortifie. | fortifie
-Matthieu 11.28 | Venez à moi, vous tous qui êtes fatigués et chargés, et je vous donnerai du repos. | repos
-Jean 14.6 | Jésus lui dit: Je suis le chemin, la vérité, et la vie. Nul ne vient au Père que par moi. | chemin
-Proverbes 3.5 | Confie-toi en l'Éternel de tout ton cœur, Et ne t'appuie pas sur ta sagesse. | cœur
-Psaume 119.105 | Ta parole est une lampe à mes pieds, Et une lumière sur mon sentier. | lampe
-Matthieu 6.33 | Cherchez premièrement le royaume et la justice de Dieu; et toutes ces choses vous seront données par-dessus. | royaume
-Jérémie 29.11 | Car je connais les projets que j'ai formés sur vous, dit l'Éternel, projets de paix et non de malheur, afin de vous donner un avenir et de l'espérance. | paix
-Jean 8.32 | Vous connaîtrez la vérité, et la vérité vous affranchira. | vérité
-Romains 12.12 | Réjouissez-vous en espérance. Soyez patients dans l'affliction. Persévérez dans la prière. | patients
-1 Thessaloniciens 5.16-17 | Soyez toujours joyeux. Priez sans cesse. | joyeux
-Psaume 46.2 | Dieu est pour nous un refuge et un appui, Un secours qui ne manque jamais dans la détresse. | refuge
-Matthieu 5.9 | Heureux ceux qui procurent la paix, car ils seront appelés fils de Dieu! | Heureux
-Psaume 118.24 | C'est ici la journée que l'Éternel a faite: Qu'elle soit pour nous un sujet d'allégresse et de joie! | journée
-Ecclésiaste 4.9 | Deux valent mieux qu'un, parce qu'ils retirent un bon salaire de leur travail. | Deux
-Hébreux 11.1 | Or la foi est une ferme assurance des choses qu'on espère, une démonstration de celles qu'on ne voit pas. | foi
-Jean 15.12 | C'est ici mon commandement: Aimez-vous les uns les autres, comme je vous ai aimés. | commandement
-Psaume 37.5 | Recommande ton sort à l'Éternel, Mets en lui ta confiance, et il agira. | confiance
-Matthieu 18.20 | Car là où deux ou trois sont assemblés en mon nom, je suis au milieu d'eux. | assemblés
-Lamentations 3.22-23 | Les bontés de l'Éternel ne sont pas épuisées, Ses compassions ne sont pas à leur terme; Elles se renouvellent chaque matin. | matin
-Josué 1.9 | Ne t'ai-je pas donné cet ordre: Fortifie-toi et prends courage? Ne t'effraie point et ne t'épouvante point, car l'Éternel, ton Dieu, est avec toi dans tout ce que tu entreprendras. | courage
-Romains 8.28 | Nous savons, du reste, que toutes choses concourent au bien de ceux qui aiment Dieu, de ceux qui sont appelés selon son dessein. | bien
-Galates 5.22 | Mais le fruit de l'Esprit, c'est l'amour, la joie, la paix, la patience, la bonté, la bénignité, la fidélité, la douceur, la tempérance. | fruit
-1 Corinthiens 13.4 | La charité est patiente, elle est pleine de bonté; la charité n'est point envieuse. | charité
+# Louis Segond 1910 (domaine public).
+# Une ligne = référence | texte | mot caché | 3 mots leurres | 3 références leurres
+# Les leurres doivent être crédibles : même sens général, même forme grammaticale.
+Jean 3.16 | Car Dieu a tant aimé le monde qu'il a donné son Fils unique, afin que quiconque croit en lui ne périsse point, mais qu'il ait la vie éternelle. | aimé | béni, chéri, regardé | Romains 5.8, 1 Jean 4.9, Jean 1.12
+Psaume 23.1 | L'Éternel est mon berger: je ne manquerai de rien. | berger | rocher, refuge, bouclier | Psaume 27.1, Psaume 91.2, Ésaïe 40.11
+Philippiens 4.13 | Je puis tout par celui qui me fortifie. | fortifie | relève, soutient, garde | 2 Corinthiens 12.9, Ésaïe 40.31, Philippiens 4.19
+Matthieu 11.28 | Venez à moi, vous tous qui êtes fatigués et chargés, et je vous donnerai du repos. | repos | paix, force, joie | Jean 14.27, Ésaïe 40.29, Matthieu 6.34
+Jean 14.6 | Jésus lui dit: Je suis le chemin, la vérité, et la vie. Nul ne vient au Père que par moi. | chemin | pain, berger, salut | Jean 11.25, Jean 10.11, Jean 8.12
+Proverbes 3.5 | Confie-toi en l'Éternel de tout ton cœur, Et ne t'appuie pas sur ta sagesse. | cœur | âme, force, esprit | Psaume 37.5, Proverbes 16.3, Jérémie 17.7
+Psaume 119.105 | Ta parole est une lampe à mes pieds, Et une lumière sur mon sentier. | lampe | flamme, torche, étoile | Psaume 19.9, Proverbes 6.23, Psaume 18.29
+Matthieu 6.33 | Cherchez premièrement le royaume et la justice de Dieu; et toutes ces choses vous seront données par-dessus. | royaume | visage, volonté, paix | Matthieu 7.7, Luc 12.31, Colossiens 3.2
+Jérémie 29.11 | Car je connais les projets que j'ai formés sur vous, dit l'Éternel, projets de paix et non de malheur, afin de vous donner un avenir et de l'espérance. | paix | joie, bonheur, grâce | Ésaïe 55.8, Romains 8.28, Proverbes 19.21
+Jean 8.32 | Vous connaîtrez la vérité, et la vérité vous affranchira. | affranchira | sanctifiera, éclairera, gardera | Jean 8.36, Galates 5.1, 2 Corinthiens 3.17
+Romains 12.12 | Réjouissez-vous en espérance. Soyez patients dans l'affliction. Persévérez dans la prière. | patients | forts, fidèles, confiants | 1 Thessaloniciens 5.17, Colossiens 4.2, Jacques 1.12
+1 Thessaloniciens 5.16-17 | Soyez toujours joyeux. Priez sans cesse. | joyeux | reconnaissants, humbles, vigilants | Philippiens 4.4, Romains 12.12, Éphésiens 6.18
+Psaume 46.2 | Dieu est pour nous un refuge et un appui, Un secours qui ne manque jamais dans la détresse. | refuge | rocher, bouclier, rempart | Psaume 91.2, Psaume 18.3, Nahum 1.7
+Matthieu 5.9 | Heureux ceux qui procurent la paix, car ils seront appelés fils de Dieu! | paix | joie, justice, miséricorde | Matthieu 5.8, Matthieu 5.7, Romains 12.18
+Psaume 118.24 | C'est ici la journée que l'Éternel a faite: Qu'elle soit pour nous un sujet d'allégresse et de joie! | journée | maison, terre, œuvre | Psaume 100.4, Psaume 90.12, Néhémie 8.10
+Ecclésiaste 4.9 | Deux valent mieux qu'un, parce qu'ils retirent un bon salaire de leur travail. | Deux | Trois, Quatre, Sept | Ecclésiaste 4.12, Genèse 2.24, Amos 3.3
+Hébreux 11.1 | Or la foi est une ferme assurance des choses qu'on espère, une démonstration de celles qu'on ne voit pas. | foi | grâce, espérance, prière | Hébreux 11.6, Romains 10.17, 2 Corinthiens 5.7
+Jean 15.12 | C'est ici mon commandement: Aimez-vous les uns les autres, comme je vous ai aimés. | commandement | désir, alliance, enseignement | Jean 13.34, 1 Jean 4.7, Romains 13.8
+Psaume 37.5 | Recommande ton sort à l'Éternel, Mets en lui ta confiance, et il agira. | confiance | joie, force, espérance | Proverbes 3.5, Proverbes 16.3, 1 Pierre 5.7
+Matthieu 18.20 | Car là où deux ou trois sont assemblés en mon nom, je suis au milieu d'eux. | assemblés | réunis, unis, rassemblés | Matthieu 28.20, Hébreux 10.25, Actes 2.42
+Lamentations 3.22-23 | Les bontés de l'Éternel ne sont pas épuisées, Ses compassions ne sont pas à leur terme; Elles se renouvellent chaque matin. | matin | jour, soir, saison | Psaume 30.6, Psaume 103.8, Ésaïe 40.31
+Josué 1.9 | Ne t'ai-je pas donné cet ordre: Fortifie-toi et prends courage? Ne t'effraie point et ne t'épouvante point, car l'Éternel, ton Dieu, est avec toi dans tout ce que tu entreprendras. | courage | patience, confiance, force | Deutéronome 31.6, Ésaïe 41.10, Psaume 27.14
+Romains 8.28 | Nous savons, du reste, que toutes choses concourent au bien de ceux qui aiment Dieu, de ceux qui sont appelés selon son dessein. | bien | salut, but, repos | Jérémie 29.11, Romains 8.31, Philippiens 1.6
+Galates 5.22 | Mais le fruit de l'Esprit, c'est l'amour, la joie, la paix, la patience, la bonté, la bénignité, la fidélité, la douceur, la tempérance. | fruit | don, souffle, sceau | 1 Corinthiens 13.13, Colossiens 3.12, 2 Pierre 1.5
+1 Corinthiens 13.4 | La charité est patiente, elle est pleine de bonté; la charité n'est point envieuse. | patiente | humble, douce, fidèle | 1 Corinthiens 13.13, Colossiens 3.14, 1 Pierre 4.8
+Ésaïe 41.10 | Ne crains rien, car je suis avec toi; Ne promène pas des regards inquiets, car je suis ton Dieu; Je te fortifie, je viens à ton secours, Je te soutiens de ma droite triomphante. | secours | aide, appel, côté | Josué 1.9, Psaume 46.2, Deutéronome 31.8
+Psaume 27.1 | L'Éternel est ma lumière et mon salut: De qui aurais-je crainte? | lumière | force, gloire, joie | Psaume 23.1, Psaume 62.7, Jean 8.12
+Jean 11.25 | Jésus lui dit: Je suis la résurrection et la vie. Celui qui croit en moi vivra, quand même il serait mort; | résurrection | lumière, vérité, porte | Jean 14.6, Jean 6.35, Jean 10.9
+Jean 8.12 | Jésus leur parla de nouveau, et dit: Je suis la lumière du monde; celui qui me suit ne marchera pas dans les ténèbres, mais il aura la lumière de la vie. | ténèbres | ombres, nuits, péchés | Matthieu 5.14, Jean 1.5, Jean 14.6
+Matthieu 5.14 | Vous êtes la lumière du monde. Une ville située sur une montagne ne peut être cachée; | montagne | colline, hauteur, rocher | Matthieu 5.13, Jean 8.12, Philippiens 2.15
+1 Pierre 5.7 | et déchargez-vous sur lui de tous vos soucis, car lui-même prend soin de vous. | soucis | fardeaux, peines, craintes | Psaume 55.23, Matthieu 6.34, Philippiens 4.6
+Philippiens 4.6 | Ne vous inquiétez de rien; mais en toute chose faites connaître vos besoins à Dieu par des prières et des supplications, avec des actions de grâces. | besoins | désirs, soucis, cœurs | 1 Pierre 5.7, Matthieu 6.25, Philippiens 4.7
+Philippiens 4.7 | Et la paix de Dieu, qui surpasse toute intelligence, gardera vos cœurs et vos pensées en Jésus-Christ. | intelligence | sagesse, mesure, connaissance | Jean 14.27, Philippiens 4.6, Colossiens 3.15
+Jean 14.27 | Je vous laisse la paix, je vous donne ma paix. Je ne vous donne pas comme le monde donne. Que votre cœur ne se trouble point, et ne s'alarme point. | cœur | âme, esprit, foi | Jean 14.1, Philippiens 4.7, Matthieu 11.28
+Psaume 133.1 | Voici, oh! qu'il est agréable, qu'il est doux Pour des frères de demeurer ensemble! | ensemble | unis, en paix, d'accord | Ecclésiaste 4.9, Jean 17.21, Actes 4.32
+Colossiens 3.14 | Mais par-dessus toutes ces choses revêtez-vous de la charité, qui est le lien de la perfection. | lien | sceau, couronne, signe | 1 Corinthiens 13.13, Colossiens 3.12, Éphésiens 4.3
+1 Corinthiens 13.13 | Maintenant donc ces trois choses demeurent: la foi, l'espérance, la charité; mais la plus grande de ces choses, c'est la charité. | espérance | patience, prière, sagesse | 1 Corinthiens 13.4, Colossiens 3.14, 1 Thessaloniciens 1.3
+Éphésiens 4.32 | Soyez bons les uns envers les autres, compatissants, vous pardonnant réciproquement, comme Dieu vous a pardonné en Christ. | compatissants | patients, humbles, fidèles | Colossiens 3.13, Matthieu 6.14, Éphésiens 4.2
+Michée 6.8 | On t'a fait connaître, ô homme, ce qui est bien; Et ce que l'Éternel demande de toi, C'est que tu pratiques la justice, Que tu aimes la miséricorde, Et que tu marches humblement avec ton Dieu. | miséricorde | vérité, paix, sagesse | Amos 5.24, Proverbes 21.3, Osée 6.6
+Nombres 6.24 | Que l'Éternel te bénisse, et qu'il te garde! | garde | guide, comble, relève | Nombres 6.25, Psaume 121.7, Psaume 115.12
+Psaume 34.9 | Sentez et voyez combien l'Éternel est bon! Heureux l'homme qui cherche en lui son refuge! | bon | grand, fidèle, saint | Psaume 100.5, Psaume 136.1, Nahum 1.7
+Ésaïe 40.31 | Mais ceux qui se confient en l'Éternel renouvellent leur force. Ils prennent le vol comme les aigles; Ils courent, et ne se lassent point, Ils marchent, et ne se fatiguent point. | aigles | colombes, faucons, oiseaux | Ésaïe 40.29, Psaume 103.5, Philippiens 4.13
+Proverbes 16.3 | Recommande à l'Éternel tes œuvres, Et tes projets réussiront. | réussiront | prospéreront, tiendront, aboutiront | Psaume 37.5, Proverbes 3.6, Proverbes 19.21
+Genèse 2.24 | C'est pourquoi l'homme quittera son père et sa mère, et s'attachera à sa femme, et ils deviendront une seule chair. | chair | âme, maison, famille | Matthieu 19.6, Éphésiens 5.31, Ecclésiaste 4.9
+Psaume 90.12 | Enseigne-nous à bien compter nos jours, Afin que nous appliquions notre cœur à la sagesse. | sagesse | prière, vérité, justice | Psaume 39.5, Proverbes 9.10, Jacques 1.5
+Jacques 1.5 | Si quelqu'un d'entre vous manque de sagesse, qu'il la demande à Dieu, qui donne à tous simplement et sans reproche, et elle lui sera donnée. | sagesse | force, foi, patience | Proverbes 2.6, Matthieu 7.7, Jacques 1.17
+Matthieu 7.7 | Demandez, et l'on vous donnera; cherchez, et vous trouverez; frappez, et l'on vous ouvrira. | frappez | priez, appelez, criez | Luc 11.9, Jean 14.13, Jacques 1.5
+Romains 15.13 | Que le Dieu de l'espérance vous remplisse de toute joie et de toute paix dans la foi, pour que vous abondiez en espérance, par la puissance du Saint-Esprit! | joie | grâce, force, bonté | Romains 12.12, Galates 5.22, Romains 5.5
+Psaume 16.11 | Tu me feras connaître le sentier de la vie; Il y a d'abondantes joies devant ta face, Des délices éternelles à ta droite. | sentier | chemin, secret, mystère | Psaume 119.105, Proverbes 3.6, Jean 14.6
+Proverbes 17.17 | L'ami aime en tout temps, Et dans le malheur il se montre un frère. | frère | refuge, soutien, rocher | Proverbes 18.24, Jean 15.13, Ecclésiaste 4.10
+Jean 15.13 | Il n'y a pas de plus grand amour que de donner sa vie pour ses amis. | amis | frères, enfants, prochains | Jean 15.12, Romains 5.8, 1 Jean 3.16
+Romains 5.8 | Mais Dieu prouve son amour envers nous, en ce que, lorsque nous étions encore des pécheurs, Christ est mort pour nous. | pécheurs | ennemis, faibles, égarés | Jean 3.16, Romains 5.6, 1 Jean 4.10
+Hébreux 13.8 | Jésus-Christ est le même hier, aujourd'hui, et éternellement. | hier | demain, autrefois, partout | Malachie 3.6, Apocalypse 1.8, Jacques 1.17
+Psaume 139.14 | Je te loue de ce que je suis une créature si merveilleuse. Tes œuvres sont admirables, et mon âme le reconnaît bien. | merveilleuse | précieuse, unique, belle | Genèse 1.27, Éphésiens 2.10, Psaume 8.6
+Éphésiens 2.8 | Car c'est par la grâce que vous êtes sauvés, par le moyen de la foi. Et cela ne vient pas de vous, c'est le don de Dieu. | grâce | prière, croix, vérité | Romains 6.23, Tite 3.5, Romains 3.24
+Romains 6.23 | Car le salaire du péché, c'est la mort; mais le don gratuit de Dieu, c'est la vie éternelle en Jésus-Christ notre Seigneur. | salaire | prix, fruit, poids | Éphésiens 2.8, Jean 3.16, Romains 5.12
+Apocalypse 3.20 | Voici, je me tiens à la porte, et je frappe. Si quelqu'un entend ma voix et ouvre la porte, j'entrerai chez lui, je souperai avec lui, et lui avec moi. | souperai | demeurerai, resterai, mangerai | Jean 10.9, Jean 14.23, Luc 19.5
+Psaume 91.1 | Celui qui demeure sous l'abri du Très-Haut Repose à l'ombre du Tout-Puissant. | ombre | lumière, main, garde | Psaume 91.4, Psaume 46.2, Psaume 121.5
+Matthieu 6.34 | Ne vous inquiétez donc pas du lendemain; car le lendemain aura soin de lui-même. A chaque jour suffit sa peine. | peine | joie, tâche, grâce | Matthieu 6.33, Philippiens 4.6, 1 Pierre 5.7

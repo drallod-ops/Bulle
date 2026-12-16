@@ -9,7 +9,7 @@ import {
   DEFAULT_GAMES,
   DUREE_LABELS,
   JE_PENSE_ITEMS,
-  JE_PENSE_GUIDING_QUESTIONS,
+  categoryOf,
   QUI_CONNAIT_THEMES,
   ET_SI_QUESTIONS,
   DEFIS,
@@ -27,6 +27,7 @@ import {
   defiOfWeek, defiDone, setDefiDone, defiStreak, changeDefi,
 } from '../services/daily';
 import { formatDate } from '../services/time';
+import { persoJePense, persoTuPreferes, isQuestionTheme } from '../services/perso';
 import type { GameSession, Memory } from '../types';
 import { CONTEXT } from '../theme';
 
@@ -214,10 +215,23 @@ const PrimaryBtn: React.FC<React.ComponentProps<typeof Button>> = ({ style, ...r
   <Button full {...rest} style={{ background: CONTEXT.adeux, color: '#FBF6EE', ...style }} />
 );
 
+/**
+ * Bas de jeu commun : l'action pour continuer est le gros bouton,
+ * « Terminer la partie » n'est qu'un lien discret en dessous.
+ */
+const GameFooter: React.FC<{ nextLabel: string; onNext: () => void; nextDisabled?: boolean; onEnd: () => void; endLabel?: string }> = ({
+  nextLabel, onNext, nextDisabled, onEnd, endLabel = 'Terminer la partie',
+}) => (
+  <div className="stack-sm">
+    <PrimaryBtn onClick={onNext} disabled={nextDisabled}>{nextLabel}</PrimaryBtn>
+    <button className="link-btn quiet" onClick={onEnd}>{endLabel}</button>
+  </div>
+);
+
 // ─── La question du jour (à distance) ────────────────────────
 const QuestionDuJour: React.FC<ExperienceProps> = () => {
   const [, bump] = useRefreshTick();
-  const custom = useCustomContentStore((s) => s.questions).filter((q) => q.theme !== '__mot').map((q) => q.question);
+  const custom = useCustomContentStore((s) => s.questions).filter((q) => isQuestionTheme(q.theme)).map((q) => q.question);
   const me = config.me();
   const [other] = playersOrDefault().filter((p) => p !== me);
   const question = questionOfDay(undefined, custom);
@@ -335,7 +349,9 @@ const ET_SI_THEME = 'Et si…';
 const QuiConnait: React.FC<ExperienceProps> = ({ onFinish, onCreateMemoryFor }) => {
   const customQuestions = useCustomContentStore((s) => s.questions);
   const addQuestion = useCustomContentStore((s) => s.addQuestion);
-  const themes = [...Object.keys(QUI_CONNAIT_THEMES), ET_SI_THEME];
+  // Thèmes intégrés + thèmes perso ajoutés dans le Sheets (ex. « Notre histoire »), en premier.
+  const customThemes = [...new Set(customQuestions.map((q) => q.theme).filter((t) => isQuestionTheme(t) && !(t in QUI_CONNAIT_THEMES) && t !== ET_SI_THEME))];
+  const themes = [...customThemes, ...Object.keys(QUI_CONNAIT_THEMES), ET_SI_THEME];
   const [themeFilter, setThemeFilter] = useState<string>('tous');
   const [count, setCount] = useState(1);
 
@@ -364,10 +380,11 @@ const QuiConnait: React.FC<ExperienceProps> = ({ onFinish, onCreateMemoryFor }) 
       <span className="chip-accent">{current.theme}</span>
       <p className="prompt-box">{current.question}</p>
       <p className="muted small">{current.theme === ET_SI_THEME ? 'Pas de bonne réponse : imaginez ensemble.' : "Chacun répond en secret, puis vous comparez. Ou l'un devine la réponse de l'autre."}</p>
-      <div className="row">
-        <Button full variant="secondary" onClick={() => { setCurrent(draw()); setCount((c) => c + 1); }}>Autre question</Button>
-        <PrimaryBtn onClick={() => onFinish(`À propos de toi, ${count} question${count > 1 ? 's' : ''}`)}>Terminer</PrimaryBtn>
-      </div>
+      <GameFooter
+        nextLabel="Question suivante"
+        onNext={() => { setCurrent(draw()); setCount((c) => c + 1); }}
+        onEnd={() => onFinish(`À propos de toi, ${count} question${count > 1 ? 's' : ''}`)}
+      />
       <KeepMoment onCreateMemoryFor={onCreateMemoryFor} prefill={{ text: `« ${current.question} »`, source_id: 'qui-connait-mieux' }} />
       {showAdd ? (
         <div className="stack-sm divider">
@@ -389,7 +406,8 @@ const QuiConnait: React.FC<ExperienceProps> = ({ onFinish, onCreateMemoryFor }) 
 // ─── Tu préfères… (ensemble) ─────────────────────────────────
 const TuPreferes: React.FC<ExperienceProps> = ({ onFinish }) => {
   const players = playersOrDefault();
-  const drawPair = () => pickFresh('tu-preferes', TU_PREFERES.map((p) => p.join(' | ')))!.split(' | ') as [string, string];
+  const allPairs = [...persoTuPreferes(), ...TU_PREFERES];
+  const drawPair = () => pickFresh('tu-preferes', allPairs.map((p) => p.join(' | ')))!.split(' | ') as [string, string];
   const [pair, setPair] = useState(drawPair);
   const [step, setStep] = useState<'p1' | 'pass' | 'p2' | 'reveal'>('p1');
   const [choices, setChoices] = useState<[number | null, number | null]>([null, null]);
@@ -436,29 +454,35 @@ const TuPreferes: React.FC<ExperienceProps> = ({ onFinish }) => {
           </div>
         </>
       )}
-      <div className="row">
-        <Button variant="secondary" full onClick={() => { setPair(drawPair()); setChoices([null, null]); setStep('p1'); }} disabled={step !== 'reveal'}>Suivante</Button>
-        <PrimaryBtn onClick={finish}>Terminer</PrimaryBtn>
-      </div>
+      {step === 'reveal' ? (
+        <GameFooter nextLabel="Question suivante" onNext={() => { setPair(drawPair()); setChoices([null, null]); setStep('p1'); }} onEnd={finish} />
+      ) : (
+        <button className="link-btn quiet" onClick={finish}>Terminer la partie</button>
+      )}
     </div>
   );
 };
 
 // ─── Verset à compléter (ensemble) ───────────────────────────
+// Les mauvaises réponses viennent de content/versets.txt, choisies à la main
+// pour être crédibles (même sens général, même forme), et non tirées au hasard.
+const escapeRe = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const hideWord = (text: string, word: string) =>
+  text.replace(new RegExp(`(^|[^\\p{L}])${escapeRe(word)}(?![\\p{L}])`, 'u'), (_m, before) => `${before}_____`);
+
 const VersetACompleter: React.FC<ExperienceProps> = ({ onFinish }) => {
   const draw = () => {
     const ref = pickFresh('versets', VERSETS.map((v) => v.ref))!;
     const verset = VERSETS.find((v) => v.ref === ref)!;
-    const mode: 'mot' | 'ref' = Math.random() < 0.6 ? 'mot' : 'ref';
-    const others = shuffle(VERSETS.filter((v) => v.ref !== ref)).slice(0, 3);
-    const options = shuffle(mode === 'mot' ? [verset.word, ...others.map((o) => o.word)] : [verset.ref, ...others.map((o) => o.ref)]);
+    const mode: 'mot' | 'ref' = Math.random() < 0.65 ? 'mot' : 'ref';
+    const options = shuffle(mode === 'mot' ? [verset.word, ...verset.wordDecoys] : [verset.ref, ...verset.refDecoys]);
     return { verset, mode, options };
   };
   const [round, setRound] = useState(draw);
   const [answer, setAnswer] = useState<string | null>(null);
   const [found, setFound] = useState(0);
   const [played, setPlayed] = useState(0);
-  const [streak, setStreak] = useState(0);
+  const [, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
   const correct = round.mode === 'mot' ? round.verset.word : round.verset.ref;
 
@@ -471,7 +495,8 @@ const VersetACompleter: React.FC<ExperienceProps> = ({ onFinish }) => {
       setStreak((s) => { setBestStreak((b) => Math.max(b, s + 1)); return s + 1; });
     } else setStreak(0);
   };
-  const shown = round.mode === 'mot' && !answer ? round.verset.text.replace(round.verset.word, '_____') : round.verset.text;
+  const shown = round.mode === 'mot' && !answer ? hideWord(round.verset.text, round.verset.word) : round.verset.text;
+  const end = () => onFinish(played ? `Verset à compléter, ${found} sur ${played}` : undefined, played ? { mode: 'coop', scores: { ensemble: bestStreak } } : undefined);
 
   return (
     <div className="stack">
@@ -486,12 +511,8 @@ const VersetACompleter: React.FC<ExperienceProps> = ({ onFinish }) => {
           <button key={o} className={`choice${answer ? (o === correct ? ' good' : o === answer ? ' bad' : '') : ''}`} onClick={() => choose(o)}>{o}</button>
         ))}
       </div>
-      <div className="row">
-        <Button variant="secondary" full disabled={!answer} onClick={() => { setRound(draw()); setAnswer(null); }}>Verset suivant</Button>
-        <PrimaryBtn onClick={() => onFinish(played ? `Verset à compléter, ${found} sur ${played}` : undefined, played ? { mode: 'coop', scores: { ensemble: bestStreak } } : undefined)}>
-          Terminer
-        </PrimaryBtn>
-      </div>
+      {answer && <p className="ink center" style={{ margin: 0, fontWeight: 600 }}>{answer === correct ? 'Bien joué !' : `C'était « ${correct} ».`}</p>}
+      <GameFooter nextLabel="Verset suivant" nextDisabled={!answer} onNext={() => { setRound(draw()); setAnswer(null); }} onEnd={end} />
       <p className="muted small center">Louis Segond 1910</p>
     </div>
   );
@@ -554,10 +575,7 @@ const PhotoMystere: React.FC<ExperienceProps> = ({ onFinish, onCreateMemoryFor }
         <div className="stack-sm">
           <p className="ink" style={{ margin: 0 }}>{pick.text}</p>
           <p className="muted small">{formatDate(pick.date)}{pick.location ? `, ${pick.location}` : ''}{found ? `. Reconnue par ${found}.` : ''}</p>
-          <div className="row">
-            <Button variant="secondary" full onClick={next}>Photo suivante</Button>
-            <PrimaryBtn onClick={() => onFinish('Nos souvenirs, photo mystère', hasPoints ? { scores } : undefined)}>Terminer</PrimaryBtn>
-          </div>
+          <GameFooter nextLabel="Photo suivante" onNext={next} onEnd={() => onFinish('Nos souvenirs, photo mystère', hasPoints ? { scores } : undefined)} />
           <KeepMoment onCreateMemoryFor={onCreateMemoryFor} prefill={{ text: `Redécouvert : ${pick.text}`, source_id: 'souvenirs' }} />
         </div>
       ) : (
@@ -609,10 +627,8 @@ const Chronologie: React.FC<ExperienceProps> = ({ onFinish }) => {
           </span>
         </button>
       ))}
-      <div className="row">
-        <Button variant="secondary" full onClick={() => { setRound((r) => r + 1); setPair(drawPair()); setAnswer(null); }} disabled={!answer}>Suivante</Button>
-        <PrimaryBtn onClick={() => onFinish('Nos souvenirs, chronologie', hasPoints ? { scores } : undefined)}>Terminer</PrimaryBtn>
-      </div>
+      <GameFooter nextLabel="Manche suivante" nextDisabled={!answer} onNext={() => { setRound((r) => r + 1); setPair(drawPair()); setAnswer(null); }}
+        onEnd={() => onFinish('Nos souvenirs, chronologie', hasPoints ? { scores } : undefined)} />
     </div>
   );
 };
@@ -648,65 +664,140 @@ const OuEtaitCe: React.FC<ExperienceProps> = ({ onFinish }) => {
             onClick={() => { if (!answer) { setAnswer(o); if (o === right) add(player); } }}>{o}</button>
         ))}
       </div>
-      <div className="row">
-        <Button variant="secondary" full onClick={() => { setRound((r) => r + 1); setQ(draw()); setAnswer(null); }} disabled={!answer}>Suivante</Button>
-        <PrimaryBtn onClick={() => onFinish('Nos souvenirs, où était-ce ?', hasPoints ? { scores } : undefined)}>Terminer</PrimaryBtn>
-      </div>
+      <GameFooter nextLabel="Manche suivante" nextDisabled={!answer} onNext={() => { setRound((r) => r + 1); setQ(draw()); setAnswer(null); }}
+        onEnd={() => onFinish('Nos souvenirs, où était-ce ?', hasPoints ? { scores } : undefined)} />
     </div>
   );
 };
 
-// ─── Je pense à… (sujet caché) ───────────────────────────────
+// ─── Je pense à… ─────────────────────────────────────────────
+// On choisit qui fait deviner, puis quoi : sa propre idée (rien à taper),
+// une idée au hasard, ou une parmi trois propositions.
+const JE_PENSE_HINTS = [
+  'Est-ce que ça se mange ?',
+  'Est-ce que ça tient dans la main ?',
+  "Est-ce qu'on l'a chez nous ?",
+  'Est-ce une personne ?',
+  "Est-ce qu'on l'a vécu ensemble ?",
+  'Est-ce dans la Bible ?',
+  'Est-ce un endroit ?',
+  'Est-ce vivant ?',
+];
+
 const JePense: React.FC<ExperienceProps> = ({ onFinish, onCreateMemoryFor }) => {
+  const perso = useMemo(() => persoJePense(), []);
+  const ideas = useMemo(() => [...perso.map(([, i]) => i), ...JE_PENSE_ITEMS], [perso]);
+  const catOf = (i: string) => perso.find(([, x]) => x === i)?.[0] || categoryOf(i);
   const { players, scores, add, hasPoints } = useScores();
-  const [round, setRound] = useState(0);
-  const [item, setItem] = useState(() => pickFresh('je-pense', JE_PENSE_ITEMS)!);
-  const [phase, setPhase] = useState<'pass' | 'show' | 'guess'>('pass');
+  const [rounds, setRounds] = useState(0);
+  const [thinker, setThinker] = useState<string | null>(null);
+  const [phase, setPhase] = useState<'who' | 'pass' | 'what' | 'pick' | 'guess'>('who');
+  const [item, setItem] = useState<string | null>(null); // null = idée libre, gardée en tête
+  const [three, setThree] = useState<string[]>([]);
   const [questions, setQuestions] = useState(0);
-  const thinker = players[round % 2];
-  const guesser = players[(round + 1) % 2];
-  const hints = useMemo(() => shuffle(JE_PENSE_GUIDING_QUESTIONS).slice(0, 3), [item]);
+  const [lastThinker, setLastThinker] = useState<string | null>(null);
+  const guesser = thinker ? players.find((p) => p !== thinker)! : '';
+  const hints = useMemo(() => shuffle(JE_PENSE_HINTS).slice(0, 3), [phase === 'guess']);
   const points = Math.max(1, 10 - questions);
-  const next = () => { setRound((r) => r + 1); setItem(pickFresh('je-pense', JE_PENSE_ITEMS)!); setPhase('pass'); setQuestions(0); };
+  const end = () => onFinish(rounds ? `Je pense à…, ${rounds} manche${rounds > 1 ? 's' : ''}` : undefined, hasPoints ? { scores } : undefined);
+
+  const startGuess = (chosen: string | null) => { setItem(chosen); setQuestions(0); setPhase('guess'); };
+  const finishRound = (foundIt: boolean) => {
+    if (foundIt) add(guesser, points);
+    setRounds((r) => r + 1);
+    setLastThinker(thinker);
+    setThinker(null);
+    setItem(null);
+    setPhase('who');
+  };
 
   return (
     <div className="stack">
-      <ScoreStrip scores={scores} turn={phase === 'guess' ? guesser : thinker} />
-      {phase === 'pass' && (
+      <ScoreStrip scores={scores} turn={phase === 'guess' ? guesser : thinker || undefined} />
+
+      {phase === 'who' && (
+        <>
+          <p className="muted">Qui fait deviner ?</p>
+          <div className="row">
+            {players.map((p) => (
+              <button key={p} className={`choice${lastThinker && p !== lastThinker ? ' selected' : ''}`} onClick={() => { setThinker(p); setPhase('pass'); }}>
+                {p}
+              </button>
+            ))}
+          </div>
+          {rounds > 0 && <button className="link-btn quiet" onClick={end}>Terminer la partie</button>}
+        </>
+      )}
+
+      {phase === 'pass' && thinker && (
         <>
           <p className="prompt-box center">Passe le téléphone à {thinker}. {guesser}, ne regarde pas !</p>
-          <PrimaryBtn onClick={() => setPhase('show')}>Je suis {thinker}, voir le sujet</PrimaryBtn>
+          <PrimaryBtn onClick={() => setPhase('what')}>Je suis {thinker}</PrimaryBtn>
+          <button className="link-btn quiet" onClick={() => setPhase('who')}>Changer de joueur</button>
         </>
       )}
-      {phase === 'show' && (
+
+      {phase === 'what' && (
         <>
-          <p className="prompt-box big">{item}</p>
-          <button className="link-btn quiet" onClick={() => setItem(pickFresh('je-pense', JE_PENSE_ITEMS)!)}>Un autre sujet</button>
-          <PrimaryBtn onClick={() => setPhase('guess')}>Cacher et commencer</PrimaryBtn>
+          <p className="muted">{thinker}, à quoi vas-tu faire penser {guesser} ?</p>
+          <PrimaryBtn onClick={() => startGuess(null)}>J'ai mon idée en tête</PrimaryBtn>
+          <Button variant="secondary" full onClick={() => { setThree(shuffle(ideas).slice(0, 3)); setPhase('pick'); }}>
+            Choisir parmi 3 idées
+          </Button>
+          <Button variant="secondary" full onClick={() => startGuess(pickFresh('je-pense', ideas))}>Une idée au hasard</Button>
         </>
       )}
+
+      {phase === 'pick' && (
+        <>
+          <p className="muted">Touche celle que tu fais deviner.</p>
+          <div className="stack-sm">
+            {three.map((t) => (
+              <button key={t} className="choice" onClick={() => startGuess(t)}>
+                {t}
+                <span className="muted small" style={{ display: 'block', marginTop: 2 }}>{catOf(t)}</span>
+              </button>
+            ))}
+          </div>
+          <button className="link-btn quiet" onClick={() => setThree(shuffle(ideas).slice(0, 3))}>Trois autres idées</button>
+        </>
+      )}
+
       {phase === 'guess' && (
         <>
-          <p className="muted">{guesser} pose des questions fermées. Moins il en faut, plus ça rapporte.</p>
+          {item && <SecretWord word={item} category={catOf(item)} owner={thinker!} />}
+          <p className="muted">{guesser} pose des questions fermées (oui ou non). Moins il en faut, plus ça rapporte.</p>
           <div className="row wrap">{hints.map((h) => <span key={h} className="chip">{h}</span>)}</div>
-          <div className="row">
-            <Button variant="secondary" full onClick={() => setQuestions((q) => q + 1)}>Question posée ({questions})</Button>
-            <PrimaryBtn onClick={() => { add(guesser, points); next(); }}>Trouvé ! (+{points})</PrimaryBtn>
-          </div>
-          <div className="row">
-            <button className="link-btn quiet grow" onClick={next}>Abandonner ce sujet</button>
-            <button className="link-btn grow" onClick={() => onFinish(`Je pense à…, ${round} manche${round > 1 ? 's' : ''}`, hasPoints ? { scores } : undefined)}>Terminer</button>
-          </div>
-          <KeepMoment onCreateMemoryFor={onCreateMemoryFor} prefill={{ text: `« Je pense à… » ${item}`, source_id: 'je-pense' }} />
+          <Button variant="secondary" full onClick={() => setQuestions((q) => q + 1)}>Question posée ({questions})</Button>
+          <GameFooter nextLabel={`${guesser} a trouvé ! (+${points})`} onNext={() => finishRound(true)} onEnd={() => finishRound(false)} endLabel="Abandonner ce sujet" />
+          <KeepMoment onCreateMemoryFor={onCreateMemoryFor} prefill={{ text: `« Je pense à… »${item ? ` ${item}` : ''}`, source_id: 'je-pense' }} />
         </>
       )}
     </div>
   );
 };
 
-// ─── Chrono-mots (catégories, vos mots, durée réglable) ──────
-const MY_WORDS = 'Vos mots';
-const TURNS = 4;
+/** Le sujet reste caché ; on le touche pour le revoir un instant. */
+const SecretWord: React.FC<{ word: string; category: string; owner: string }> = ({ word, category, owner }) => {
+  const [visible, setVisible] = useState(false);
+  return (
+    <button className="prompt-box center" style={{ border: 'none', cursor: 'pointer', width: '100%' }} onClick={() => setVisible((v) => !v)}>
+      {visible ? (
+        <>
+          <span style={{ display: 'block', fontSize: 22, fontWeight: 700 }}>{word}</span>
+          {category && <span className="muted small">{category}</span>}
+        </>
+      ) : (
+        <span className="muted">Sujet caché. {owner}, touche ici pour le revoir.</span>
+      )}
+    </button>
+  );
+};
+
+// ─── Chrono-mots ─────────────────────────────────────────────
+// Catégories, vos propres mots, durée réglable, et à chaque tour on choisit
+// qui fait deviner.
+const MY_WORDS = 'Notre univers';
 
 const ChronoMots: React.FC<ExperienceProps> = ({ onFinish }) => {
   const custom = useCustomContentStore((s) => s.questions).filter((q) => q.theme === '__mot').map((q) => q.question);
@@ -716,38 +807,56 @@ const ChronoMots: React.FC<ExperienceProps> = ({ onFinish }) => {
   const [selected, setSelected] = useState<string[]>(Object.keys(CHRONO_CATEGORIES));
   const [seconds, setSeconds] = useState(60);
   const [newWord, setNewWord] = useState('');
-  const [turn, setTurn] = useState(0);
-  const [phase, setPhase] = useState<'setup' | 'ready' | 'running' | 'between' | 'done'>('setup');
+  const [phase, setPhase] = useState<'setup' | 'who' | 'running' | 'between'>('setup');
+  const [player, setPlayer] = useState<string>(players[0]);
+  const [lastPlayer, setLastPlayer] = useState<string | null>(null);
+  const [turns, setTurns] = useState(0);
   const [left, setLeft] = useState(60);
   const [turnScore, setTurnScore] = useState(0);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const pool = selected.flatMap((c) => (c === MY_WORDS ? custom : CHRONO_CATEGORIES[c] || []));
   const [word, setWord] = useState('');
-  const player = players[turn % 2];
   const nextWord = () => setWord(pickFresh('chrono-mots', pool) || '');
+  const end = () => onFinish(turns ? 'Chrono-mots' : undefined, hasPoints ? { scores } : undefined);
 
   useEffect(() => () => { if (timer.current) clearInterval(timer.current); }, []);
   useEffect(() => {
     if (phase === 'running' && left <= 0) {
       if (timer.current) clearInterval(timer.current);
-      setPhase(turn + 1 >= TURNS ? 'done' : 'between');
+      setTurns((t) => t + 1);
+      setLastPlayer(player);
+      setPhase('between');
       if (navigator.vibrate) navigator.vibrate(300);
     }
-  }, [left, phase, turn]);
+  }, [left, phase, player]);
 
-  const start = () => {
+  const start = (who: string) => {
+    setPlayer(who);
     setLeft(seconds);
     setTurnScore(0);
     nextWord();
     setPhase('running');
     timer.current = setInterval(() => setLeft((l) => l - 1), 1000);
   };
+  const stopEarly = () => { setLeft(0); };
+
+  const WhoPicker = (
+    <>
+      <p className="muted">Qui fait deviner{phase === 'between' ? ' maintenant' : ''} ?</p>
+      <div className="row">
+        {players.map((p) => (
+          <button key={p} className={`choice${lastPlayer && p !== lastPlayer ? ' selected' : ''}`} onClick={() => start(p)}>{p}</button>
+        ))}
+      </div>
+      <p className="muted small center">{seconds} secondes pour faire deviner un maximum de mots, sans les dire.</p>
+    </>
+  );
 
   return (
     <div className="stack">
       {phase === 'setup' ? (
         <>
-          <p className="muted">Catégories</p>
+          <p className="muted">Quels mots faire deviner ?</p>
           <div className="filters wrap">
             {categories.map((c) => (
               <button key={c} className={selected.includes(c) ? 'on' : ''} onClick={() => setSelected((s) => (s.includes(c) ? s.filter((x) => x !== c) : [...s, c]))}>{c}</button>
@@ -761,42 +870,35 @@ const ChronoMots: React.FC<ExperienceProps> = ({ onFinish }) => {
           <div className="segmented">
             {[30, 60, 90].map((s) => <button key={s} className={seconds === s ? 'on' : ''} onClick={() => setSeconds(s)}>{s} s</button>)}
           </div>
-          <PrimaryBtn disabled={pool.length < 5} onClick={() => setPhase('ready')}>{pool.length < 5 ? 'Choisissez au moins une catégorie' : 'Commencer'}</PrimaryBtn>
+          <PrimaryBtn disabled={pool.length < 5} onClick={() => setPhase('who')}>{pool.length < 5 ? 'Choisissez au moins une catégorie' : 'Continuer'}</PrimaryBtn>
         </>
       ) : (
         <>
-          <ScoreStrip scores={scores} turn={phase === 'done' ? undefined : player} />
-          {phase === 'ready' && (
-            <>
-              <p className="muted">{player} fait deviner un maximum de mots en {seconds} secondes, sans les prononcer. Deux tours chacun.</p>
-              <PrimaryBtn onClick={start}>C'est parti pour {player}</PrimaryBtn>
-            </>
-          )}
+          <ScoreStrip scores={scores} turn={phase === 'running' ? player : undefined} />
+          {phase === 'who' && WhoPicker}
           {phase === 'running' && (
             <>
+              <p className="muted center" style={{ margin: 0 }}>{player} fait deviner</p>
               <p className={`timer${left <= 10 ? ' low' : ''}`}>{left}</p>
               <p className="prompt-box big">{word}</p>
-              <div className="row">
-                <Button variant="secondary" full onClick={nextWord}>Passer</Button>
-                <PrimaryBtn onClick={() => { add(player); setTurnScore((s) => s + 1); nextWord(); }}>Trouvé</PrimaryBtn>
-              </div>
+              <PrimaryBtn onClick={() => { add(player); setTurnScore((s) => s + 1); nextWord(); }}>Trouvé</PrimaryBtn>
+              <Button variant="secondary" full onClick={nextWord}>Passer ce mot</Button>
+              <button className="link-btn quiet" onClick={stopEarly}>Arrêter le tour</button>
             </>
           )}
           {phase === 'between' && (
             <>
               <p className="prompt-box center">Temps écoulé : {turnScore} mot{turnScore > 1 ? 's' : ''} pour {player}.</p>
-              <PrimaryBtn onClick={() => { setTurn((t) => t + 1); setPhase('ready'); }}>Au tour de {players[(turn + 1) % 2]}</PrimaryBtn>
+              {WhoPicker}
+              <div className="row">
+                <button className="link-btn quiet grow" onClick={() => setPhase('setup')}>Changer les mots</button>
+                <button className="link-btn quiet grow" onClick={end}>Terminer la partie</button>
+              </div>
             </>
           )}
-          {phase === 'done' && <p className="prompt-box center">Partie terminée : {players[0]} {scores[players[0]]}, {players[1]} {scores[players[1]]}.</p>}
-          {phase !== 'running' && (
-            <button className="link-btn" onClick={() => onFinish('Chrono-mots', hasPoints ? { scores } : undefined)}>
-              {phase === 'done' ? 'Enregistrer et fermer' : 'Terminer la partie'}
-            </button>
-          )}
+          {phase === 'who' && <button className="link-btn quiet" onClick={() => setPhase('setup')}>Changer les mots</button>}
         </>
       )}
     </div>
   );
 };
-

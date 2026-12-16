@@ -14,6 +14,37 @@ Aspirateur
 Canapé
 Tapis
 Tire-bouchon
+Machine à laver
+Frigo
+Escalier
+Rideau
+Lampe
+Ventilateur
+Couverture
+Poubelle
+Fer à repasser
+Baignoire
+# Cuisine
+Crêpe
+Raclette
+Baguette
+Croissant
+Spaghetti
+Soupe
+Omelette
+Chocolat chaud
+Barbe à papa
+Popcorn
+Glace
+Sushi
+Gâteau d'anniversaire
+Confiture
+Fromage
+Pâte à tartiner
+Salade
+Hamburger
+Mangue
+Ananas
 # Sorties
 Boulangerie
 Montgolfière
@@ -29,7 +60,17 @@ Carte postale
 Bateau
 Marché
 Cinéma
-Mariage
+Concert
+Fête foraine
+Bowling
+Piscine
+Musée
+Zoo
+Patinoire
+Restaurant
+Randonnée
+Camping
+Plage
 # Nature
 Arc-en-ciel
 Hérisson
@@ -46,6 +87,32 @@ Grenouille
 Montagne
 Ruche
 Sapin
+Volcan
+Cascade
+Orage
+Papillon
+Écureuil
+Tournesol
+Flocon
+Éclair
+Kangourou
+Dauphin
+# Métiers
+Pompier
+Boulanger
+Chirurgien
+Astronaute
+Facteur
+Coiffeur
+Pilote
+Jardinier
+Magicien
+Photographe
+Plombier
+Juge
+Serveur
+Maître-nageur
+Chauffeur de taxi
 # Bible
 Arche de Noé
 Mer Rouge
@@ -62,3 +129,29 @@ Colombe
 Pêcheur
 Jéricho
 Jardin d'Éden
+Dix commandements
+Sainte Cène
+Multiplication des pains
+Marche sur l'eau
+Tombeau vide
+Brebis perdue
+Lion de Daniel
+Fronde
+Couronne d'épines
+Étoile de Bethléem
+# Vie de couple
+Lune de miel
+Demande en mariage
+Petit-déjeuner au lit
+Dispute
+Réconciliation
+Rendez-vous galant
+Bague
+Album photo
+Belle-mère
+Déménagement
+Liste de courses
+Week-end en amoureux
+Surprise
+Câlin
+Bouquet de fleurs

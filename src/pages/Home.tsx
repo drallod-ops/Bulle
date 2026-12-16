@@ -136,7 +136,7 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
       <section className="stack-sm">
         <h2 className="section-title">Aujourd'hui</h2>
         <TodayCard icon={<MessageCircleHeart size={18} />} color={CONTEXT.adeux} label="La question du jour" status={qdjStatus}
-          text={questionOfDay(day, customQuestions.filter((q) => q.theme !== '__mot').map((q) => q.question))}
+          text={questionOfDay(day, customQuestions.filter((q) => !q.theme.startsWith('__')).map((q) => q.question))}
           onClick={() => onNavigate('adeux', 'question-du-jour')} />
         {prayerOfDay && (
           <TodayCard icon={<HandHeart size={18} />} color={CONTEXT.priere} label="Prions pour" text={prayerOfDay.title} onClick={() => onNavigate('priere')} />
