@@ -10,6 +10,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { createPush } from './push.js';
 
 const PORT = Number(process.env.PORT || 3000);
 const DATA_DIR = process.env.DATA_DIR || '/data';
@@ -28,7 +29,7 @@ for (const d of [DATA_DIR, PHOTOS, TRASH]) fs.mkdirSync(d, { recursive: true });
 
 // Une table = une liste de lignes. Mêmes colonnes que l'ancien Sheets.
 const TABLES = {
-  moments: ['id', 'title', 'text', 'date', 'ambiance', 'location', 'collection_ids', 'favorite', 'source', 'source_id', 'photo_url', 'photo_file_id', 'poetic', 'author', 'deleted_at', 'created_at', 'updated_at'],
+  moments: ['id', 'title', 'text', 'date', 'ambiance', 'location', 'collection_ids', 'favorite', 'source', 'source_id', 'photo_url', 'photo_file_id', 'poetic', 'author', 'immich_ids', 'voices', 'deleted_at', 'created_at', 'updated_at'],
   collections: ['id', 'name', 'cover_photo', 'author', 'created_at', 'updated_at'],
   bucket_items: ['id', 'title', 'timing', 'completed', 'completed_at', 'completed_by', 'author', 'created_at', 'updated_at'],
   prayer_topics: ['id', 'title', 'description', 'type', 'category', 'status', 'answered_at', 'answered_by', 'archived_at', 'author', 'created_at', 'updated_at'],
@@ -149,6 +150,139 @@ async function souvenirs() {
   return items;
 }
 
+// ─── Notifications ────────────────────────────────────────────
+// Seul celui qui n'a pas encore écrit reçoit la notification.
+const push = createPush({ dataDir: DATA_DIR, contact: process.env.PUSH_CONTACT || 'mailto:bulle@example.com' });
+
+const settingValue = (id) => {
+  const row = db.settings.find((r) => r.id === id);
+  if (!row || row.value == null || row.value === '') return undefined;
+  try { return JSON.parse(row.value); } catch { return undefined; }
+};
+const players = () => {
+  const p = settingValue('players');
+  return Array.isArray(p) ? p.filter(Boolean) : [];
+};
+const otherOf = (name) => players().find((p) => p !== name);
+const notify = (name, body, go) => {
+  if (!name) return;
+  push.notify(name, { title: 'Bulle', body, go }).catch((e) => console.error('[push]', e.message));
+};
+
+/** Avant d'appliquer une écriture : repère ce qui mérite une notification. */
+function eventsFor(op) {
+  const out = [];
+  if (op.table === 'settings' && (op.action === 'upsert' || op.action === 'insert') && op.row) {
+    const m = /^qdj:(\d{4}-\d{2}-\d{2}):(.+)$/.exec(op.row.id || '');
+    const already = db.settings.some((r) => r.id === op.row.id && r.value);
+    if (m && op.row.value && !already) {
+      const [, day, who] = m;
+      const other = otherOf(who);
+      if (other && settingValue(`qdj:${day}:${other}`) === undefined) {
+        out.push([other, `${who} a répondu à la question du jour. À ton tour pour découvrir sa réponse.`, 'qdj']);
+      }
+    }
+  }
+  if (op.table === 'moments' && (op.action === 'insert' || op.action === 'upsert') && op.row) {
+    const r = op.row;
+    const isNew = !db.moments.some((x) => String(x.id) === String(r.id));
+    if (isNew && r.author && (r.title || (Array.isArray(r.immich_ids) && r.immich_ids.length))) {
+      out.push([otherOf(r.author), `${r.author} a raconté « ${r.title || 'une journée'} ». Tu ajoutes ta version ?`, 'instants']);
+    }
+  }
+  if (op.table === 'moments' && op.action === 'update' && op.patch && Array.isArray(op.patch.voices)) {
+    const m = db.moments.find((x) => String(x.id) === String(op.id));
+    if (m) {
+      const before = new Set((Array.isArray(m.voices) ? m.voices : []).map((v) => v.author));
+      for (const v of op.patch.voices) {
+        if (v && v.author && v.text && !before.has(v.author) && m.author && m.author !== v.author) {
+          out.push([m.author, `${v.author} a ajouté sa version à « ${m.title || String(m.text || '').slice(0, 40)} ».`, 'instants']);
+        }
+      }
+    }
+  }
+  return out;
+}
+
+// Heure de Paris, quel que soit le fuseau du serveur.
+function parisNow() {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' })
+      .formatToParts(new Date())
+      .map((p) => [p.type, p.value])
+  );
+  return { day: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) };
+}
+const addDays = (day, n) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+
+function keyDates() {
+  const list = (Array.isArray(settingValue('dates_cles')) ? settingValue('dates_cles') : []).filter((d) => d && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && d.label);
+  const since = settingValue('together_since');
+  if (typeof since === 'string' && /^\d{4}-\d{2}-\d{2}/.test(since)) list.unshift({ date: since.slice(0, 10), label: 'Ensemble' });
+  return list;
+}
+
+const MIN_PHOTOS = 6;
+/** Journées de l'album avec au moins 6 photos (date de prise de vue), pas encore racontées. */
+async function daysToTell(today) {
+  const items = await souvenirs();
+  const counts = new Map();
+  for (const it of items) {
+    const d = String(it.date || '').slice(0, 10);
+    if (d && d <= today) counts.set(d, (counts.get(d) || 0) + 1);
+  }
+  const told = new Set(db.moments.filter((m) => !m.deleted_at && Array.isArray(m.immich_ids) && m.immich_ids.length).map((m) => String(m.date || '').slice(0, 10)));
+  return [...counts].filter(([d, n]) => n >= MIN_PHOTOS && !told.has(d)).map(([d, n]) => ({ day: d, count: n }));
+}
+
+const frenchDay = (day) => new Date(`${day}T12:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+
+async function scheduledTick() {
+  const st = push.state;
+  const now = parisNow();
+  const who = players();
+  if (!who.length) return;
+
+  // Album : au premier passage, ce qui existe déjà ne déclenche rien.
+  if (IMMICH_URL && fs.existsSync(IMMICH_KEY_FILE)) {
+    try {
+      if (!st.photoBaseline) {
+        st.notifiedDays = (await daysToTell(now.day)).map((d) => d.day);
+        st.photoBaseline = true;
+        push.saveState();
+      } else if (now.hour >= 20 && st.photosCheckedOn !== now.day) {
+        st.photosCheckedOn = now.day;
+        const fresh = (await daysToTell(now.day)).filter((d) => !(st.notifiedDays || []).includes(d.day)).sort((a, b) => b.day.localeCompare(a.day));
+        st.notifiedDays = [...(st.notifiedDays || []), ...fresh.map((d) => d.day)].slice(-2000);
+        push.saveState();
+        if (fresh.length) {
+          const body = fresh.length === 1
+            ? `${fresh[0].count} photos du ${frenchDay(fresh[0].day)} dans l'album TS. On raconte cette journée ?`
+            : `${fresh.length} nouvelles journées de photos dans l'album TS, dont le ${frenchDay(fresh[0].day)}. On les raconte ?`;
+          who.forEach((name) => notify(name, body, `raconter:${fresh[0].day}`));
+        }
+      }
+    } catch (e) {
+      console.error('[push] album', e.message);
+    }
+  }
+
+  // Dates clés : la veille, à partir de 19 h.
+  if (now.hour >= 19 && st.keyDatesCheckedOn !== now.day) {
+    st.keyDatesCheckedOn = now.day;
+    push.saveState();
+    const tomorrow = addDays(now.day, 1);
+    for (const d of keyDates()) {
+      if (d.date.slice(5) !== tomorrow.slice(5) || d.date >= tomorrow) continue;
+      const n = Number(tomorrow.slice(0, 4)) - Number(d.date.slice(0, 4));
+      const what = d.label === 'Ensemble' ? `ça fera ${n} an${n > 1 ? 's' : ''} ensemble` : `${d.label}, il y a ${n} an${n > 1 ? 's' : ''}`;
+      who.forEach((name) => notify(name, `Demain, ${what}. Un mot pour l'occasion ?`, `raconter:${tomorrow}`));
+    }
+  }
+}
+setInterval(() => scheduledTick().catch((e) => console.error('[push]', e.message)), 5 * 60 * 1000);
+setTimeout(() => scheduledTick().catch((e) => console.error('[push]', e.message)), 20 * 1000);
+
 // ─── Code secret ──────────────────────────────────────────────
 function checkSecret(secret) {
   let expected = '';
@@ -159,17 +293,34 @@ function checkSecret(secret) {
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) throw new Error('Code secret incorrect.');
 }
 
+/** Applique des écritures, enregistre, puis envoie les notifications qu'elles déclenchent. */
+function applyAll(ops) {
+  const events = [];
+  const results = ops.map((op) => {
+    try { events.push(...eventsFor(op)); } catch (e) { console.error('[push]', e.message); }
+    return applyOp(op);
+  });
+  saveDb();
+  for (const [name, body, go] of events) notify(name, body, go);
+  return results;
+}
+
 // ─── Routage des actions ──────────────────────────────────────
 function handle(req) {
   switch (req.action) {
     case 'ping': return 'pong';
     case 'bootstrap': return db;
     case 'list': assertTable(req.table); return db[req.table];
-    case 'batch': { const r = (req.ops || []).map(applyOp); saveDb(); return r; }
-    case 'insert': case 'update': case 'upsert': case 'delete': { const r = applyOp(req); saveDb(); return r; }
+    case 'batch': return applyAll(req.ops || []);
+    case 'insert': case 'update': case 'upsert': case 'delete': return applyAll([req])[0];
     case 'uploadPhoto': return uploadPhoto(req);
     case 'trashPhoto': trashPhoto(req.file_id); return true;
     case 'souvenirs': return souvenirs();
+    case 'pushKey': return push.publicKey;
+    case 'pushSubscribe': return push.subscribe(req.name, req.subscription);
+    case 'pushUnsubscribe': return push.unsubscribe(req.endpoint);
+    case 'pushStatus': return push.isSubscribed(req.endpoint);
+    case 'pushTest': return push.notify(req.name, { title: 'Bulle', body: 'Les notifications marchent sur ce téléphone.', go: 'sofa' });
     default: throw new Error('Action inconnue : ' + req.action);
   }
 }

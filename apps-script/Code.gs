@@ -20,7 +20,7 @@ const TRASH_RETENTION_DAYS = 30;
 
 // Une table = un onglet. L'ordre des colonnes est celui du Sheets.
 const TABLES = {
-  moments: ['id', 'title', 'text', 'date', 'ambiance', 'location', 'collection_ids', 'favorite', 'source', 'source_id', 'photo_url', 'photo_file_id', 'poetic', 'author', 'deleted_at', 'created_at', 'updated_at'],
+  moments: ['id', 'title', 'text', 'date', 'ambiance', 'location', 'collection_ids', 'favorite', 'source', 'source_id', 'photo_url', 'photo_file_id', 'poetic', 'author', 'immich_ids', 'voices', 'deleted_at', 'created_at', 'updated_at'],
   collections: ['id', 'name', 'cover_photo', 'author', 'created_at', 'updated_at'],
   bucket_items: ['id', 'title', 'timing', 'completed', 'completed_at', 'completed_by', 'author', 'created_at', 'updated_at'],
   prayer_topics: ['id', 'title', 'description', 'type', 'category', 'status', 'answered_at', 'answered_by', 'archived_at', 'author', 'created_at', 'updated_at'],
@@ -30,7 +30,7 @@ const TABLES = {
   settings: ['id', 'value', 'updated_by', 'created_at', 'updated_at'],
 };
 
-const JSON_COLUMNS = ['collection_ids', 'scores'];
+const JSON_COLUMNS = ['collection_ids', 'scores', 'immich_ids', 'voices'];
 const BOOL_COLUMNS = ['favorite', 'completed'];
 
 // ─── Points d'entrée HTTP ─────────────────────────────────────

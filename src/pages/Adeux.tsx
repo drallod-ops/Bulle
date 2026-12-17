@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Shuffle, Users, Split, Timer, Brain, Target, MessageCircleHeart, BookOpen, Images, RefreshCw, Check } from 'lucide-react';
+import { Shuffle, Users, Split, Timer, Brain, Target, MessageCircleHeart, BookOpen, Images, RefreshCw, Check, Lock, ListChecks, X, Undo2 } from 'lucide-react';
 import { Button, Modal } from '../components/UI';
 import { useMemoryStore } from '../stores/memoryStore';
 import { useGameStore } from '../stores/gameStore';
@@ -21,14 +21,16 @@ import {
 } from '../services/adeuxContent';
 import { pickRandom, pickFresh, shuffle } from '../services/random';
 import { playersOrDefault } from '../services/settings';
-import { config, refresh, onRefresh, fetchSouvenirs } from '../services/api';
+import { config, refresh, onRefresh } from '../services/api';
+import { useAlbum, albumPhotoUrl } from '../services/album';
 import {
-  questionOfDay, dailyAnswers, answerToday, dailyHistory,
+  questionOfDay, dailyAnswers, answerDay, dailyHistory, questionTon, canChangeQuestion, changeQuestion, waitingForMe,
   defiOfWeek, defiDone, setDefiDone, defiStreak, changeDefi,
 } from '../services/daily';
-import { formatDate } from '../services/time';
+import { formatDate, todayKey } from '../services/time';
 import { persoJePense, persoTuPreferes, isQuestionTheme } from '../services/perso';
-import type { Memory } from '../types';
+import type { Memory, CustomQuestion } from '../types';
+import { toSort, keptQuestions, keep, skip, undo, forget, importCandidates, tonOf } from '../services/questionBank';
 import { CONTEXT } from '../theme';
 
 type Prefill = { text: string; source_id: string };
@@ -38,7 +40,7 @@ interface ExperienceProps {
   onCreateMemoryFor?: (prefill: Prefill) => void;
 }
 
-const ICONS: Record<string, LucideIcon> = { Users, Split, Timer, Brain, Target, MessageCircleHeart, BookOpen, Images };
+const ICONS: Record<string, LucideIcon> = { Users, Split, Timer, Brain, Target, MessageCircleHeart, BookOpen, Images, ListChecks };
 const gameName = (id: string) =>
   DEFAULT_GAMES.find((g) => g.id === id)?.name ||
   ({ 'photo-mystere': 'Photo mystère', chronologie: 'Chronologie', 'et-si': 'Et si…', defis: 'Défis', 'le-hasard': 'Le hasard' } as Record<string, string>)[id] ||
@@ -121,6 +123,7 @@ const ExperienceModal: React.FC<{ activeId: string | null; onClose: () => void; 
     <Modal isOpen={!!game} onClose={onClose} title={game?.name}>
       {activeId === 'question-du-jour' && <QuestionDuJour {...props} />}
       {activeId === 'defi-semaine' && <DefiSemaine {...props} />}
+      {activeId === 'tri-questions' && <TriQuestions />}
       {activeId === 'qui-connait-mieux' && <QuiConnait {...props} />}
       {activeId === 'tu-preferes' && <TuPreferes {...props} />}
       {activeId === 'verset' && <VersetACompleter {...props} />}
@@ -183,19 +186,14 @@ const QuestionDuJour: React.FC<ExperienceProps> = () => {
   const me = config.me();
   const [other] = playersOrDefault().filter((p) => p !== me);
   const question = questionOfDay(undefined, custom);
+  const ton = questionTon(question);
   const answers = dailyAnswers();
-  const [draft, setDraft] = useState('');
   const [syncing, setSyncing] = useState(false);
   const [showPast, setShowPast] = useState(false);
   const mine = answers[me];
   const theirs = other ? answers[other] : undefined;
+  const late = waitingForMe();
 
-  const send = () => {
-    if (!draft.trim()) return;
-    answerToday(draft);
-    setDraft('');
-    bump();
-  };
   const sync = async () => {
     setSyncing(true);
     await refresh().catch(() => undefined);
@@ -204,29 +202,79 @@ const QuestionDuJour: React.FC<ExperienceProps> = () => {
 
   return (
     <div className="stack">
-      <p className="prompt-box">{question}</p>
-      {!mine ? (
-        <>
-          <textarea className="field" rows={3} placeholder="Ta réponse…" value={draft} onChange={(e) => setDraft(e.target.value)} />
-          <p className="muted small">{theirs ? `${other} a déjà répondu. Sa réponse s'affichera après la tienne.` : `${other} ne verra ta réponse qu'après avoir répondu à son tour.`}</p>
-          <PrimaryBtn onClick={send} disabled={!draft.trim()}>Envoyer</PrimaryBtn>
-        </>
-      ) : theirs ? (
-        <div className="stack-sm">
-          <div className="answer"><span className="answer-who">Toi</span>{mine}</div>
-          <div className="answer"><span className="answer-who">{other}</span>{theirs}</div>
-        </div>
-      ) : (
-        <div className="stack-sm">
-          <div className="answer"><span className="answer-who">Toi</span>{mine}</div>
-          <p className="muted">En attente de la réponse de {other}.</p>
-          <Button variant="secondary" full onClick={sync} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-            <RefreshCw size={15} /> {syncing ? 'Vérification…' : 'Vérifier'}
-          </Button>
+      <div className="stack-sm">
+        {ton && <span className="chip-accent" style={{ alignSelf: 'flex-start' }}>{ton}</span>}
+        <p className="prompt-box">{question}</p>
+        {canChangeQuestion() ? (
+          <button className="link-btn quiet" style={{ alignSelf: 'flex-start' }} onClick={() => { changeQuestion(custom); bump(); }}>
+            <Shuffle size={14} style={{ verticalAlign: -2, marginRight: 4 }} />Autre question
+          </button>
+        ) : (
+          <p className="muted small" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <Lock size={13} /> {mine ? 'Tu as répondu' : `${other} a répondu`} : la question ne change plus.
+          </p>
+        )}
+      </div>
+      <DayAnswer day={todayKey()} custom={custom} mine={mine} theirs={theirs} other={other} onAnswered={bump} />
+      {mine && !theirs && (
+        <Button variant="secondary" full onClick={sync} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+          <RefreshCw size={15} /> {syncing ? 'Vérification…' : 'Vérifier'}
+        </Button>
+      )}
+      {late.length > 0 && (
+        <div className="stack-sm divider">
+          <p className="ink" style={{ margin: 0, fontWeight: 700 }}>{other} t'attend aussi ici</p>
+          {late.map((day) => {
+            const a = dailyAnswers(day);
+            return (
+              <div key={day} className="past stack-sm">
+                <p className="item-meta">{formatDate(day)}</p>
+                <p className="item-title">{questionOfDay(day, custom)}</p>
+                <DayAnswer day={day} custom={custom} mine={a[me]} theirs={other ? a[other] : undefined} other={other} onAnswered={bump} />
+              </div>
+            );
+          })}
         </div>
       )}
-      <button className="link-btn quiet" onClick={() => setShowPast((v) => !v)}>{showPast ? 'Masquer les jours passés' : 'Voir les jours passés'}</button>
+      <button className="link-btn quiet" onClick={() => setShowPast((v) => !v)}>{showPast ? 'Masquer nos réponses passées' : 'Nos réponses passées'}</button>
       {showPast && <PastQuestions custom={custom} />}
+    </div>
+  );
+};
+
+/** Répondre à la question d'un jour ; la réponse de l'autre reste floutée tant qu'on n'a pas répondu. */
+const DayAnswer: React.FC<{ day: string; custom: string[]; mine?: string; theirs?: string; other?: string; onAnswered: () => void }> = ({
+  day, custom, mine, theirs, other, onAnswered,
+}) => {
+  const [draft, setDraft] = useState('');
+  const send = () => {
+    if (!draft.trim()) return;
+    answerDay(draft, day, custom);
+    setDraft('');
+    onAnswered();
+  };
+  if (mine) {
+    return (
+      <div className="stack-sm">
+        <div className="answer"><span className="answer-who">Toi</span>{mine}</div>
+        {theirs ? <div className="answer"><span className="answer-who">{other}</span>{theirs}</div> : <p className="muted">En attente de la réponse de {other}.</p>}
+      </div>
+    );
+  }
+  return (
+    <div className="stack-sm">
+      {theirs && (
+        <div className="answer" style={{ position: 'relative', overflow: 'hidden' }}>
+          <span className="answer-who">{other}</span>
+          <span aria-hidden="true" style={{ filter: 'blur(6px)', userSelect: 'none' }}>{'Sa réponse se dévoile quand tu as répondu.'}</span>
+          <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 14 }}>
+            Réponds pour découvrir sa réponse
+          </span>
+        </div>
+      )}
+      <textarea className="field" rows={3} placeholder="Ta réponse…" value={draft} onChange={(e) => setDraft(e.target.value)} />
+      {!theirs && <p className="muted small">{other} ne verra ta réponse qu'après avoir répondu à son tour.</p>}
+      <PrimaryBtn onClick={send} disabled={!draft.trim()}>Répondre</PrimaryBtn>
     </div>
   );
 };
@@ -243,6 +291,121 @@ const PastQuestions: React.FC<{ custom: string[] }> = ({ custom }) => {
           {Object.entries(answers).map(([who, a]) => <p key={who} className="muted"><strong className="ink">{who} :</strong> {a}</p>)}
         </div>
       ))}
+    </div>
+  );
+};
+
+// ─── Sélectionne tes questions (chacun de son côté) ──────────
+const SWIPE = 90;
+
+const TriQuestions: React.FC = () => {
+  const [, bump] = useRefreshTick();
+  const reloadCustom = useCustomContentStore((s) => s.loadCustomContent);
+  const me = config.me();
+  const queue = toSort(me);
+  const kept = keptQuestions();
+  const current = queue[0];
+  const [last, setLast] = useState<{ q: CustomQuestion; kept: boolean } | null>(null);
+  const [dx, setDx] = useState(0);
+  const startX = useRef<number | null>(null);
+  const [view, setView] = useState<'tri' | 'ajout' | 'gardees'>('tri');
+  const [pasted, setPasted] = useState('');
+  const [added, setAdded] = useState<number | null>(null);
+
+  const decide = (yes: boolean) => {
+    if (!current) return;
+    if (yes) keep(current);
+    else skip(current, me);
+    setLast({ q: current, kept: yes });
+    setDx(0);
+    bump();
+    reloadCustom();
+  };
+  const onDown = (e: React.PointerEvent) => { startX.current = e.clientX; };
+  const onMove = (e: React.PointerEvent) => { if (startX.current !== null) setDx(e.clientX - startX.current); };
+  const onUp = () => {
+    if (startX.current === null) return;
+    startX.current = null;
+    if (dx > SWIPE) decide(true);
+    else if (dx < -SWIPE) decide(false);
+    else setDx(0);
+  };
+
+  if (view === 'ajout') {
+    return (
+      <div className="stack">
+        <p className="muted">Colle une liste : une question par ligne. Un titre « ## Légère » ou « ## Profonde » range les questions qui suivent.</p>
+        <textarea className="field" rows={10} value={pasted} onChange={(e) => { setPasted(e.target.value); setAdded(null); }} placeholder={'## Légère\nQuel plat…\n## Profonde\nQu’est-ce qui…'} />
+        {added !== null && <p className="ink" style={{ margin: 0 }}>{added} question{added > 1 ? 's' : ''} ajoutée{added > 1 ? 's' : ''} au tri.</p>}
+        <PrimaryBtn disabled={!pasted.trim()} onClick={() => { setAdded(importCandidates(pasted)); setPasted(''); bump(); }}>Ajouter au tri</PrimaryBtn>
+        <button className="link-btn quiet" onClick={() => setView('tri')}>Retour au tri</button>
+      </div>
+    );
+  }
+
+  if (view === 'gardees') {
+    return (
+      <div className="stack">
+        <p className="muted">{kept.length} question{kept.length > 1 ? 's' : ''} gardée{kept.length > 1 ? 's' : ''}. Elles sortent dans la question du jour et dans « À propos de toi ».</p>
+        <div className="stack-sm">
+          {kept.map((q) => (
+            <div key={q.id} className="past" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <span style={{ flex: 1 }}>
+                <span className="item-meta" style={{ display: 'block' }}>{tonOf(q)}{q.author ? `, gardée par ${q.author}` : ''}</span>
+                <span className="item-title">{q.question}</span>
+              </span>
+              <button className="link-btn quiet" onClick={() => { forget(q); bump(); reloadCustom(); }} aria-label="Retirer cette question">Retirer</button>
+            </div>
+          ))}
+        </div>
+        <button className="link-btn quiet" onClick={() => setView('tri')}>Retour au tri</button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="stack">
+      <p className="muted small">{queue.length} à trier pour toi · {kept.length} gardée{kept.length > 1 ? 's' : ''}. Il suffit que l’un de vous garde une question.</p>
+      {current ? (
+        <>
+          <div
+            onPointerDown={onDown}
+            onPointerMove={onMove}
+            onPointerUp={onUp}
+            onPointerCancel={() => { startX.current = null; setDx(0); }}
+            style={{
+              touchAction: 'pan-y', userSelect: 'none', cursor: 'grab',
+              transform: `translateX(${dx}px) rotate(${dx / 25}deg)`,
+              transition: startX.current === null ? 'transform 0.2s ease-out' : 'none',
+              borderColor: dx > SWIPE / 2 ? 'var(--accent)' : dx < -SWIPE / 2 ? 'var(--context-adeux)' : undefined,
+            }}
+            className="prompt-box big"
+          >
+            <span className="chip-accent" style={{ display: 'inline-block', marginBottom: 12, fontSize: 13 }}>{tonOf(current)}</span>
+            <span style={{ display: 'block' }}>{current.question}</span>
+          </div>
+          <p className="muted small center">Glisse à droite pour garder, à gauche pour écarter.</p>
+          <div className="row">
+            <Button full variant="secondary" onClick={() => decide(false)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+              <X size={18} /> Écarter
+            </Button>
+            <PrimaryBtn onClick={() => decide(true)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: 'var(--accent)' }}>
+              <Check size={18} /> Garder
+            </PrimaryBtn>
+          </div>
+        </>
+      ) : (
+        <p className="prompt-box">Plus rien à trier pour toi. {kept.length ? 'Vos questions gardées sont prêtes.' : 'Ajoute une liste pour commencer.'}</p>
+      )}
+      {last && (
+        <button className="link-btn quiet" onClick={() => { undo(last.q, me, last.kept); setLast(null); bump(); reloadCustom(); }}>
+          <Undo2 size={14} style={{ verticalAlign: -2, marginRight: 4 }} />Annuler « {last.kept ? 'gardée' : 'écartée'} »
+        </button>
+      )}
+      <div className="row">
+        <button className="link-btn quiet grow" onClick={() => setView('gardees')}>Questions gardées</button>
+        <button className="link-btn quiet grow" onClick={() => setView('ajout')}>+ Ajouter des questions</button>
+      </div>
     </div>
   );
 };
@@ -473,26 +636,22 @@ const SOUVENIR_LABELS: Record<SouvenirMode, string> = { photo: 'Photo mystère',
 // Photos du jeu : l'album Immich « TS » (serveur maison). Si l'album n'est pas
 // joignable (ex. version de test sur GitHub Pages), on se rabat sur les instants.
 type Pool = { status: 'loading' | 'album' | 'instants'; items: Memory[] };
-let albumCache: Memory[] | null = null;
-
 function useSouvenirPool(): Pool {
   const memories = useMemoryStore((s) => s.memories);
-  const [album, setAlbum] = useState<Memory[] | null | 'error'>(albumCache);
-  useEffect(() => {
-    if (albumCache) return;
-    fetchSouvenirs()
-      .then((list) => {
-        albumCache = list.map((p) => ({
-          id: p.id, text: '', date: p.date, location: p.city, photo_url: `./souvenirs/${p.id}`,
-          ambiance: 'calme', source: 'manual', created_at: p.date, updated_at: p.date,
-        }) as Memory);
-        setAlbum(albumCache);
-      })
-      .catch(() => setAlbum('error'));
-  }, []);
+  const album = useAlbum();
+  const items = useMemo(
+    () =>
+      Array.isArray(album)
+        ? album.map((p) => ({
+            id: p.id, text: '', date: p.date, location: p.city, photo_url: albumPhotoUrl(p.id),
+            ambiance: 'calme', source: 'manual', created_at: p.date, updated_at: p.date,
+          }) as Memory)
+        : [],
+    [album]
+  );
   if (album === null) return { status: 'loading', items: [] };
-  if (album === 'error') return { status: 'instants', items: memories };
-  return { status: 'album', items: album };
+  if (album === 'indisponible') return { status: 'instants', items: memories };
+  return { status: 'album', items };
 }
 
 const PoolContext = React.createContext<Memory[]>([]);
@@ -521,14 +680,36 @@ const NosSouvenirs: React.FC<ExperienceProps> = (props) => {
 
 const BLUR_LEVELS = [28, 16, 8, 0];
 
+/** Charge une image en avance (le navigateur la garde ensuite en cache). */
+function preload(url?: string): Promise<void> {
+  return new Promise((resolve) => {
+    if (!url) return resolve();
+    const img = new Image();
+    img.onload = img.onerror = () => resolve();
+    img.src = url;
+  });
+}
+
 const PhotoMystere: React.FC<ExperienceProps> = ({ onFinish, onCreateMemoryFor }) => {
   const all = usePool();
   const withPhoto = useMemo(() => all.filter((m) => !!m.photo_url), [all]);
   const { players, scores, add, hasPoints } = useScores();
   const [pick, setPick] = useState<Memory | null>(() => pickRandom(withPhoto));
+  const [upcoming, setUpcoming] = useState<Memory | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [level, setLevel] = useState(0);
   const [found, setFound] = useState<string | null>(null);
   const [seen, setSeen] = useState<string[]>([]);
+
+  // Pendant qu'on joue sur une photo, la suivante se charge déjà.
+  useEffect(() => {
+    if (!pick) return;
+    const pool = withPhoto.filter((m) => m.id !== pick.id && !seen.includes(m.id));
+    const n = pickRandom(pool.length ? pool : withPhoto.filter((m) => m.id !== pick.id));
+    setUpcoming(n);
+    preload(n?.photo_url);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pick?.id]);
 
   if (withPhoto.length < 3 || !pick) return <Empty text="Il faut au moins 3 photos pour ce mode." onClose={() => onFinish()} />;
   const revealed = found !== null || level === BLUR_LEVELS.length - 1;
@@ -537,7 +718,9 @@ const PhotoMystere: React.FC<ExperienceProps> = ({ onFinish, onCreateMemoryFor }
     const nextSeen = [...seen, pick.id];
     const pool = withPhoto.filter((m) => !nextSeen.includes(m.id));
     setSeen(pool.length ? nextSeen : []);
-    setPick(pickRandom(pool.length ? pool : withPhoto));
+    const n = upcoming && pool.some((m) => m.id === upcoming.id) ? upcoming : pickRandom(pool.length ? pool : withPhoto);
+    setLoaded(false);
+    setPick(n);
     setLevel(0);
     setFound(null);
   };
@@ -545,12 +728,15 @@ const PhotoMystere: React.FC<ExperienceProps> = ({ onFinish, onCreateMemoryFor }
   return (
     <div className="stack">
       <ScoreStrip scores={scores} />
-      <div style={{ borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
-        <img src={pick.photo_url} alt="" style={{
-          width: '100%', maxHeight: 260, objectFit: 'cover', display: 'block',
+      <div style={{ borderRadius: 'var(--radius-md)', overflow: 'hidden', height: 260, background: 'var(--paper2)', position: 'relative' }}>
+        {/* key : une nouvelle image à chaque photo, déjà floutée, sans transition depuis la précédente. */}
+        <img key={pick.id} src={pick.photo_url} alt="" onLoad={() => setLoaded(true)} style={{
+          width: '100%', height: '100%', objectFit: 'cover', display: 'block',
+          opacity: loaded ? 1 : 0,
           filter: revealed ? 'none' : `blur(${BLUR_LEVELS[level]}px)`, transform: revealed ? 'none' : 'scale(1.1)',
-          transition: 'filter 0.5s ease-out, transform 0.5s ease-out',
+          transition: loaded ? 'filter 0.5s ease-out, transform 0.5s ease-out' : 'none',
         }} />
+        {!loaded && <span className="muted small" style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Chargement…</span>}
       </div>
       {revealed ? (
         <div className="stack-sm">

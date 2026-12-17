@@ -1,6 +1,6 @@
 # Bulle
 
-Application à deux : Le Sofa, Instants, À deux (jeux et scores), Envies, Prière.
+Application à deux : Le Sofa, Instants (avec Histoire), À deux (jeux et scores), Envies, Prière.
 React + Vite + TypeScript.
 
 ## Deux versions
@@ -52,4 +52,30 @@ src/
 - `jepense.txt` : idées pour « Je pense à… », une par ligne ; `# Catégorie` commence une nouvelle catégorie.
 - `questions.txt` : `## Thème` commence un thème, puis une question par ligne.
 
-La question du jour et le défi de la semaine sont rangés dans l'onglet `settings` du Sheets (lignes `qdj:…` et `defi:…`).
+La question du jour et le défi de la semaine sont rangés dans l'onglet `settings` du Sheets (lignes `qdj:…` et `defi:…`). La question du jour peut changer tant que personne n'a répondu ; la ligne `qdj:<jour>` la fige ensuite.
+
+## Banque de questions (« Sélectionne tes questions »)
+
+Les questions à trier sont collées dans le jeu (À deux → Sélectionne tes questions → « + Ajouter des questions »), jamais dans le code, qui est public. Format : `## Légère` ou `## Profonde`, puis une question par ligne.
+
+- À trier : `custom_questions`, thème `__tri:Légère` ou `__tri:Profonde`.
+- Gardée par l'un de vous : thème `Légères` ou `Profondes`. Elle sort alors dans la question du jour et dans « À propos de toi ». À partir de 20 questions gardées, la question du jour ne pioche plus que dans vos questions.
+- Écartée : ligne `tri:<id>:<prénom>` dans `settings` ; l'autre peut encore la garder.
+
+## Histoire
+
+Un récit est un instant avec un titre, des photos de l'album Immich « TS » (`immich_ids`, affichées en direct, jamais copiées) et la version de l'autre (`voices`). Le Sofa propose de raconter chaque journée d'au moins 6 photos (date de prise de vue) et rappelle les dates clés la veille (réglées dans « Vous deux »).
+
+## Notifications (serveur maison uniquement)
+
+Le serveur envoie lui-même les notifications (Web Push, sans dépendance) :
+
+- journée d'au moins 6 photos dans l'album TS, pas encore racontée : vers 20 h ;
+- date clé : la veille, vers 19 h ;
+- l'autre a répondu à la question du jour, a raconté une journée ou a ajouté sa version : tout de suite.
+
+Seul celui qui n'a pas encore écrit est prévenu. Fichiers créés tout seuls dans le dossier de données : `vapid.json` (clés du serveur, à ne pas supprimer, sinon il faut réactiver les notifications sur chaque téléphone) et `push.json` (téléphones abonnés). Variable facultative : `PUSH_CONTACT` (ex. `mailto:vous@exemple.fr`).
+
+Sur chaque iPhone : ouvrir Bulle depuis l'écran d'accueil, puis « Activer » sur le Sofa (ou dans « Vous deux »).
+
+La version de test (Google) n'a ni album ni notifications. Pour qu'elle garde les photos et les versions des récits, recoller `apps-script/Code.gs` et publier une nouvelle version du déploiement.

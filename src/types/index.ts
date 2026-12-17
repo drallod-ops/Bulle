@@ -16,9 +16,19 @@ export interface Memory {
   poetic?: string;
   author?: string;
   photos?: Photo[];
+  /** Photos de l'album Immich « TS » liées à ce moment (affichées en direct, jamais copiées). */
+  immich_ids?: string[];
+  /** Versions ajoutées par l'autre (ou un complément de l'auteur), sous le texte principal. */
+  voices?: Voice[];
   deleted_at?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface Voice {
+  author: string;
+  text: string;
+  at: string;
 }
 
 export interface Photo {

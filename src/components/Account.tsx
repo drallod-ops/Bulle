@@ -2,7 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { Button, Modal } from './UI';
 import { config, refresh, testConnection, onSyncChange, flush, type SyncState } from '../services/api';
 import { getPlayers, setPlayers } from '../services/settings';
-import { CloudOff, RefreshCw } from 'lucide-react';
+import { CloudOff, RefreshCw, X } from 'lucide-react';
+import { keyDates, saveKeyDates, type KeyDate } from '../services/keyDates';
+import { formatDate } from '../services/time';
+import { NotificationsSection } from './Notifications';
 
 // ─── Premier lancement sur un téléphone ──────────────────────
 export const SetupScreen: React.FC<{ onDone: () => void }> = ({ onDone }) => {
@@ -138,6 +141,8 @@ export const AccountModal: React.FC<{ isOpen: boolean; onClose: () => void; onLo
             ))}
           </div>
         </div>
+        <KeyDatesEditor />
+        <NotificationsSection />
         <Button full onClick={save}>Enregistrer</Button>
         <button className="link-btn quiet" onClick={() => { config.logout(); onLogout(); }}>
           Se déconnecter de ce téléphone
@@ -169,5 +174,38 @@ export const SyncBadge: React.FC = () => {
       {state.status === 'offline' ? <CloudOff size={12} /> : <RefreshCw size={12} />}
       {label}
     </button>
+  );
+};
+
+// ─── Dates clés (rappel la veille sur le Sofa et par notification) ─
+const KeyDatesEditor: React.FC = () => {
+  const [list, setList] = useState<KeyDate[]>(keyDates());
+  const [date, setDate] = useState('');
+  const [label, setLabel] = useState('');
+  const update = (next: KeyDate[]) => {
+    setList(next);
+    saveKeyDates(next);
+  };
+  return (
+    <div className="stack-sm">
+      <label className="muted small">Dates clés (rappel la veille)</label>
+      {list.map((d) => (
+        <div key={`${d.date}-${d.label}`} className="row" style={{ justifyContent: 'space-between' }}>
+          <span><strong>{d.label}</strong> <span className="muted small">{formatDate(d.date)}</span></span>
+          {d.label === 'Ensemble' ? (
+            <span className="muted small">depuis le Sofa</span>
+          ) : (
+            <button className="icon-btn" aria-label={`Retirer ${d.label}`} onClick={() => update(list.filter((x) => x !== d))}><X size={16} /></button>
+          )}
+        </div>
+      ))}
+      <div className="row">
+        <input className="field grow" type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Date" />
+        <input className="field grow" placeholder="Ex. Notre mariage" value={label} onChange={(e) => setLabel(e.target.value)} aria-label="Nom de la date" />
+      </div>
+      <Button size="sm" variant="secondary" disabled={!date || !label.trim()} onClick={() => { update([...list, { date, label: label.trim() }]); setDate(''); setLabel(''); }}>
+        Ajouter cette date
+      </Button>
+    </div>
   );
 };

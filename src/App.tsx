@@ -27,6 +27,8 @@ import { extractPhotoMetadata, reverseGeocodeCity } from './services/photoServic
 import { BucketItem, PrayerTopic, Memory } from './types';
 import { T, CONTEXT, SOURCE_COLORS, SOURCE_LABELS, ThemeName, THEME_ORDER, applyTheme, chooseTheme, getStoredTheme } from './theme';
 import { applyStoredOverrides } from './services/colorOverrides';
+import { ImmichPicker } from './components/ImmichPicker';
+import { todayKey } from './services/time';
 
 type Source = 'manual' | 'game' | 'bucket' | 'prayer';
 type Tab = 'sofa' | 'instants' | 'adeux' | 'envies' | 'priere';
@@ -35,6 +37,8 @@ interface MemoryPrefill {
   text?: string;
   source: Source;
   source_id?: string;
+  /** Raconter une journée de l'album : date du jour et ses photos proposées. */
+  day?: string;
 }
 
 function App() {
@@ -48,6 +52,8 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
   const [theme, setTheme] = useState<ThemeName>(getStoredTheme());
   const [showCreateMemory, setShowCreateMemory] = useState(false);
   const [draftText, setDraftText] = useState('');
+  const [draftTitle, setDraftTitle] = useState('');
+  const [draftImmich, setDraftImmich] = useState<string[]>([]);
   const [draftLocation, setDraftLocation] = useState('');
   const [draftDate, setDraftDate] = useState('');
   const [draftSource, setDraftSource] = useState<Source>('manual');
@@ -119,11 +125,33 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
     };
   }, [setGames, loadMemories, loadBucketItems, loadPrayerTopics, loadCollections, loadCustomContent, loadSessions]);
 
+  // Ouverture depuis une notification : « ?go=… » au lancement, ou message du service worker.
+  useEffect(() => {
+    const go = (target: string) => {
+      if (target === 'qdj') { setInitialGame('question-du-jour'); setTab('adeux'); }
+      else if (target === 'instants') setTab('instants');
+      else if (target.startsWith('raconter:')) { setTab('sofa'); openCreateMemory({ source: 'manual', day: target.slice('raconter:'.length) }); }
+      else setTab('sofa');
+    };
+    const params = new URLSearchParams(window.location.search);
+    const first = params.get('go');
+    if (first) {
+      go(first);
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+    const onMessage = (e: MessageEvent) => e.data?.type === 'bulle-go' && go(String(e.data.go || 'sofa'));
+    navigator.serviceWorker?.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker?.removeEventListener('message', onMessage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const openCreateMemory = (prefill?: MemoryPrefill) => {
     setEditingId(null);
     setDraftText(prefill?.text || '');
+    setDraftTitle('');
+    setDraftImmich([]);
     setDraftLocation('');
-    setDraftDate(new Date().toISOString().slice(0, 10));
+    setDraftDate(prefill?.day || todayKey());
     setDraftSource(prefill?.source || 'manual');
     setDraftSourceId(prefill?.source_id);
     setDraftPhotoFile(null);
@@ -136,6 +164,8 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
   const openEditMemory = (memory: Memory) => {
     setEditingId(memory.id);
     setDraftText(memory.text);
+    setDraftTitle(memory.title || '');
+    setDraftImmich(Array.isArray(memory.immich_ids) ? memory.immich_ids : []);
     setDraftLocation(memory.location || '');
     setDraftDate(memory.date ? memory.date.slice(0, 10) : new Date().toISOString().slice(0, 10));
     setDraftSource(memory.source);
@@ -187,6 +217,8 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
 
       if (editingId) {
         const updates: Partial<Memory> = {
+          title: (draftTitle.trim() || null) as any,
+          immich_ids: draftImmich,
           text: draftText.trim(),
           date: draftDate ? new Date(draftDate).toISOString() : undefined,
           location: draftLocation || undefined,
@@ -203,6 +235,8 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
         if (photoToSend) queuePhotoUpload(editingId, photoToSend, previousFileId);
       } else {
         const memory = {
+          title: draftTitle.trim() || undefined,
+          immich_ids: draftImmich.length ? draftImmich : undefined,
           text: draftText.trim(),
           date: draftDate ? new Date(draftDate).toISOString() : new Date().toISOString(),
           // L'ambiance n'est plus choisie manuellement : la couleur affichée
@@ -274,6 +308,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
             theme={theme}
             onCycleTheme={cycleTheme}
             onOpenColorEditor={() => setShowColorEditor(true)}
+            onRaconter={(day) => openCreateMemory({ source: 'manual', day })}
           />
         )}
         {tab === 'instants' && <InstantsPage onCreateClick={() => openCreateMemory()} onEditClick={openEditMemory} />}
@@ -303,7 +338,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
       </nav>
 
       {/* Create Memory (Instant) Modal */}
-      <Modal isOpen={showCreateMemory} onClose={() => setShowCreateMemory(false)} title={editingId ? 'Modifier l\'instant' : 'Créer un instant'}>
+      <Modal isOpen={showCreateMemory} onClose={() => setShowCreateMemory(false)} title={editingId ? 'Modifier' : draftImmich.length || draftTitle ? 'Raconter' : 'Garder un instant'}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {saveError && <ErrorBanner message={saveError} />}
           <div>
@@ -333,6 +368,14 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
             </div>
           </div>
 
+          <input
+            className="field"
+            placeholder="Un titre, si tu veux"
+            value={draftTitle}
+            onChange={(e) => setDraftTitle(e.target.value)}
+            aria-label="Titre"
+          />
+
           <textarea
             placeholder="Raconte ce moment..."
             value={draftText}
@@ -343,8 +386,8 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
               borderRadius: T.radius,
               padding: '12px 16px',
               fontFamily: T.font,
-              fontSize: 14,
-              minHeight: 100,
+              fontSize: 15,
+              minHeight: 140,
               outline: 'none',
               resize: 'none',
               color: T.ink,
@@ -352,9 +395,11 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
             }}
           />
 
+          <ImmichPicker day={draftDate} selected={draftImmich} onChange={setDraftImmich} />
+
           <div>
             <label style={{ fontSize: 13, color: T.muted, display: 'block', marginBottom: 8 }}>
-              Photo (optionnelle)
+              Photo du téléphone (optionnelle)
             </label>
             {draftPhotoPreview ? (
               <div style={{ position: 'relative', display: 'inline-block' }}>

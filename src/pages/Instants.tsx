@@ -1,12 +1,15 @@
 import React, { useMemo, useState, useRef } from 'react';
 import {
   Plus, Search, Clock, CalendarDays, Star, Sparkles as DiscoverIcon,
-  Library, ChevronLeft, ChevronRight, Trash2, FolderPlus, Copy, Pencil, Undo2, SlidersHorizontal,
+  Library, History, ChevronLeft, ChevronRight, Trash2, FolderPlus, Copy, Pencil, Undo2, SlidersHorizontal,
 } from 'lucide-react';
 import { useMemoryStore } from '../stores/memoryStore';
 import { useCollectionStore } from '../stores/collectionStore';
 import { Card, Button, Modal, Divider, ErrorBanner, Spinner, LongPressWrapper, Toast } from '../components/UI';
 import { Memory } from '../types';
+import { memoryPhotos, isRecit } from '../services/album';
+import { RecitView, NameChip } from '../components/RecitView';
+import { todayKey } from '../services/time';
 import { T, CONTEXT, SOURCE_COLORS, SOURCE_LINK_LABELS } from '../theme';
 
 type TopMode = 'decouvrir' | 'bibliotheque';
@@ -97,13 +100,13 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
         : [...memories].sort((a, b) => safeDate(a) - safeDate(b));
 
     return base.filter((m) => {
-      if (searchTerm && !m.text.toLowerCase().includes(searchTerm.toLowerCase())) return false;
+      if (searchTerm && !searchable(m).includes(searchTerm.toLowerCase())) return false;
       if (collectionFilter && !(m.collection_ids || []).includes(collectionFilter)) return false;
       if (locationFilter && m.location !== locationFilter) return false;
       if (dateFrom && new Date(m.date) < new Date(dateFrom)) return false;
       if (dateTo && new Date(m.date) > new Date(`${dateTo}T23:59:59`)) return false;
       switch (sourceFilter) {
-        case 'photos': return !!m.photo_url;
+        case 'photos': return memoryPhotos(m).length > 0;
         case 'adeux': return m.source === 'game';
         case 'envies': return m.source === 'bucket';
         case 'priere': return m.source === 'prayer';
@@ -152,6 +155,20 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
   };
 
   const current = discoverOrder[discoverIndex] || null;
+  // Version à jour du moment ouvert (après l'ajout d'une version, par exemple).
+  const liveSelected = selectedMemory ? memories.find((m) => m.id === selectedMemory.id) || selectedMemory : null;
+
+  // « Il y a un an » : les moments du même jour, les années passées.
+  const anniversary = useMemo(() => {
+    const today = todayKey();
+    return memories
+      .filter((m) => m.date && m.date.slice(5, 10) === today.slice(5) && m.date.slice(0, 4) < today.slice(0, 4))
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .map((m) => {
+        const n = Number(today.slice(0, 4)) - Number(m.date.slice(0, 4));
+        return { m, label: `Il y a ${n} an${n > 1 ? 's' : ''}, le ${new Date(m.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}` };
+      });
+  }, [memories]);
 
   const activeFilterCount =
     (sourceFilter !== 'tous' ? 1 : 0) +
@@ -191,9 +208,10 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }} onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
             {current && (
               <Card onClick={() => setActionMemory(current)} style={{ cursor: 'pointer', minHeight: 320, display: 'flex', flexDirection: 'column' }}>
-                {current.photo_url && (
-                  <img src={current.photo_url} alt="" style={{ width: '100%', height: 200, objectFit: 'cover', borderRadius: T.radiusMd, marginBottom: 14 }} />
+                {memoryPhotos(current)[0] && (
+                  <img src={memoryPhotos(current)[0]} alt="" style={{ width: '100%', height: 200, objectFit: 'cover', borderRadius: T.radiusMd, marginBottom: 14 }} />
                 )}
+                {current.title && <p style={{ fontFamily: T.display, fontSize: 19, fontWeight: 700, margin: '0 0 6px 0' }}>{current.title}</p>}
                 <p style={{ fontSize: 13, color: T.muted, margin: '0 0 8px 0' }}>
                   {current.poetic || new Date(current.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
                 </p>
@@ -216,12 +234,30 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
             <Search size={16} color={T.muted} />
             <input
               type="text"
-              placeholder="Chercher un instant..."
+              placeholder="Un mot, un lieu, un prénom…"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               style={{ flex: 1, border: 'none', background: 'transparent', fontFamily: T.font, fontSize: 14, outline: 'none', color: T.ink }}
             />
           </div>
+
+          {anniversary.length > 0 && !searchTerm && (
+            <button
+              onClick={() => setSelectedMemory(anniversary[0].m)}
+              style={{
+                display: 'flex', gap: 12, alignItems: 'center', textAlign: 'left', width: '100%', cursor: 'pointer', fontFamily: T.font,
+                background: `color-mix(in srgb, ${CONTEXT.instants} 14%, ${T.surface})`, border: 'none', borderRadius: T.radiusMd, padding: '12px 14px', color: T.ink,
+              }}
+            >
+              <History size={20} color={CONTEXT.instants} style={{ flexShrink: 0 }} />
+              <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <span style={{ fontSize: 13, fontWeight: 700, color: CONTEXT.instants }}>{anniversary[0].label}</span>
+                <span style={{ fontSize: 15, lineHeight: 1.35 }}>{anniversary[0].m.title || clip(anniversary[0].m.text, 90)}</span>
+                {anniversary.length > 1 && <span style={{ fontSize: 13, color: T.muted }}>Et {anniversary.length - 1} autre{anniversary.length > 2 ? 's' : ''} ce jour-là</span>}
+              </span>
+              {memoryPhotos(anniversary[0].m)[0] && <img src={memoryPhotos(anniversary[0].m)[0]} alt="" style={{ width: 52, height: 52, borderRadius: 10, objectFit: 'cover', flexShrink: 0 }} />}
+            </button>
+          )}
 
           <div style={{ display: 'flex', gap: 6, justifyContent: 'space-between' }}>
             <div style={{ display: 'flex', gap: 6 }}>
@@ -244,7 +280,10 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {filtered.map((memory) => (
+            {filtered.map((memory) =>
+              isRecit(memory) ? (
+                <RecitCard key={memory.id} memory={memory} onOpen={() => setSelectedMemory(memory)} onActions={() => setActionMemory(memory)} />
+              ) : (
               <Card
                 key={memory.id}
                 onClick={() => setSelectedMemory(memory)}
@@ -253,8 +292,8 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
               >
                 <LongPressWrapper onLongPress={() => setActionMemory(memory)}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    {memory.photo_url && (
-                      <img src={memory.photo_url} alt="" style={{ width: 48, height: 48, borderRadius: 10, objectFit: 'cover', marginRight: 12, flexShrink: 0 }} />
+                    {memoryPhotos(memory)[0] && (
+                      <img src={memoryPhotos(memory)[0]} alt="" style={{ width: 48, height: 48, borderRadius: 10, objectFit: 'cover', marginRight: 12, flexShrink: 0 }} />
                     )}
                     <div style={{ flex: 1 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4, flexWrap: 'wrap' }}>
@@ -278,7 +317,8 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
                   </div>
                 </LongPressWrapper>
               </Card>
-            ))}
+              )
+            )}
           </div>
 
           {filtered.length === 0 && (
@@ -297,36 +337,16 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
         Corbeille
       </button>
 
-      <Modal isOpen={!!selectedMemory} onClose={() => setSelectedMemory(null)} title="Instant">
-        {selectedMemory && (
+      <Modal isOpen={!!selectedMemory} onClose={() => setSelectedMemory(null)} title={selectedMemory && isRecit(selectedMemory) ? 'Récit' : 'Instant'}>
+        {liveSelected && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            {selectedMemory.photo_url && (
-              <img src={selectedMemory.photo_url} alt="" style={{ width: '100%', maxHeight: 280, borderRadius: T.radius, objectFit: 'cover' }} />
-            )}
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <p style={{ fontSize: 13, color: T.muted, margin: 0 }}>
-                  {selectedMemory.poetic || new Date(selectedMemory.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
-                </p>
-                <button onClick={() => updateMemory(selectedMemory.id, { favorite: !selectedMemory.favorite })} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2 }}>
-                  <Star size={18} fill={selectedMemory.favorite ? CONTEXT.envies : 'none'} color={CONTEXT.envies} />
-                </button>
-              </div>
-              <p style={{ fontSize: 16, fontWeight: 500, margin: '8px 0 0 0', lineHeight: 1.5 }}>{selectedMemory.text}</p>
-              {selectedMemory.source !== 'manual' && (
-                <p style={{ fontSize: 13, color: SOURCE_COLORS[selectedMemory.source], fontWeight: 600, margin: '8px 0 0 0' }}>{SOURCE_LINK_LABELS[selectedMemory.source]}</p>
-              )}
-            </div>
-            {selectedMemory.location && (
-              <>
-                <Divider />
-                <div>
-                  <p style={{ fontSize: 13, color: T.muted, margin: 0 }}>Lieu</p>
-                  <p style={{ fontSize: 14, margin: '4px 0 0 0' }}>{selectedMemory.location}</p>
-                </div>
-              </>
-            )}
-            <Button full variant="secondary" onClick={() => { setActionMemory(selectedMemory); setSelectedMemory(null); }}>
+            <RecitView
+              key={liveSelected.id}
+              memory={liveSelected}
+              onToggleFavorite={() => updateMemory(liveSelected.id, { favorite: !liveSelected.favorite })}
+              onSaveVoices={(voices) => updateMemory(liveSelected.id, { voices })}
+            />
+            <Button full variant="secondary" onClick={() => { setActionMemory(liveSelected); setSelectedMemory(null); }}>
               Plus d'actions
             </Button>
           </div>
@@ -568,3 +588,62 @@ const ActionRow: React.FC<{ icon: React.ReactNode; label: string; onClick: () =>
     {label}
   </button>
 );
+
+/** Photo retirée de l'album entre-temps : on masque la case plutôt qu'une image cassée. */
+const hideBroken = (e: React.SyntheticEvent<HTMLImageElement>) => { e.currentTarget.style.visibility = 'hidden'; };
+
+const clip = (t: string, n: number) => (t.length > n ? `${t.slice(0, n).trimEnd()}…` : t);
+
+/** Texte cherché : titre, récit, versions, lieu et prénoms. */
+const searchable = (m: Memory) =>
+  [m.title, m.text, m.location, m.author, ...(m.voices || []).flatMap((v) => [v.text, v.author])].filter(Boolean).join(' ').toLowerCase();
+
+/** Carte d'un récit dans le fil : photos, titre, début du texte, qui a écrit. */
+const RecitCard: React.FC<{ memory: Memory; onOpen: () => void; onActions: () => void }> = ({ memory, onOpen, onActions }) => {
+  const photos = memoryPhotos(memory);
+  const authors = [memory.author, ...(memory.voices || []).map((v) => v.author)].filter((a, i, all): a is string => !!a && all.indexOf(a) === i);
+  return (
+    <Card onClick={onOpen} onContextMenu={(e) => { e.preventDefault(); onActions(); }} style={{ cursor: 'pointer', padding: 0, overflow: 'hidden' }}>
+      <LongPressWrapper onLongPress={onActions}>
+        {photos.length > 0 && (
+          <div style={{ display: 'grid', gridTemplateColumns: photos.length > 1 ? '2fr 1fr' : '1fr', gridTemplateRows: '140px', gap: 3, height: 140, overflow: 'hidden' }}>
+            <img src={photos[0]} alt="" loading="lazy" onError={hideBroken} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', minHeight: 0 }} />
+            {photos.length > 1 && (
+              <div style={{ display: 'grid', gridTemplateRows: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 3, minHeight: 0, height: 140 }}>
+                <img src={photos[1]} alt="" loading="lazy" onError={hideBroken} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', minHeight: 0 }} />
+                {photos.length > 2 ? (
+                  <div style={{ position: 'relative', minHeight: 0, overflow: 'hidden' }}>
+                    <img src={photos[2]} alt="" loading="lazy" onError={hideBroken} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                    {photos.length > 3 && (
+                      <span style={{ position: 'absolute', inset: 0, background: 'rgba(51,36,27,0.55)', color: '#FBF6EE', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>
+                        +{photos.length - 3}
+                      </span>
+                    )}
+                  </div>
+                ) : <div style={{ background: T.paper2 }} />}
+              </div>
+            )}
+          </div>
+        )}
+        <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <p style={{ fontSize: 13, color: T.muted, margin: 0 }}>
+            {new Date(memory.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+            {memory.location ? ` · ${memory.location}` : ''}
+            {memory.favorite && <Star size={12} fill={CONTEXT.envies} color={CONTEXT.envies} style={{ verticalAlign: -1, marginLeft: 6 }} />}
+          </p>
+          {memory.title && <p style={{ fontFamily: T.display, fontSize: 19, fontWeight: 700, margin: 0, lineHeight: 1.2 }}>{memory.title}</p>}
+          <p style={{
+            margin: 0, fontSize: 15, lineHeight: 1.4, color: T.ink,
+            display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
+          }}>{memory.text}</p>
+          {authors.length > 0 && (
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 4, flexWrap: 'wrap' }}>
+              {authors.map((a) => <NameChip key={a} name={a} />)}
+              {authors.length > 1 && <span style={{ fontSize: 12, color: T.muted }}>{authors.length} versions</span>}
+            </div>
+          )}
+        </div>
+      </LongPressWrapper>
+    </Card>
+  );
+};

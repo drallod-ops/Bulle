@@ -75,7 +75,7 @@ export const config = {
 };
 
 // ─── Appel réseau ─────────────────────────────────────────────
-async function call<T = any>(action: string, payload: Record<string, any> = {}, overrides?: { url?: string; secret?: string }): Promise<T> {
+export async function call<T = any>(action: string, payload: Record<string, any> = {}, overrides?: { url?: string; secret?: string }): Promise<T> {
   const url = overrides?.url ?? config.apiUrl();
   if (!url) throw new Error("L'adresse de l'API n'est pas configurée.");
   // text/plain évite la requête préalable CORS, qu'Apps Script ne gère pas.

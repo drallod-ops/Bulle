@@ -3,7 +3,8 @@
 // - Fichiers de l'app (JS, CSS, icônes) : cache d'abord, mis à jour en arrière-plan.
 // - Appels à l'API (POST) : jamais mis en cache (l'app garde sa propre copie).
 // - Photos du serveur maison : gardées en cache (elles ne changent jamais).
-const CACHE = 'bulle-v3';
+// - Notifications : affichées, et un appui ouvre Bulle au bon endroit.
+const CACHE = 'bulle-v4';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest'])).then(() => self.skipWaiting()));
@@ -46,6 +47,38 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(() => cached);
       return cached || network;
+    })
+  );
+});
+
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { body: event.data ? event.data.text() : '' };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'Bulle', {
+      body: data.body || '',
+      icon: './icon-192.png',
+      badge: './icon-192.png',
+      data: { go: data.go || 'sofa' },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const go = (event.notification.data && event.notification.data.go) || 'sofa';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      const open = list.find((c) => c.url.startsWith(self.registration.scope));
+      if (open) {
+        open.postMessage({ type: 'bulle-go', go });
+        return open.focus();
+      }
+      return self.clients.openWindow(`${self.registration.scope}?go=${encodeURIComponent(go)}`);
     })
   );
 });

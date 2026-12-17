@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Palette, HandHeart, MessageCircleHeart, Target, Sparkles, Image as ImageIcon, ChevronRight } from 'lucide-react';
+import { Palette, HandHeart, MessageCircleHeart, Target, Sparkles, Image as ImageIcon, ChevronRight, Heart } from 'lucide-react';
 import { useMemoryStore } from '../stores/memoryStore';
 import { useBucketStore } from '../stores/bucketStore';
 import { usePrayerStore } from '../stores/prayerStore';
@@ -11,12 +11,28 @@ import { config, onRefresh } from '../services/api';
 import { playersOrDefault } from '../services/settings';
 import { questionOfDay, dailyAnswers, defiOfWeek, defiDone } from '../services/daily';
 import { stablePick, todayKey, formatDate } from '../services/time';
+import { useAlbum, photosByDay, albumPhotoUrl, memoryPhotos } from '../services/album';
+import { upcomingKeyDate } from '../services/keyDates';
+import { NotificationsNudge } from '../components/Notifications';
 
 interface HomeProps {
   onNavigate: (tab: string, game?: string) => void;
   theme: ThemeName;
   onCycleTheme: () => void;
   onOpenColorEditor: () => void;
+  /** Ouvre l'écriture d'un récit pour un jour donné. */
+  onRaconter: (day: string) => void;
+}
+
+const MIN_PHOTOS = 6; // une « journée de photos » à raconter
+const LATER_KEY = 'bulle_raconter_plus_tard';
+
+function laterDays(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(LATER_KEY) || '[]');
+  } catch {
+    return [];
+  }
 }
 
 const LAST_SEEN_KEY = 'bulle_last_seen';
@@ -29,7 +45,7 @@ function greeting(): string {
   return 'On ne dort pas ?';
 }
 
-export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme, onOpenColorEditor }) => {
+export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme, onOpenColorEditor, onRaconter }) => {
   const memories = useMemoryStore((s) => s.memories);
   const envies = useBucketStore((s) => s.items);
   const prayers = usePrayerStore((s) => s.topics);
@@ -66,7 +82,10 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
       if (p.answered_by === other && p.answered_at && p.answered_at > lastSeen) out.push({ at: p.answered_at, text: `a noté que « ${p.title} » est exaucé`, tab: 'priere' });
     });
     memories.forEach((m) => {
-      if (m.author === other && m.created_at > lastSeen) out.push({ at: m.created_at, text: 'a gardé un nouvel instant', tab: 'instants' });
+      if (m.author === other && m.created_at > lastSeen) out.push({ at: m.created_at, text: m.title ? `a raconté « ${m.title} »` : 'a gardé un nouvel instant', tab: 'instants' });
+      (m.voices || []).forEach((v) => {
+        if (v.author === other && v.at > lastSeen && m.author !== other) out.push({ at: v.at, text: `a ajouté sa version à « ${m.title || m.text.slice(0, 40)} »`, tab: 'instants' });
+      });
     });
     return out.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5);
   }, [envies, prayers, memories, other, lastSeen]);
@@ -86,6 +105,29 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
     const m = stablePick(older, `souv-${day}`);
     return m ? { m, label: `Le ${formatDate(m.date)}` } : null;
   }, [memories, day]);
+
+  // ─── À raconter ───────────────────────────────────────────
+  const album = useAlbum();
+  const [later, setLater] = useState<string[]>(laterDays);
+  const toTell = useMemo(() => {
+    if (!Array.isArray(album)) return null;
+    const told = new Set(memories.filter((m) => m.immich_ids && m.immich_ids.length).map((m) => (m.date || '').slice(0, 10)));
+    const days = [...photosByDay(album).entries()]
+      .filter(([d, photos]) => photos.length >= MIN_PHOTOS && !told.has(d) && !later.includes(d) && d <= day)
+      .sort((a, b) => b[0].localeCompare(a[0]));
+    return days.length ? { day: days[0][0], photos: days[0][1], others: days.length - 1 } : null;
+  }, [album, memories, later, day]);
+  const putOff = (d: string) => {
+    const next = [...later, d];
+    setLater(next);
+    try {
+      localStorage.setItem(LATER_KEY, JSON.stringify(next));
+    } catch {
+      /* ignore */
+    }
+  };
+  const keyDate = upcomingKeyDate();
+  const keyDateDay = keyDate ? (keyDate.when === 'demain' ? todayKey(new Date(Date.now() + 86400000)) : day) : null;
 
   const answers = dailyAnswers();
   const qdjStatus = answers[me]
@@ -133,6 +175,45 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
         </section>
       )}
 
+      <NotificationsNudge />
+
+      {(toTell || keyDate) && (
+        <section className="stack-sm">
+          <h2 className="section-title">À raconter</h2>
+          {toTell && (
+            <div className="today-card" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12, cursor: 'default', ['--tone' as string]: CONTEXT.instants }}>
+              <button onClick={() => onRaconter(toTell.day)} aria-label="Raconter cette journée"
+                style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6, padding: 0, border: 'none', background: 'none', cursor: 'pointer' }}>
+                {toTell.photos.slice(0, 3).map((p, i) => (
+                  <span key={p.id} style={{ position: 'relative', aspectRatio: '1 / 1', borderRadius: 10, overflow: 'hidden', background: 'var(--paper2)' }}>
+                    <img src={albumPhotoUrl(p.id)} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                    {i === 2 && toTell.photos.length > 3 && (
+                      <span style={{ position: 'absolute', inset: 0, background: 'color-mix(in srgb, var(--context-instants) 80%, transparent)', color: '#FBF6EE', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 18 }}>
+                        +{toTell.photos.length - 2}
+                      </span>
+                    )}
+                  </span>
+                ))}
+              </button>
+              <span className="today-body">
+                <span className="today-label">Album TS · {new Date(`${toTell.day}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+                <span className="today-text">{toTell.photos.length} photos de cette journée. On la raconte ?</span>
+                {toTell.others > 0 && <span className="today-status">Et {toTell.others} autre{toTell.others > 1 ? 's' : ''} journée{toTell.others > 1 ? 's' : ''} à raconter</span>}
+              </span>
+              <span className="row">
+                <Button onClick={() => onRaconter(toTell.day)}>Raconter ce moment</Button>
+                <button className="link-btn quiet" onClick={() => putOff(toTell.day)}>Plus tard</button>
+              </span>
+            </div>
+          )}
+          {keyDate && keyDateDay && (
+            <TodayCard icon={<Heart size={18} />} color={CONTEXT.priere}
+              label={`${keyDate.when === 'demain' ? 'Demain' : "Aujourd'hui"}, ${keyDate.text}`}
+              text="Un mot pour l'occasion ?" onClick={() => onRaconter(keyDateDay)} />
+          )}
+        </section>
+      )}
+
       <section className="stack-sm">
         <h2 className="section-title">Aujourd'hui</h2>
         <TodayCard icon={<MessageCircleHeart size={18} />} color={CONTEXT.adeux} label="La question du jour" status={qdjStatus}
@@ -147,7 +228,7 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
           <TodayCard icon={<Sparkles size={18} />} color={CONTEXT.envies} label="Et si vous faisiez ça ?" text={envieOfDay.title} onClick={() => onNavigate('envies')} />
         )}
         {souvenir && (
-          <TodayCard icon={<ImageIcon size={18} />} color={CONTEXT.instants} label={souvenir.label} text={souvenir.m.text} photo={souvenir.m.photo_url} onClick={() => onNavigate('instants')} />
+          <TodayCard icon={<ImageIcon size={18} />} color={CONTEXT.instants} label={souvenir.label} text={souvenir.m.title || souvenir.m.text} photo={memoryPhotos(souvenir.m)[0]} onClick={() => onNavigate('instants')} />
         )}
       </section>
 

@@ -54,6 +54,15 @@ export const DEFAULT_GAMES: (Game & { duree: Duree[]; distance?: boolean; scored
     distance: true,
   },
   {
+    id: 'tri-questions',
+    name: 'Sélectionne tes questions',
+    description: 'Garde ou écarte les questions proposées. Une question gardée par l’un de vous rejoint la question du jour et les jeux.',
+    icon: 'ListChecks',
+    enabled: true,
+    duree: ['rapide', 'moyen'],
+    distance: true,
+  },
+  {
     id: 'defi-semaine',
     name: 'Le défi de la semaine',
     description: 'Un petit défi à relever ensemble avant dimanche.',
