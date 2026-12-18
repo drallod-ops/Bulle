@@ -130,6 +130,8 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
     const go = (target: string) => {
       if (target === 'qdj') { setInitialGame('question-du-jour'); setTab('adeux'); }
       else if (target === 'instants') setTab('instants');
+      else if (target === 'envies') setTab('envies');
+      else if (target === 'priere') setTab('priere');
       else if (target.startsWith('raconter:')) { setTab('sofa'); openCreateMemory({ source: 'manual', day: target.slice('raconter:'.length) }); }
       else setTab('sofa');
     };

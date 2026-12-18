@@ -35,7 +35,7 @@ const TABLES = {
   prayer_topics: ['id', 'title', 'description', 'type', 'category', 'status', 'answered_at', 'answered_by', 'archived_at', 'author', 'created_at', 'updated_at'],
   game_sessions: ['id', 'game_id', 'played_at', 'summary', 'winner', 'scores', 'mode', 'fun_fact', 'author', 'created_at', 'updated_at'],
   custom_questions: ['id', 'theme', 'question', 'author', 'created_at', 'updated_at'],
-  custom_defis: ['id', 'text', 'author', 'created_at', 'updated_at'],
+  custom_defis: ['id', 'text', 'status', 'author', 'created_at', 'updated_at'],
   settings: ['id', 'value', 'updated_by', 'created_at', 'updated_at'],
 };
 
@@ -169,9 +169,42 @@ const notify = (name, body, go) => {
   push.notify(name, { title: 'Bulle', body, go }).catch((e) => console.error('[push]', e.message));
 };
 
+// Envies et prière : on prévient l'autre sans dévoiler le contenu,
+// avec une petite phrase qui change à chaque fois.
+const PHRASES = {
+  bucket_items: [
+    (who) => `${who} a glissé une nouvelle envie dans votre liste. Curieux de savoir laquelle ?`,
+    (who) => `Une nouvelle envie vient d'apparaître, signée ${who}.`,
+    (who) => `${who} rêve d'un nouveau truc à vivre à deux. Va jeter un œil !`,
+    (who) => `Psst… ${who} a ajouté une envie. À toi de la découvrir.`,
+    (who) => `Votre liste d'envies s'allonge : ${who} vient d'y ajouter quelque chose.`,
+  ],
+  prayer_topics: [
+    (who) => `${who} a confié un nouveau sujet de prière. Tu le portes avec ${who} ?`,
+    (who) => `Un nouveau sujet de prière de ${who} vous attend.`,
+    (who) => `${who} a déposé un sujet dans votre carnet de prière.`,
+    (who) => `Prenez un moment : ${who} a ajouté un sujet de prière.`,
+    (who) => `${who} aimerait que vous priiez ensemble pour quelque chose de nouveau.`,
+  ],
+};
+function phrase(table, who) {
+  const list = PHRASES[table];
+  const st = push.state;
+  st.lastPhrase = st.lastPhrase || {};
+  let i = Math.floor(Math.random() * list.length);
+  if (i === st.lastPhrase[table]) i = (i + 1) % list.length; // jamais deux fois la même d'affilée
+  st.lastPhrase[table] = i;
+  push.saveState();
+  return list[i](who);
+}
+
 /** Avant d'appliquer une écriture : repère ce qui mérite une notification. */
 function eventsFor(op) {
   const out = [];
+  if ((op.table === 'bucket_items' || op.table === 'prayer_topics') && (op.action === 'insert' || op.action === 'upsert') && op.row) {
+    const isNew = !db[op.table].some((x) => String(x.id) === String(op.row.id));
+    if (isNew && op.row.author) out.push([otherOf(op.row.author), phrase(op.table, op.row.author), op.table === 'bucket_items' ? 'envies' : 'priere']);
+  }
   if (op.table === 'settings' && (op.action === 'upsert' || op.action === 'insert') && op.row) {
     const m = /^qdj:(\d{4}-\d{2}-\d{2}):(.+)$/.exec(op.row.id || '');
     const already = db.settings.some((r) => r.id === op.row.id && r.value);

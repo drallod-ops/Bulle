@@ -5,7 +5,7 @@ import * as api from './api';
 import { todayKey, weekKey, previousWeekKey, stablePick } from './time';
 import { QUI_CONNAIT_THEMES, ET_SI_QUESTIONS, DEFIS } from './adeuxContent';
 import { playersOrDefault } from './settings';
-import { keptQuestions, tonOf } from './questionBank';
+import { keptQuestions, tonOf, keptDefis } from './questionBank';
 import { pickRandom } from './random';
 
 type SettingRow = { id: string; value?: string };
@@ -105,10 +105,19 @@ export function dailyHistory(): { day: string; answers: Record<string, string> }
 }
 
 // ─── Défi de la semaine ───────────────────────────────────────
+const MIN_KEPT_DEFIS = 10; // en dessous, on complète avec les défis intégrés
+
+/** Défis possibles : les vôtres, plus ceux intégrés tant que vous en avez gardé moins de 10. */
+export function defiPool(custom: string[] = []): string[] {
+  const kept = keptDefis().map((d) => d.text);
+  const builtin = kept.length >= MIN_KEPT_DEFIS ? [] : DEFIS;
+  return [...new Set([...builtin, ...custom, ...kept])];
+}
+
 export function defiOfWeek(week = weekKey(), custom: string[] = []): string {
   const chosen = read(`defi:${week}`);
   if (typeof chosen === 'string' && chosen) return chosen;
-  return stablePick([...DEFIS, ...custom], `defi-${week}`) || 'Prendre un moment rien que pour vous deux.';
+  return stablePick(defiPool(custom), `defi-${week}`) || 'Prendre un moment rien que pour vous deux.';
 }
 
 export function changeDefi(text: string) {

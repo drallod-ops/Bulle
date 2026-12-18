@@ -25,12 +25,12 @@ import { config, refresh, onRefresh } from '../services/api';
 import { useAlbum, albumPhotoUrl } from '../services/album';
 import {
   questionOfDay, dailyAnswers, answerDay, dailyHistory, questionTon, canChangeQuestion, changeQuestion, waitingForMe,
-  defiOfWeek, defiDone, setDefiDone, defiStreak, changeDefi,
+  defiOfWeek, defiPool, defiDone, setDefiDone, defiStreak, changeDefi,
 } from '../services/daily';
 import { formatDate, todayKey } from '../services/time';
 import { persoJePense, persoTuPreferes, isQuestionTheme } from '../services/perso';
-import type { Memory, CustomQuestion } from '../types';
-import { toSort, keptQuestions, keep, skip, undo, forget, importCandidates, tonOf } from '../services/questionBank';
+import type { Memory, CustomQuestion, CustomDefi } from '../types';
+import { toSort, keptQuestions, keep, skip, undo, forget, importCandidates, tonOf, defisToSort, keptDefis, keepDefi, skipDefi, undoDefi, forgetDefi, importDefis } from '../services/questionBank';
 import { CONTEXT } from '../theme';
 
 type Prefill = { text: string; source_id: string };
@@ -298,25 +298,59 @@ const PastQuestions: React.FC<{ custom: string[] }> = ({ custom }) => {
 // ─── Sélectionne tes questions (chacun de son côté) ──────────
 const SWIPE = 90;
 
+type TriKind = 'questions' | 'defis';
+interface TriItem { id: string; text: string; tag?: string | null; author?: string; raw: CustomQuestion | CustomDefi }
+
+/** Les deux tris (questions, défis) partagent le même écran. */
+const TRI: Record<TriKind, {
+  label: string; one: string; many: string; where: string; help: string; placeholder: string;
+  toSort: (me: string) => TriItem[]; kept: () => TriItem[];
+  keep: (i: TriItem) => void; skip: (i: TriItem, me: string) => void; undo: (i: TriItem, me: string, kept: boolean) => void;
+  forget: (i: TriItem) => void; add: (raw: string) => number;
+}> = {
+  questions: {
+    label: 'Questions', one: 'question', many: 'questions', where: 'la question du jour et « À propos de toi »',
+    help: 'Colle une liste : une question par ligne. Un titre « ## Légère » ou « ## Profonde » range les questions qui suivent.',
+    placeholder: '## Légère\nQuel plat…\n## Profonde\nQu’est-ce qui…',
+    toSort: (me) => toSort(me).map(qItem), kept: () => keptQuestions().map(qItem),
+    keep: (i) => keep(i.raw as CustomQuestion), skip: (i, me) => skip(i.raw as CustomQuestion, me),
+    undo: (i, me, k) => undo(i.raw as CustomQuestion, me, k), forget: (i) => forget(i.raw as CustomQuestion), add: importCandidates,
+  },
+  defis: {
+    label: 'Défis', one: 'défi', many: 'défis', where: 'le défi de la semaine',
+    help: 'Colle une liste : un défi par ligne.',
+    placeholder: 'Préparer le petit-déjeuner de l’autre…\nÉcrire un mot doux…',
+    toSort: (me) => defisToSort(me).map(dItem), kept: () => keptDefis().map(dItem),
+    keep: (i) => keepDefi(i.raw as CustomDefi), skip: (i, me) => skipDefi(i.raw as CustomDefi, me),
+    undo: (i, me, k) => undoDefi(i.raw as CustomDefi, me, k), forget: (i) => forgetDefi(i.raw as CustomDefi), add: importDefis,
+  },
+};
+function qItem(q: CustomQuestion): TriItem { return { id: q.id, text: q.question, tag: tonOf(q), author: q.author, raw: q }; }
+function dItem(d: CustomDefi): TriItem { return { id: d.id, text: d.text, tag: 'Défi de la semaine', author: d.author, raw: d }; }
+
 const TriQuestions: React.FC = () => {
   const [, bump] = useRefreshTick();
   const reloadCustom = useCustomContentStore((s) => s.loadCustomContent);
   const me = config.me();
-  const queue = toSort(me);
-  const kept = keptQuestions();
+  const [kind, setKind] = useState<TriKind>('questions');
+  const t = TRI[kind];
+  const queue = t.toSort(me);
+  const kept = t.kept();
   const current = queue[0];
-  const [last, setLast] = useState<{ q: CustomQuestion; kept: boolean } | null>(null);
+  const [last, setLast] = useState<{ item: TriItem; kind: TriKind; kept: boolean } | null>(null);
   const [dx, setDx] = useState(0);
   const startX = useRef<number | null>(null);
   const [view, setView] = useState<'tri' | 'ajout' | 'gardees'>('tri');
   const [pasted, setPasted] = useState('');
   const [added, setAdded] = useState<number | null>(null);
+  const plural = (n: number, w: string) => `${n} ${w}${n > 1 ? 's' : ''}`;
+  const keptWord = (n: number) => (kind === 'questions' ? plural(n, 'gardée') : plural(n, 'gardé'));
 
   const decide = (yes: boolean) => {
     if (!current) return;
-    if (yes) keep(current);
-    else skip(current, me);
-    setLast({ q: current, kept: yes });
+    if (yes) t.keep(current);
+    else t.skip(current, me);
+    setLast({ item: current, kind, kept: yes });
     setDx(0);
     bump();
     reloadCustom();
@@ -331,13 +365,26 @@ const TriQuestions: React.FC = () => {
     else setDx(0);
   };
 
+  const switcher = (
+    <div className="row" role="tablist" aria-label="Que trier ?">
+      {(Object.keys(TRI) as TriKind[]).map((k) => (
+        <button key={k} role="tab" aria-selected={kind === k} className={kind === k ? 'chip-accent grow' : 'link-btn quiet grow'}
+          style={{ padding: '8px 12px', borderRadius: 999, fontWeight: 700 }}
+          onClick={() => { setKind(k); setView('tri'); setDx(0); setAdded(null); }}>
+          {TRI[k].label} ({TRI[k].toSort(me).length})
+        </button>
+      ))}
+    </div>
+  );
+
   if (view === 'ajout') {
     return (
       <div className="stack">
-        <p className="muted">Colle une liste : une question par ligne. Un titre « ## Légère » ou « ## Profonde » range les questions qui suivent.</p>
-        <textarea className="field" rows={10} value={pasted} onChange={(e) => { setPasted(e.target.value); setAdded(null); }} placeholder={'## Légère\nQuel plat…\n## Profonde\nQu’est-ce qui…'} />
-        {added !== null && <p className="ink" style={{ margin: 0 }}>{added} question{added > 1 ? 's' : ''} ajoutée{added > 1 ? 's' : ''} au tri.</p>}
-        <PrimaryBtn disabled={!pasted.trim()} onClick={() => { setAdded(importCandidates(pasted)); setPasted(''); bump(); }}>Ajouter au tri</PrimaryBtn>
+        {switcher}
+        <p className="muted">{t.help}</p>
+        <textarea className="field" rows={10} value={pasted} onChange={(e) => { setPasted(e.target.value); setAdded(null); }} placeholder={t.placeholder} />
+        {added !== null && <p className="ink" style={{ margin: 0 }}>{plural(added, t.one)} ajouté{kind === 'questions' ? 'e' : ''}{added > 1 ? 's' : ''} au tri.</p>}
+        <PrimaryBtn disabled={!pasted.trim()} onClick={() => { setAdded(t.add(pasted)); setPasted(''); bump(); }}>Ajouter au tri</PrimaryBtn>
         <button className="link-btn quiet" onClick={() => setView('tri')}>Retour au tri</button>
       </div>
     );
@@ -346,15 +393,16 @@ const TriQuestions: React.FC = () => {
   if (view === 'gardees') {
     return (
       <div className="stack">
-        <p className="muted">{kept.length} question{kept.length > 1 ? 's' : ''} gardée{kept.length > 1 ? 's' : ''}. Elles sortent dans la question du jour et dans « À propos de toi ».</p>
+        {switcher}
+        <p className="muted">{plural(kept.length, t.one)} {keptWord(kept.length).split(' ')[1]}. {kind === 'questions' ? 'Elles sortent' : 'Ils sortent'} dans {t.where}.</p>
         <div className="stack-sm">
-          {kept.map((q) => (
-            <div key={q.id} className="past" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          {kept.map((i) => (
+            <div key={i.id} className="past" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <span style={{ flex: 1 }}>
-                <span className="item-meta" style={{ display: 'block' }}>{tonOf(q)}{q.author ? `, gardée par ${q.author}` : ''}</span>
-                <span className="item-title">{q.question}</span>
+                <span className="item-meta" style={{ display: 'block' }}>{kind === 'questions' ? i.tag : ''}{i.author ? `${kind === 'questions' ? ', g' : 'G'}ardé${kind === 'questions' ? 'e' : ''} par ${i.author}` : ''}</span>
+                <span className="item-title">{i.text}</span>
               </span>
-              <button className="link-btn quiet" onClick={() => { forget(q); bump(); reloadCustom(); }} aria-label="Retirer cette question">Retirer</button>
+              <button className="link-btn quiet" onClick={() => { t.forget(i); bump(); reloadCustom(); }} aria-label={`Retirer ce ${t.one}`}>Retirer</button>
             </div>
           ))}
         </div>
@@ -365,7 +413,8 @@ const TriQuestions: React.FC = () => {
 
   return (
     <div className="stack">
-      <p className="muted small">{queue.length} à trier pour toi · {kept.length} gardée{kept.length > 1 ? 's' : ''}. Il suffit que l’un de vous garde une question.</p>
+      {switcher}
+      <p className="muted small">{queue.length} à trier pour toi · {keptWord(kept.length)}. Il suffit que l’un de vous garde {kind === 'questions' ? 'une question' : 'un défi'}.</p>
       {current ? (
         <>
           <div
@@ -381,8 +430,8 @@ const TriQuestions: React.FC = () => {
             }}
             className="prompt-box big"
           >
-            <span className="chip-accent" style={{ display: 'inline-block', marginBottom: 12, fontSize: 13 }}>{tonOf(current)}</span>
-            <span style={{ display: 'block' }}>{current.question}</span>
+            {current.tag && <span className="chip-accent" style={{ display: 'inline-block', marginBottom: 12, fontSize: 13 }}>{current.tag}</span>}
+            <span style={{ display: 'block' }}>{current.text}</span>
           </div>
           <p className="muted small center">Glisse à droite pour garder, à gauche pour écarter.</p>
           <div className="row">
@@ -395,16 +444,16 @@ const TriQuestions: React.FC = () => {
           </div>
         </>
       ) : (
-        <p className="prompt-box">Plus rien à trier pour toi. {kept.length ? 'Vos questions gardées sont prêtes.' : 'Ajoute une liste pour commencer.'}</p>
+        <p className="prompt-box">Plus rien à trier pour toi. {kept.length ? `Vos ${t.many} gardés sont prêts.`.replace('gardés', kind === 'questions' ? 'gardées' : 'gardés') : 'Ajoute une liste pour commencer.'}</p>
       )}
-      {last && (
-        <button className="link-btn quiet" onClick={() => { undo(last.q, me, last.kept); setLast(null); bump(); reloadCustom(); }}>
-          <Undo2 size={14} style={{ verticalAlign: -2, marginRight: 4 }} />Annuler « {last.kept ? 'gardée' : 'écartée'} »
+      {last && last.kind === kind && (
+        <button className="link-btn quiet" onClick={() => { TRI[last.kind].undo(last.item, me, last.kept); setLast(null); bump(); reloadCustom(); }}>
+          <Undo2 size={14} style={{ verticalAlign: -2, marginRight: 4 }} />Annuler « {last.kept ? 'gardé' : 'écarté'}{kind === 'questions' ? 'e' : ''} »
         </button>
       )}
       <div className="row">
-        <button className="link-btn quiet grow" onClick={() => setView('gardees')}>Questions gardées</button>
-        <button className="link-btn quiet grow" onClick={() => setView('ajout')}>+ Ajouter des questions</button>
+        <button className="link-btn quiet grow" onClick={() => setView('gardees')}>{t.label} {kind === 'questions' ? 'gardées' : 'gardés'}</button>
+        <button className="link-btn quiet grow" onClick={() => setView('ajout')}>+ Ajouter des {t.many}</button>
       </div>
     </div>
   );
@@ -439,7 +488,7 @@ const DefiSemaine: React.FC<ExperienceProps> = ({ onCreateMemoryFor }) => {
       {streak >= 2 && <p className="muted center">{streak} semaines d'affilée.</p>}
       <KeepMoment onCreateMemoryFor={onCreateMemoryFor} prefill={{ text: defi, source_id: 'defi-semaine' }} />
       <div className="row">
-        <button className="link-btn quiet grow" onClick={() => { changeDefi(pickFresh('defis', [...DEFIS, ...customDefis].filter((d) => d !== defi))!); bump(); }}>
+        <button className="link-btn quiet grow" onClick={() => { changeDefi(pickFresh('defis', defiPool(customDefis).filter((d) => d !== defi))!); bump(); }}>
           Changer de défi
         </button>
         <button className="link-btn quiet grow" onClick={() => setShowAdd((v) => !v)}>+ Proposer un défi</button>

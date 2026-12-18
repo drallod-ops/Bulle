@@ -108,6 +108,8 @@ export interface CustomQuestion {
 export interface CustomDefi {
   id: string;
   text: string;
+  /** « tri » : proposé dans « Sélectionne tes défis », pas encore gardé. */
+  status?: string;
   author?: string;
   created_at: string;
 }

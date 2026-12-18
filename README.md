@@ -62,6 +62,8 @@ Les questions à trier sont collées dans le jeu (À deux → Sélectionne tes q
 - Gardée par l'un de vous : thème `Légères` ou `Profondes`. Elle sort alors dans la question du jour et dans « À propos de toi ». À partir de 20 questions gardées, la question du jour ne pioche plus que dans vos questions.
 - Écartée : ligne `tri:<id>:<prénom>` dans `settings` ; l'autre peut encore la garder.
 
+Les défis de la semaine se trient de la même façon (onglet « Défis » du jeu) : à trier = `custom_defis` avec `status` à `tri` ; gardé = sans statut. À partir de 10 défis gardés, le défi de la semaine ne pioche plus que dans les vôtres.
+
 ## Histoire
 
 Un récit est un instant avec un titre, des photos de l'album Immich « TS » (`immich_ids`, affichées en direct, jamais copiées) et la version de l'autre (`voices`). Le Sofa propose de raconter chaque journée d'au moins 6 photos (date de prise de vue) et rappelle les dates clés la veille (réglées dans « Vous deux »).
@@ -73,6 +75,7 @@ Le serveur envoie lui-même les notifications (Web Push, sans dépendance) :
 - journée d'au moins 6 photos dans l'album TS, pas encore racontée : vers 20 h ;
 - date clé : la veille, vers 19 h ;
 - l'autre a répondu à la question du jour, a raconté une journée ou a ajouté sa version : tout de suite.
+- l'autre a ajouté une envie ou un sujet de prière : tout de suite, sans en dévoiler le contenu.
 
 Seul celui qui n'a pas encore écrit est prévenu. Fichiers créés tout seuls dans le dossier de données : `vapid.json` (clés du serveur, à ne pas supprimer, sinon il faut réactiver les notifications sur chaque téléphone) et `push.json` (téléphones abonnés). Variable facultative : `PUSH_CONTACT` (ex. `mailto:vous@exemple.fr`).
 

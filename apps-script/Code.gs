@@ -26,7 +26,7 @@ const TABLES = {
   prayer_topics: ['id', 'title', 'description', 'type', 'category', 'status', 'answered_at', 'answered_by', 'archived_at', 'author', 'created_at', 'updated_at'],
   game_sessions: ['id', 'game_id', 'played_at', 'summary', 'winner', 'scores', 'mode', 'fun_fact', 'author', 'created_at', 'updated_at'],
   custom_questions: ['id', 'theme', 'question', 'author', 'created_at', 'updated_at'],
-  custom_defis: ['id', 'text', 'author', 'created_at', 'updated_at'],
+  custom_defis: ['id', 'text', 'status', 'author', 'created_at', 'updated_at'],
   settings: ['id', 'value', 'updated_by', 'created_at', 'updated_at'],
 };
 

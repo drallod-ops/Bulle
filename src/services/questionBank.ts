@@ -7,7 +7,7 @@
 // - écartée = une ligne « tri:<id>:<prénom> » dans settings. Elle disparaît
 //   pour celui qui l'a écartée, et reste proposée à l'autre tant qu'il n'a pas tranché.
 import * as api from './api';
-import type { CustomQuestion } from '../types';
+import type { CustomQuestion, CustomDefi } from '../types';
 
 export type Ton = 'Légère' | 'Profonde';
 export const TONS: Ton[] = ['Légère', 'Profonde'];
@@ -105,3 +105,50 @@ export function importCandidates(raw: string): number {
 }
 
 const normalize = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+
+// ─── Défis de la semaine à trier ─────────────────────────────
+// Même principe : un défi à trier a le statut « tri » ; gardé, il perd ce
+// statut et rejoint le défi de la semaine. Écarté : ligne « tri:<id>:<prénom> ».
+const defis = () => api.list<CustomDefi>('custom_defis');
+
+export const keptDefis = () => defis().filter((d) => d.status !== 'tri');
+
+export function defisToSort(name: string): CustomDefi[] {
+  return defis()
+    .filter((d) => d.status === 'tri' && !skipped(d.id, name))
+    .sort((a, b) => mix(a.id) - mix(b.id));
+}
+
+export function keepDefi(d: CustomDefi) {
+  api.update('custom_defis', d.id, { status: null as unknown as string, author: api.config.me() || undefined });
+}
+
+export function skipDefi(d: CustomDefi, name: string) {
+  api.upsert('settings', { id: skipKey(d.id, name), value: JSON.stringify('skip'), updated_by: name });
+}
+
+export function undoDefi(d: CustomDefi, name: string, wasKept: boolean) {
+  if (wasKept) api.update('custom_defis', d.id, { status: 'tri' });
+  else api.remove('settings', skipKey(d.id, name));
+}
+
+export function forgetDefi(d: CustomDefi) {
+  api.remove('custom_defis', d.id);
+}
+
+/** Ajoute des défis à trier : un par ligne (les titres « ## … » sont ignorés). */
+export function importDefis(raw: string): number {
+  const known = new Set(defis().map((d) => normalize(d.text)));
+  let added = 0;
+  const base = Date.now();
+  for (const rawLine of raw.split('\n')) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const text = line.replace(/^[-•*\d.)\s]+/, '').trim().replace(/ ([?!:;»])/g, '\u00a0$1');
+    if (!text || known.has(normalize(text))) continue;
+    known.add(normalize(text));
+    api.insert('custom_defis', { text, status: 'tri', created_at: new Date(base + added).toISOString() });
+    added++;
+  }
+  return added;
+}

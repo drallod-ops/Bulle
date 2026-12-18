@@ -25,7 +25,8 @@ export const useCustomContentStore = create<CustomContentStore>((set, get) => ({
   loadCustomContent: async () => {
     try {
       const [questions, defis] = await Promise.all([getCustomQuestionsRemote(), getCustomDefisRemote()]);
-      set({ questions, defis });
+      // Les défis encore à trier restent hors du jeu tant que personne ne les a gardés.
+      set({ questions, defis: defis.filter((d) => d.status !== 'tri') });
     } catch {
       /* silencieux */
     }
