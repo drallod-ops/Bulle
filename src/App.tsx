@@ -348,7 +348,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
             onOpenDrafts={() => { setDraftsView((n) => n + 1); setTab('instants'); }}
           />
         )}
-        {tab === 'instants' && <InstantsPage key={draftsView} showDrafts={draftsView > 0} openId={openMemoryId} onOpened={() => setOpenMemoryId(null)} onCreateClick={() => openCreateMemory()} onEditClick={openEditMemory} />}
+        {tab === 'instants' && <InstantsPage key={draftsView} showDrafts={draftsView > 0} onRaconter={(day) => openCreateMemory({ source: 'manual', day })} openId={openMemoryId} onOpened={() => setOpenMemoryId(null)} onCreateClick={() => openCreateMemory()} onEditClick={openEditMemory} />}
         {tab === 'adeux' && <AdeuxPage onCreateMemoryFor={handleCreateMemoryForAdeux} initialGame={initialGame} joined={joinedLive} />}
         {tab === 'envies' && <EnviesPage onCreateMemoryFor={handleCreateMemoryForBucket} />}
         {tab === 'priere' && <PrayerPage onCreateMemoryFor={handleCreateMemoryForPrayer} />}
@@ -433,7 +433,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
             }}
           />
 
-          <ImmichPicker day={draftDate} selected={draftImmich} onChange={setDraftImmich} />
+          <ImmichPicker day={draftDate} selected={draftImmich} onChange={(ids, city) => { setDraftImmich(ids); if (city && !draftLocation.trim()) setDraftLocation(city); }} />
 
           <div>
             <label style={{ fontSize: 13, color: T.muted, display: 'block', marginBottom: 8 }}>

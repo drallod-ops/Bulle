@@ -44,6 +44,7 @@ export const RecitView: React.FC<{ memory: Memory; onToggleFavorite: () => void;
     ...voices.map((v) => ({ label: v.author === memory.author ? `${v.author} · suite` : v.author, text: v.text, mine: v.author === me })),
   ];
   const [active, setActive] = useState(0);
+  const [zoom, setZoom] = useState<number | null>(null);
   const startX = useRef<number | null>(null);
 
   const save = () => {
@@ -55,12 +56,18 @@ export const RecitView: React.FC<{ memory: Memory; onToggleFavorite: () => void;
 
   return (
     <div className="stack">
+      {zoom !== null && photos[zoom] && <PhotoZoom photos={photos} index={zoom} onChange={setZoom} onClose={() => setZoom(null)} />}
       {photos.length > 0 && (
         <div style={{ display: 'flex', gap: 6, overflowX: 'auto', scrollSnapType: 'x mandatory', margin: '0 -4px', padding: '0 4px' }}>
-          {photos.map((url) => (
-            <img key={url} src={url} alt="" loading="lazy" onError={hideBroken} style={{
-              flex: photos.length === 1 ? '1 0 100%' : '0 0 85%', height: 260, objectFit: 'cover', borderRadius: 'var(--radius-md)', scrollSnapAlign: 'center',
-            }} />
+          {photos.map((url, i) => (
+            <img key={url} src={url} alt="" loading="lazy" onError={hideBroken}
+              {...longPress(() => setZoom(i))}
+              onClick={() => setZoom(i)}
+              onContextMenu={(e) => e.preventDefault()}
+              style={{
+                flex: photos.length === 1 ? '1 0 100%' : '0 0 85%', height: 260, objectFit: 'cover', borderRadius: 'var(--radius-md)', scrollSnapAlign: 'center',
+                WebkitTouchCallout: 'none', userSelect: 'none', cursor: 'zoom-in',
+              } as React.CSSProperties} />
           ))}
         </div>
       )}
@@ -150,6 +157,45 @@ export const RecitView: React.FC<{ memory: Memory; onToggleFavorite: () => void;
           </Button>
         )
       )}
+    </div>
+  );
+};
+
+/** Appui long (environ une demi-seconde). */
+function longPress(fn: () => void) {
+  let t: ReturnType<typeof setTimeout> | null = null;
+  const clear = () => { if (t) clearTimeout(t); t = null; };
+  return {
+    onTouchStart: () => { clear(); t = setTimeout(fn, 450); },
+    onTouchMove: clear,
+    onTouchEnd: clear,
+    onTouchCancel: clear,
+  };
+}
+
+/** Photo en grand, plein écran : on glisse pour passer à la suivante, on touche pour fermer. */
+const PhotoZoom: React.FC<{ photos: string[]; index: number; onChange: (i: number) => void; onClose: () => void }> = ({ photos, index, onChange, onClose }) => {
+  const startX = useRef<number | null>(null);
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Photo en grand"
+      onClick={onClose}
+      onPointerDown={(e) => { startX.current = e.clientX; }}
+      onPointerUp={(e) => {
+        if (startX.current === null) return;
+        const dx = e.clientX - startX.current;
+        startX.current = null;
+        if (dx < -50 && index < photos.length - 1) { e.stopPropagation(); onChange(index + 1); }
+        else if (dx > 50 && index > 0) { e.stopPropagation(); onChange(index - 1); }
+      }}
+      style={{ position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(0,0,0,0.92)', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'none' }}>
+      <img src={photos[index]} alt="" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', WebkitTouchCallout: 'none' } as React.CSSProperties}
+        onClick={(e) => e.stopPropagation()} />
+      {photos.length > 1 && (
+        <span style={{ position: 'absolute', bottom: 'calc(20px + env(safe-area-inset-bottom))', left: 0, right: 0, textAlign: 'center', color: '#fff', fontSize: 13, opacity: 0.8 }}>
+          {index + 1} / {photos.length}
+        </span>
+      )}
+      <button onClick={onClose} aria-label="Fermer" style={{ position: 'absolute', top: 'calc(14px + env(safe-area-inset-top))', right: 14, background: 'rgba(255,255,255,0.15)', color: '#fff', border: 'none', borderRadius: '50%', width: 36, height: 36, fontSize: 20, cursor: 'pointer' }}>×</button>
     </div>
   );
 };

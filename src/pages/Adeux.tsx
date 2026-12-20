@@ -63,6 +63,9 @@ export const AdeuxPage: React.FC<{ onCreateMemoryFor?: (prefill: Prefill) => voi
     if (joined) { setLive(joined); setActiveId(joined.game); }
   }, [joined]);
   const [duree, setDuree] = useState<Duree | 'tout'>('tout');
+  // Premier appui : la petite explication du jeu (une seule à la fois). Deuxième appui ou « Jouer » : on lance.
+  const [peek, setPeek] = useState<string | null>(null);
+  const peeked = DEFAULT_GAMES.find((g) => g.id === peek);
   const logSession = useGameStore((s) => s.logSession);
   const games = DEFAULT_GAMES.filter((g) => duree === 'tout' || g.duree.includes(duree));
 
@@ -94,15 +97,32 @@ export const AdeuxPage: React.FC<{ onCreateMemoryFor?: (prefill: Prefill) => voi
         {games.map((game) => {
           const Icon = ICONS[game.icon] || Users;
           return (
-            <button key={game.id} className="game-tile" onClick={() => setActiveId(game.id)}>
+            <button key={game.id} className="game-tile" onClick={() => (peek === game.id ? setActiveId(game.id) : setPeek(game.id))}
+              style={peek === game.id ? { borderColor: 'var(--context-adeux)', boxShadow: '0 0 0 1px var(--context-adeux)' } : undefined}
+              aria-label={`${game.name}${game.distance ? ', aussi à distance' : ''}`}>
+              {game.distance && <span className="remote-dot" aria-hidden="true" />}
               <span className="game-icon"><Icon size={20} /></span>
               <span className="game-name">{game.name}</span>
-              <span className="game-desc">{game.description}</span>
-              {game.distance && <span className="chip">Aussi à distance</span>}
             </button>
           );
         })}
       </div>
+
+      {peeked ? (
+        <div className="stack-sm" style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: 14 }}>
+          <p className="ink" style={{ margin: 0, fontWeight: 700 }}>{peeked.name}</p>
+          <p className="muted" style={{ margin: 0, fontSize: 14, lineHeight: 1.4 }}>{peeked.description}</p>
+          {peeked.distance && <p className="muted small" style={{ margin: 0 }}>Se joue ensemble ou à distance.</p>}
+          <div className="row">
+            <Button variant="secondary" full onClick={() => setPeek(null)}>Fermer</Button>
+            <PrimaryBtn onClick={() => setActiveId(peeked.id)}>Jouer</PrimaryBtn>
+          </div>
+        </div>
+      ) : (
+        <p className="muted small" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--accent)', display: 'inline-block' }} /> Se joue aussi à distance · touche un jeu pour voir les règles
+        </p>
+      )}
 
       <ExperienceModal
         activeId={activeId}

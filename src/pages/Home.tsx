@@ -11,7 +11,7 @@ import { config, onRefresh } from '../services/api';
 import { playersOrDefault } from '../services/settings';
 import { questionOfDay, dailyAnswers, defiOfWeek, defiDone } from '../services/daily';
 import { stablePick, todayKey, formatDate } from '../services/time';
-import { useAlbum, photosByDay, albumPhotoUrl, memoryPhotos } from '../services/album';
+import { useAlbum, albumPhotoUrl, memoryPhotos, daysToTell } from '../services/album';
 import { upcomingKeyDate } from '../services/keyDates';
 import { NotificationsNudge } from '../components/Notifications';
 
@@ -26,7 +26,6 @@ interface HomeProps {
   onOpenDrafts: () => void;
 }
 
-const MIN_PHOTOS = 6; // une « journée de photos » à raconter
 const LATER_KEY = 'bulle_raconter_plus_tard';
 
 function laterDays(): string[] {
@@ -130,14 +129,13 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
 
   // ─── À raconter ───────────────────────────────────────────
   const [later, setLater] = useState<string[]>(laterDays);
+  // Sur l'accueil, seulement de temps en temps (un jour sur trois) : la liste complète est dans Instants → À raconter.
+  const showTellToday = Math.floor(Date.parse(`${day}T12:00:00Z`) / 86400000) % 3 === 0;
   const toTell = useMemo(() => {
-    if (!Array.isArray(album)) return null;
-    const told = new Set(memories.filter((m) => m.immich_ids && m.immich_ids.length).map((m) => (m.date || '').slice(0, 10)));
-    const days = [...photosByDay(album).entries()]
-      .filter(([d, photos]) => photos.length >= MIN_PHOTOS && !told.has(d) && !later.includes(d) && d <= day)
-      .sort((a, b) => b[0].localeCompare(a[0]));
-    return days.length ? { day: days[0][0], photos: days[0][1], others: days.length - 1 } : null;
-  }, [album, memories, later, day]);
+    if (!Array.isArray(album) || !showTellToday) return null;
+    const days = daysToTell(album, [...memories, ...drafts], day).filter((d) => !later.includes(d.day));
+    return days.length ? { day: days[0].day, photos: days[0].photos, others: days.length - 1 } : null;
+  }, [album, memories, drafts, later, day, showTellToday]);
   const putOff = (d: string) => {
     const next = [...later, d];
     setLater(next);

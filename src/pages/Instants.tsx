@@ -1,18 +1,18 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import {
   Plus, Search, Clock, CalendarDays, Star, Sparkles as DiscoverIcon,
-  Library, History, ChevronLeft, ChevronRight, Trash2, FolderPlus, Copy, Pencil, Undo2, SlidersHorizontal,
+  Library, History, ChevronLeft, ChevronRight, Trash2, FolderPlus, Copy, Pencil, Undo2, SlidersHorizontal, PencilLine,
 } from 'lucide-react';
 import { useMemoryStore } from '../stores/memoryStore';
 import { useCollectionStore } from '../stores/collectionStore';
 import { Card, Button, Modal, Divider, ErrorBanner, Spinner, LongPressWrapper, Toast } from '../components/UI';
 import { Memory } from '../types';
-import { memoryPhotos, isRecit, useMemoryPlace } from '../services/album';
+import { memoryPhotos, isRecit, useMemoryPlace, useAlbum, daysToTell, albumPhotoUrl } from '../services/album';
 import { RecitView, NameChip } from '../components/RecitView';
 import { todayKey } from '../services/time';
 import { T, CONTEXT, SOURCE_COLORS, SOURCE_LINK_LABELS } from '../theme';
 
-type TopMode = 'decouvrir' | 'bibliotheque';
+type TopMode = 'decouvrir' | 'bibliotheque' | 'raconter';
 type ViewMode = 'recents' | 'chrono';
 type SourceFilter = 'tous' | 'photos' | 'adeux' | 'envies' | 'priere' | 'libres' | 'favoris' | 'brouillons';
 
@@ -21,12 +21,14 @@ interface InstantsPageProps {
   onEditClick?: (memory: Memory) => void;
   /** Ouvre directement la liste des brouillons (depuis l'accueil). */
   showDrafts?: boolean;
+  /** Raconter une journée de l'album (ouvre l'écriture avec ses photos). */
+  onRaconter?: (day: string) => void;
   /** Instant à ouvrir tout de suite (touché depuis une notification). */
   openId?: string | null;
   onOpened?: () => void;
 }
 
-export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEditClick, showDrafts, openId, onOpened }) => {
+export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEditClick, showDrafts, openId, onOpened, onRaconter }) => {
   const memories = useMemoryStore((state) => state.memories);
   const drafts = useMemoryStore((state) => state.drafts);
   const trashed = useMemoryStore((state) => state.trashed);
@@ -56,6 +58,11 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
   const [locationFilter, setLocationFilter] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+
+  // « À raconter » : toutes les journées de l'album avec au moins 6 photos, pas encore racontées.
+  const album = useAlbum();
+  const toTell = useMemo(() => (Array.isArray(album) ? daysToTell(album, [...memories, ...drafts], todayKey()) : []), [album, memories, drafts]);
+  const tellCount = toTell.length;
 
   // Depuis une notification : on ouvre l'instant dès qu'il est dans la copie locale.
   useEffect(() => {
@@ -203,8 +210,9 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
         <div style={{ display: 'flex', gap: 6 }}>
-          <ModeButton active={topMode === 'decouvrir'} icon={<DiscoverIcon size={14} />} label="Découvrir" onClick={openDiscover} />
           <ModeButton active={topMode === 'bibliotheque'} icon={<Library size={14} />} label="Histoire" onClick={() => setTopMode('bibliotheque')} />
+          <ModeButton active={topMode === 'decouvrir'} icon={<DiscoverIcon size={14} />} label="Découvrir" onClick={openDiscover} />
+          {tellCount > 0 && <ModeButton active={topMode === 'raconter'} icon={<PencilLine size={14} />} label={`À raconter (${tellCount})`} onClick={() => setTopMode('raconter')} />}
         </div>
         <button
           onClick={onCreateClick}
@@ -219,7 +227,9 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
         </button>
       </div>
 
-      {topMode === 'decouvrir' ? (
+      {topMode === 'raconter' ? (
+        <ToTellList days={toTell} onRaconter={(d) => onRaconter?.(d)} />
+      ) : topMode === 'decouvrir' ? (
         memories.length === 0 ? (
           <Card style={{ textAlign: 'center', padding: 40, color: T.muted }}>
             Les plus belles histoires commencent souvent par un premier instant.
@@ -683,3 +693,27 @@ const RecitCard: React.FC<{ memory: Memory; onOpen: () => void; onActions: () =>
     </Card>
   );
 };
+
+/** Liste des journées à raconter (photos de l'album, pas encore de récit). */
+const ToTellList: React.FC<{ days: { day: string; photos: { id: string }[] }[]; onRaconter: (day: string) => void }> = ({ days, onRaconter }) => (
+  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <p style={{ fontSize: 13, color: T.muted, margin: 0 }}>Les journées de l'album TS avec plusieurs photos, pas encore racontées.</p>
+    {days.map(({ day, photos }) => (
+      <Card key={day} onClick={() => onRaconter(day)} style={{ cursor: 'pointer', padding: 10, display: 'flex', gap: 10, alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 3, flexShrink: 0 }}>
+          {photos.slice(0, 3).map((p) => (
+            <img key={p.id} src={`${albumPhotoUrl(p.id)}?size=thumbnail`} alt="" loading="lazy" style={{ width: 46, height: 46, borderRadius: 8, objectFit: 'cover', background: T.paper2 }} />
+          ))}
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: T.ink }}>
+            {new Date(`${day}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+          </p>
+          <p style={{ margin: 0, fontSize: 13, color: T.muted }}>{photos.length} photos · Raconter</p>
+        </div>
+        <ChevronRight size={18} color={T.muted} />
+      </Card>
+    ))}
+    {days.length === 0 && <p style={{ fontSize: 14, color: T.muted }}>Tout est raconté pour l'instant.</p>}
+  </div>
+);

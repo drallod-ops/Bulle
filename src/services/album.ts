@@ -93,3 +93,13 @@ export function useMemoryPlace(): (m: Memory) => string | undefined {
   };
   }, [album]);
 }
+
+/** Journées de l'album à raconter : au moins 6 photos (date de prise de vue), pas encore racontées. */
+export const MIN_PHOTOS_TO_TELL = 6;
+export function daysToTell(album: Souvenir[], memories: Memory[], today: string): { day: string; photos: Souvenir[] }[] {
+  const told = new Set(memories.filter((m) => m.immich_ids && m.immich_ids.length).map((m) => (m.date || '').slice(0, 10)));
+  return [...photosByDay(album).entries()]
+    .filter(([d, photos]) => photos.length >= MIN_PHOTOS_TO_TELL && !told.has(d) && d <= today)
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .map(([day, photos]) => ({ day, photos }));
+}

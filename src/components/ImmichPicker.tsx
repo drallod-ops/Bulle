@@ -8,7 +8,7 @@ import { formatDate } from '../services/time';
  * Les photos restent dans Immich : on ne garde que leurs identifiants.
  * Ne s'affiche pas du tout là où l'album n'existe pas (version de test).
  */
-export const ImmichPicker: React.FC<{ day: string; selected: string[]; onChange: (ids: string[]) => void }> = ({ day, selected, onChange }) => {
+export const ImmichPicker: React.FC<{ day: string; selected: string[]; onChange: (ids: string[], city?: string) => void }> = ({ day, selected, onChange }) => {
   const album = useAlbum();
   const byDay = useMemo(() => (Array.isArray(album) ? photosByDay(album) : new Map<string, Souvenir[]>()), [album]);
 
@@ -18,7 +18,19 @@ export const ImmichPicker: React.FC<{ day: string; selected: string[]; onChange:
   const photos = (byDay.get(day) || []).slice().sort((a, b) => a.date.localeCompare(b.date));
   // Les photos déjà choisies mais prises un autre jour restent visibles.
   const others = selected.filter((id) => !photos.some((p) => p.id === id));
-  const toggle = (id: string) => onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
+  // Le lieu est suggéré d'après les photos choisies (le plus fréquent), si aucun lieu n'est saisi.
+  const cityOf = (ids: string[]) => {
+    const count = new Map<string, number>();
+    for (const id of ids) {
+      const c = (album as Souvenir[]).find((p) => p.id === id)?.city;
+      if (c) count.set(c, (count.get(c) || 0) + 1);
+    }
+    return [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
+  };
+  const toggle = (id: string) => {
+    const next = selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id];
+    onChange(next, cityOf(next));
+  };
 
   return (
     <div className="stack-sm">
