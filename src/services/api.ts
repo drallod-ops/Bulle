@@ -92,7 +92,7 @@ export async function call<T = any>(action: string, payload: Record<string, any>
 }
 
 /** Photos de l'album Immich « TS » (serveur maison uniquement). */
-export type Souvenir = { id: string; date: string; city?: string };
+export type Souvenir = { id: string; date: string; city?: string; lat?: number; lon?: number };
 export async function fetchSouvenirs(): Promise<Souvenir[]> {
   return call<Souvenir[]>('souvenirs');
 }

@@ -7,22 +7,25 @@ import { useMemoryStore } from '../stores/memoryStore';
 import { useCollectionStore } from '../stores/collectionStore';
 import { Card, Button, Modal, Divider, ErrorBanner, Spinner, LongPressWrapper, Toast } from '../components/UI';
 import { Memory } from '../types';
-import { memoryPhotos, isRecit } from '../services/album';
+import { memoryPhotos, isRecit, useMemoryPlace } from '../services/album';
 import { RecitView, NameChip } from '../components/RecitView';
 import { todayKey } from '../services/time';
 import { T, CONTEXT, SOURCE_COLORS, SOURCE_LINK_LABELS } from '../theme';
 
 type TopMode = 'decouvrir' | 'bibliotheque';
 type ViewMode = 'recents' | 'chrono';
-type SourceFilter = 'tous' | 'photos' | 'adeux' | 'envies' | 'priere' | 'libres' | 'favoris';
+type SourceFilter = 'tous' | 'photos' | 'adeux' | 'envies' | 'priere' | 'libres' | 'favoris' | 'brouillons';
 
 interface InstantsPageProps {
   onCreateClick: () => void;
   onEditClick?: (memory: Memory) => void;
+  /** Ouvre directement la liste des brouillons (depuis l'accueil). */
+  showDrafts?: boolean;
 }
 
-export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEditClick }) => {
+export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEditClick, showDrafts }) => {
   const memories = useMemoryStore((state) => state.memories);
+  const drafts = useMemoryStore((state) => state.drafts);
   const trashed = useMemoryStore((state) => state.trashed);
   const loading = useMemoryStore((state) => state.loading);
   const storeError = useMemoryStore((state) => state.error);
@@ -34,7 +37,7 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
   const collections = useCollectionStore((state) => state.collections);
   const addCollection = useCollectionStore((state) => state.addCollection);
 
-  const [topMode, setTopMode] = useState<TopMode>('decouvrir');
+  const [topMode, setTopMode] = useState<TopMode>(showDrafts ? 'bibliotheque' : 'decouvrir');
   const [selectedMemory, setSelectedMemory] = useState<Memory | null>(null);
   const [actionMemory, setActionMemory] = useState<Memory | null>(null);
   const [collectionPickerFor, setCollectionPickerFor] = useState<Memory | null>(null);
@@ -43,7 +46,7 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
   const [confirmPurge, setConfirmPurge] = useState<Memory | null>(null);
   const [undoToastId, setUndoToastId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('recents');
-  const [sourceFilter, setSourceFilter] = useState<SourceFilter>('tous');
+  const [sourceFilter, setSourceFilter] = useState<SourceFilter>(showDrafts ? 'brouillons' : 'tous');
   const [collectionFilter, setCollectionFilter] = useState<string | null>(null);
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -81,9 +84,12 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
     touchStartX.current = null;
   };
 
+  // Lieux : ceux saisis, et ceux des photos de l'album pour les récits sans lieu.
+  const placeOf = useMemoryPlace();
   const locations = useMemo(
-    () => Array.from(new Set(memories.map((m) => m.location).filter(Boolean))) as string[],
-    [memories]
+    () => (Array.from(new Set(memories.map(placeOf).filter(Boolean))) as string[]).sort((a, b) => a.localeCompare(b, 'fr')),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [memories, placeOf]
   );
 
   const filtered = useMemo(() => {
@@ -94,15 +100,16 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
       return isNaN(d.getTime()) ? new Date(m.created_at).getTime() : d.getTime();
     };
 
+    const source = sourceFilter === 'brouillons' ? drafts : memories;
     let base =
       viewMode === 'recents'
-        ? [...memories].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-        : [...memories].sort((a, b) => safeDate(a) - safeDate(b));
+        ? [...source].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+        : [...source].sort((a, b) => safeDate(a) - safeDate(b));
 
     return base.filter((m) => {
-      if (searchTerm && !searchable(m).includes(searchTerm.toLowerCase())) return false;
+      if (searchTerm && !`${searchable(m)} ${(placeOf(m) || '').toLowerCase()}`.includes(searchTerm.toLowerCase())) return false;
       if (collectionFilter && !(m.collection_ids || []).includes(collectionFilter)) return false;
-      if (locationFilter && m.location !== locationFilter) return false;
+      if (locationFilter && placeOf(m) !== locationFilter) return false;
       if (dateFrom && new Date(m.date) < new Date(dateFrom)) return false;
       if (dateTo && new Date(m.date) > new Date(`${dateTo}T23:59:59`)) return false;
       switch (sourceFilter) {
@@ -115,7 +122,8 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
         default: return true;
       }
     });
-  }, [viewMode, memories, searchTerm, sourceFilter, collectionFilter, locationFilter, dateFrom, dateTo]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewMode, memories, drafts, placeOf, searchTerm, sourceFilter, collectionFilter, locationFilter, dateFrom, dateTo]);
 
   const FILTERS: { id: SourceFilter; label: string }[] = [
     { id: 'tous', label: 'Tous' },
@@ -125,6 +133,7 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
     { id: 'envies', label: 'Envies' },
     { id: 'priere', label: 'Prière' },
     { id: 'libres', label: 'Libres' },
+    ...(drafts.length ? [{ id: 'brouillons' as SourceFilter, label: `Mes brouillons (${drafts.length})` }] : []),
   ];
 
   const handleCreateCollection = async () => {
@@ -156,7 +165,7 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
 
   const current = discoverOrder[discoverIndex] || null;
   // Version à jour du moment ouvert (après l'ajout d'une version, par exemple).
-  const liveSelected = selectedMemory ? memories.find((m) => m.id === selectedMemory.id) || selectedMemory : null;
+  const liveSelected = selectedMemory ? [...memories, ...drafts].find((m) => m.id === selectedMemory.id) || selectedMemory : null;
 
   // « Il y a un an » : les moments du même jour, les années passées.
   const anniversary = useMemo(() => {
@@ -279,6 +288,14 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
             </button>
           </div>
 
+          {drafts.length > 0 && (
+            <button className="link-btn quiet" style={{ alignSelf: 'flex-start', padding: '2px 0' }}
+              onClick={() => setSourceFilter(sourceFilter === 'brouillons' ? 'tous' : 'brouillons')}>
+              {sourceFilter === 'brouillons' ? '← Revenir à tous les instants' : `Mes brouillons (${drafts.length})`}
+            </button>
+          )}
+          {sourceFilter === 'brouillons' && <p className="muted small" style={{ margin: 0 }}>Tes brouillons sont visibles seulement par toi, jusqu'à ce que tu les publies.</p>}
+
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {filtered.map((memory) =>
               isRecit(memory) ? (
@@ -346,6 +363,15 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
               onToggleFavorite={() => updateMemory(liveSelected.id, { favorite: !liveSelected.favorite })}
               onSaveVoices={(voices) => updateMemory(liveSelected.id, { voices })}
             />
+            {liveSelected.draft && (
+              <div className="stack-sm">
+                <p className="muted small" style={{ margin: 0 }}>Brouillon : visible seulement par toi.</p>
+                <div className="row">
+                  <Button full variant="secondary" onClick={() => { onEditClick?.(liveSelected); setSelectedMemory(null); }}>Continuer</Button>
+                  <Button full disabled={!liveSelected.text?.trim()} onClick={() => { updateMemory(liveSelected.id, { draft: null, created_at: new Date().toISOString() }); setSelectedMemory(null); }}>Publier</Button>
+                </div>
+              </div>
+            )}
             <Button full variant="secondary" onClick={() => { setActionMemory(liveSelected); setSelectedMemory(null); }}>
               Plus d'actions
             </Button>

@@ -338,3 +338,5 @@ textarea.field { resize: vertical; line-height: 1.45; }
 }
 .verse cite { display: block; margin-top: 8px; font-style: normal; font-size: 14px; font-weight: 700; color: var(--accent); }
 .option-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateX(6px); } to { opacity: 1; transform: none; } }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Sofa, Image, Users, Sparkles, HandHeart, Camera, X, UserRound, Plus } from 'lucide-react';
 import { UndoToast } from './components/Feedback';
 import { QuickAdd } from './components/QuickAdd';
@@ -64,6 +64,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
   const [draftPhotoPreview, setDraftPhotoPreview] = useState<string | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingDraft, setEditingDraft] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [showColorEditor, setShowColorEditor] = useState(false);
@@ -71,6 +72,13 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
   const [showQuickAdd, setShowQuickAdd] = useState(false);
   const [initialGame, setInitialGame] = useState<string | null>(null);
   const [joinedLive, setJoinedLive] = useState<LiveGame | null>(null);
+  const [draftsView, setDraftsView] = useState(0); // >0 : Instants s'ouvre sur les brouillons
+  const mainRef = useRef<HTMLElement>(null);
+  /** Toucher l'onglet où l'on est déjà fait remonter la page. */
+  const goTab = (t: Tab) => {
+    if (t === tab) mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    else setTab(t);
+  };
   const joinLive = (g: LiveGame) => { setJoinedLive(g); setInitialGame(g.game); setTab('adeux'); };
   // En quittant « À deux », la partie rejointe est oubliée (elle ne se rouvre pas au retour).
   useEffect(() => { if (tab !== 'adeux') setJoinedLive(null); }, [tab]);
@@ -163,6 +171,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
 
   const openCreateMemory = (prefill?: MemoryPrefill) => {
     setEditingId(null);
+    setEditingDraft(false);
     setDraftText(prefill?.text || '');
     setDraftTitle('');
     setDraftImmich([]);
@@ -179,6 +188,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
 
   const openEditMemory = (memory: Memory) => {
     setEditingId(memory.id);
+    setEditingDraft(!!memory.draft);
     setDraftText(memory.text);
     setDraftTitle(memory.title || '');
     setDraftImmich(Array.isArray(memory.immich_ids) ? memory.immich_ids : []);
@@ -220,8 +230,9 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
     }
   };
 
-  const handleCreateMemory = async () => {
-    if (!draftText.trim()) return;
+  /** asDraft : garder en brouillon (visible seulement par moi, pas de notification). */
+  const handleCreateMemory = async (asDraft = false) => {
+    if (!draftText.trim() && !(asDraft && (draftTitle.trim() || draftImmich.length))) return;
     setSaving(true);
     setSaveError(null);
     try {
@@ -240,8 +251,11 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
           location: draftLocation || undefined,
           source: draftSource,
           source_id: draftSourceId,
+          draft: asDraft ? true : (null as any),
           updated_at: new Date().toISOString(),
         };
+        // Publier un brouillon : il apparaît comme un nouvel instant pour l'autre.
+        if (editingDraft && !asDraft) updates.created_at = new Date().toISOString();
         if (removePhoto && !photoToSend) {
           updates.photo_url = null as any;
           updates.photo_file_id = null as any;
@@ -264,6 +278,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
           source_id: draftSourceId,
           photo_url,
           photo_file_id,
+          draft: asDraft || undefined,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         };
@@ -317,7 +332,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
       </header>
 
       {/* Content */}
-      <main className="app-content">
+      <main className="app-content" ref={mainRef}>
         {tab === 'sofa' && (
           <HomePage
             onNavigate={(t, game) => { setInitialGame(game || null); setTab(t as Tab); }}
@@ -325,9 +340,10 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
             onCycleTheme={cycleTheme}
             onOpenColorEditor={() => setShowColorEditor(true)}
             onRaconter={(day) => openCreateMemory({ source: 'manual', day })}
+            onOpenDrafts={() => { setDraftsView((n) => n + 1); setTab('instants'); }}
           />
         )}
-        {tab === 'instants' && <InstantsPage onCreateClick={() => openCreateMemory()} onEditClick={openEditMemory} />}
+        {tab === 'instants' && <InstantsPage key={draftsView} showDrafts={draftsView > 0} onCreateClick={() => openCreateMemory()} onEditClick={openEditMemory} />}
         {tab === 'adeux' && <AdeuxPage onCreateMemoryFor={handleCreateMemoryForAdeux} initialGame={initialGame} joined={joinedLive} />}
         {tab === 'envies' && <EnviesPage onCreateMemoryFor={handleCreateMemoryForBucket} />}
         {tab === 'priere' && <PrayerPage onCreateMemoryFor={handleCreateMemoryForPrayer} />}
@@ -347,15 +363,15 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
 
       {/* Navigation : le « parquet », en lames de bois rayé */}
       <nav className="app-nav" aria-label="Sections">
-        <NavButton icon={<Sofa size={21} />} label="Accueil" active={tab === 'sofa'} onClick={() => setTab('sofa')} />
-        <NavButton icon={<Image size={21} />} label="Instants" active={tab === 'instants'} onClick={() => setTab('instants')} />
-        <NavButton icon={<Users size={21} />} label="À deux" active={tab === 'adeux'} onClick={() => { setInitialGame(null); setTab('adeux'); }} />
-        <NavButton icon={<Sparkles size={21} />} label="Envies" active={tab === 'envies'} onClick={() => setTab('envies')} />
-        <NavButton icon={<HandHeart size={21} />} label="Prière" active={tab === 'priere'} onClick={() => setTab('priere')} />
+        <NavButton icon={<Sofa size={21} />} label="Accueil" active={tab === 'sofa'} onClick={() => goTab('sofa')} />
+        <NavButton icon={<Image size={21} />} label="Instants" active={tab === 'instants'} onClick={() => { if (draftsView) setDraftsView(0); goTab('instants'); }} />
+        <NavButton icon={<Users size={21} />} label="À deux" active={tab === 'adeux'} onClick={() => { setInitialGame(null); goTab('adeux'); }} />
+        <NavButton icon={<Sparkles size={21} />} label="Envies" active={tab === 'envies'} onClick={() => goTab('envies')} />
+        <NavButton icon={<HandHeart size={21} />} label="Prière" active={tab === 'priere'} onClick={() => goTab('priere')} />
       </nav>
 
       {/* Create Memory (Instant) Modal */}
-      <Modal isOpen={showCreateMemory} onClose={() => setShowCreateMemory(false)} title={editingId ? 'Modifier' : draftImmich.length || draftTitle ? 'Raconter' : 'Garder un instant'}>
+      <Modal isOpen={showCreateMemory} onClose={() => setShowCreateMemory(false)} title={editingDraft ? 'Brouillon' : editingId ? 'Modifier' : draftImmich.length || draftTitle ? 'Raconter' : 'Garder un instant'}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {saveError && <ErrorBanner message={saveError} />}
           <div>
@@ -518,10 +534,15 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
             <Button full variant="secondary" onClick={() => setShowCreateMemory(false)}>
               Annuler
             </Button>
-            <Button full onClick={handleCreateMemory} disabled={!draftText.trim() || saving}>
-              {saving ? 'Enregistrement…' : editingId ? 'Enregistrer les modifications' : 'Garder ce moment'}
+            <Button full onClick={() => handleCreateMemory(false)} disabled={!draftText.trim() || saving}>
+              {saving ? 'Enregistrement…' : editingDraft ? 'Publier' : editingId ? 'Enregistrer les modifications' : 'Garder ce moment'}
             </Button>
           </div>
+          {(!editingId || editingDraft) && (
+            <button className="link-btn quiet" disabled={saving || !(draftText.trim() || draftTitle.trim() || draftImmich.length)} onClick={() => handleCreateMemory(true)}>
+              Garder en brouillon <span className="muted small">(visible seulement par toi)</span>
+            </button>
+          )}
         </div>
       </Modal>
       {showColorEditor && <ColorEditor theme={theme} onClose={() => setShowColorEditor(false)} />}

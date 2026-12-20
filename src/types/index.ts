@@ -21,6 +21,8 @@ export interface Memory {
   immich_ids?: string[];
   /** Versions ajoutées par l'autre (ou un complément de l'auteur), sous le texte principal. */
   voices?: Voice[];
+  /** Brouillon : visible seulement par son auteur, jusqu'à la publication. */
+  draft?: boolean | null;
   deleted_at?: string | null;
   created_at: string;
   updated_at: string;

@@ -13,11 +13,18 @@ async function all<T>(table: Table, sortKey: keyof T = 'created_at' as keyof T):
 }
 
 // ─── Instants ───────────────────────────────────────────
+/** Instants publiés (visibles par vous deux). */
 export async function getMemories() {
-  return (await all<Memory>('moments')).filter((m) => !m.deleted_at);
+  return (await all<Memory>('moments')).filter((m) => !m.deleted_at && !m.draft);
+}
+/** Mes brouillons : visibles seulement par moi. */
+export async function getDrafts() {
+  const me = api.config.me();
+  return (await all<Memory>('moments', 'updated_at')).filter((m) => !m.deleted_at && m.draft && m.author === me);
 }
 export async function getTrashedMemories() {
-  return (await all<Memory>('moments', 'deleted_at')).filter((m) => !!m.deleted_at);
+  const me = api.config.me();
+  return (await all<Memory>('moments', 'deleted_at')).filter((m) => !!m.deleted_at && (!m.draft || m.author === me));
 }
 export async function createMemory(memory: Omit<Memory, 'id'> & { id?: string }) {
   return api.insert('moments', memory) as unknown as Memory;

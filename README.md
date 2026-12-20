@@ -64,6 +64,10 @@ Les questions à trier sont collées dans le jeu (À deux → Sélectionne tes q
 
 Les défis de la semaine se trient de la même façon (onglet « Défis » du jeu) : à trier = `custom_defis` avec `status` à `tri` ; gardé = sans statut. À partir de 10 défis gardés, le défi de la semaine ne pioche plus que dans les vôtres.
 
+## Brouillons
+
+« Garder en brouillon » enregistre un instant visible seulement par son auteur (colonne `draft` des moments), sans notification. L'accueil rappelle les brouillons pas finis ; « Publier » le rend visible et prévient l'autre si c'est un récit. Le brouillon est filtré dans l'app : il part quand même dans la copie des données de l'autre téléphone, sans y être affiché. Version de test : recoller `apps-script/Code.gs` pour avoir la colonne.
+
 ## Histoire
 
 Un récit est un instant avec un titre, des photos de l'album Immich « TS » (`immich_ids`, affichées en direct, jamais copiées) et la version de l'autre (`voices`). Le Sofa propose de raconter chaque journée d'au moins 6 photos (date de prise de vue) et rappelle les dates clés la veille (réglées dans « Vous deux »).
@@ -84,7 +88,9 @@ Le serveur envoie lui-même les notifications (Web Push, sans dépendance) :
 - l'autre a ajouté une envie ou un sujet de prière : tout de suite, sans en dévoiler le contenu.
 - l'autre t'invite à une partie à distance : tout de suite (et si personne ne rejoint, l'invité est prévenu de l'annulation).
 
-Seul celui qui n'a pas encore écrit est prévenu. Fichiers créés tout seuls dans le dossier de données : `vapid.json` (clés du serveur, à ne pas supprimer, sinon il faut réactiver les notifications sur chaque téléphone) et `push.json` (téléphones abonnés). Variable facultative : `PUSH_CONTACT` (ex. `mailto:vous@exemple.fr`).
+Seul celui qui n'a pas encore écrit est prévenu. Sur la question du jour, « Relancer » envoie une notification à l'autre (une fois toutes les 3 heures au plus).
+
+Lieux : Immich donne les villes en anglais ; le serveur retrouve le nom français grâce aux coordonnées GPS (OpenStreetMap, une demande par seconde en arrière-plan) et le garde dans `places.json`. Les récits sans lieu saisi prennent le lieu de leurs photos (filtre, recherche). Fichiers créés tout seuls dans le dossier de données : `vapid.json` (clés du serveur, à ne pas supprimer, sinon il faut réactiver les notifications sur chaque téléphone) et `push.json` (téléphones abonnés). Variable facultative : `PUSH_CONTACT` (ex. `mailto:vous@exemple.fr`).
 
 Sur chaque iPhone : ouvrir Bulle depuis l'écran d'accueil, puis « Activer » sur le Sofa (ou dans « Vous deux »).
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Palette, HandHeart, MessageCircleHeart, Target, Sparkles, Image as ImageIcon, ChevronRight, Heart } from 'lucide-react';
+import { Palette, HandHeart, MessageCircleHeart, Target, Sparkles, Image as ImageIcon, ChevronRight, Heart, PencilLine } from 'lucide-react';
 import { useMemoryStore } from '../stores/memoryStore';
 import { useBucketStore } from '../stores/bucketStore';
 import { usePrayerStore } from '../stores/prayerStore';
@@ -22,6 +22,8 @@ interface HomeProps {
   onOpenColorEditor: () => void;
   /** Ouvre l'écriture d'un récit pour un jour donné. */
   onRaconter: (day: string) => void;
+  /** Ouvre mes brouillons dans Instants. */
+  onOpenDrafts: () => void;
 }
 
 const MIN_PHOTOS = 6; // une « journée de photos » à raconter
@@ -45,8 +47,10 @@ function greeting(): string {
   return 'On ne dort pas ?';
 }
 
-export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme, onOpenColorEditor, onRaconter }) => {
+export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme, onOpenColorEditor, onRaconter, onOpenDrafts }) => {
   const memories = useMemoryStore((s) => s.memories);
+  const drafts = useMemoryStore((s) => s.drafts);
+  const album = useAlbum();
   const envies = useBucketStore((s) => s.items);
   const prayers = usePrayerStore((s) => s.topics);
   const customQuestions = useCustomContentStore((s) => s.questions);
@@ -101,10 +105,20 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
       const years = Number(day.slice(0, 4)) - Number(m.date.slice(0, 4));
       return { m, label: `Il y a ${years} an${years > 1 ? 's' : ''}, jour pour jour`, sameDay: true };
     }
+    // Pas de récit ce jour-là : les photos de l'album prises le même jour, les années passées.
+    if (Array.isArray(album)) {
+      const shots = album.filter((p) => (p.date || '').slice(5, 10) === md && (p.date || '').slice(0, 4) < day.slice(0, 4));
+      if (shots.length) {
+        const year = shots.map((p) => p.date.slice(0, 4)).sort().reverse()[0];
+        const photos = shots.filter((p) => p.date.startsWith(year));
+        const years = Number(day.slice(0, 4)) - Number(year);
+        return { m: null, photos, photoDay: `${year}-${md}`, label: `Il y a ${years} an${years > 1 ? 's' : ''}, jour pour jour`, sameDay: true };
+      }
+    }
     const older = memories.filter((m) => m.date && Date.now() - new Date(m.date).getTime() > 30 * 86400000);
     const m = stablePick(older, `souv-${day}`);
     return m ? { m, label: `Le ${formatDate(m.date)}`, sameDay: false } : null;
-  }, [memories, day]);
+  }, [memories, day, album]);
 
   // Une seule carte en plus de la question et du défi : un souvenir « jour pour jour »
   // passe en premier ; sinon, souvenir, prière ou envie, à tour de rôle selon le jour.
@@ -115,7 +129,6 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
   }, [souvenir, prayerOfDay, envieOfDay, day]);
 
   // ─── À raconter ───────────────────────────────────────────
-  const album = useAlbum();
   const [later, setLater] = useState<string[]>(laterDays);
   const toTell = useMemo(() => {
     if (!Array.isArray(album)) return null;
@@ -185,6 +198,12 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
 
       <NotificationsNudge />
 
+      {drafts.length > 0 && (
+        <TodayCard icon={<PencilLine size={18} />} color={CONTEXT.instants}
+          label={drafts.length > 1 ? `${drafts.length} brouillons pas finis` : 'Un brouillon pas fini'}
+          text={drafts[0].title || drafts[0].text || 'Sans titre'} status="Visible seulement par toi" onClick={onOpenDrafts} />
+      )}
+
       {(toTell || keyDate) && (
         <section className="stack-sm">
           <h2 className="section-title">À raconter</h2>
@@ -235,9 +254,13 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
         {third === 'envie' && envieOfDay && (
           <TodayCard icon={<Sparkles size={18} />} color={CONTEXT.envies} label="Et si vous faisiez ça ?" text={envieOfDay.title} onClick={() => onNavigate('envies')} />
         )}
-        {third === 'souvenir' && souvenir && (
+        {third === 'souvenir' && souvenir && (souvenir.m ? (
           <TodayCard icon={<ImageIcon size={18} />} color={CONTEXT.instants} label={souvenir.label} text={souvenir.m.title || souvenir.m.text} photo={memoryPhotos(souvenir.m)[0]} onClick={() => onNavigate('instants')} />
-        )}
+        ) : souvenir.photos && souvenir.photoDay && (
+          <TodayCard icon={<ImageIcon size={18} />} color={CONTEXT.instants} label={souvenir.label}
+            text={`${souvenir.photos.length} photo${souvenir.photos.length > 1 ? 's' : ''} de ce jour-là. On le raconte ?`}
+            photo={albumPhotoUrl(souvenir.photos[0].id)} onClick={() => onRaconter(souvenir.photoDay!)} />
+        ))}
       </section>
 
       <Modal isOpen={showDatePicker} onClose={() => setShowDatePicker(false)} title="Ensemble depuis…">

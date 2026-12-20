@@ -1,7 +1,7 @@
 // L'album Immich « TS », partagé par toute l'app (jeux, Histoire, Sofa).
 // La liste vient du serveur maison ; sur la version de test (Google),
 // elle n'existe pas : tout ce qui en dépend se masque simplement.
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { fetchSouvenirs, type Souvenir } from './api';
 import type { Memory } from '../types';
 
@@ -72,3 +72,24 @@ export function memoryPhotos(m: Memory): string[] {
 
 /** Un récit = un moment avec un titre, des photos de l'album ou plusieurs versions. */
 export const isRecit = (m: Memory) => !!(m.title || (m.immich_ids && m.immich_ids.length) || (m.voices && m.voices.length));
+
+/**
+ * Lieu d'un moment : celui qui a été saisi, sinon le lieu le plus fréquent
+ * parmi ses photos de l'album (utile pour les récits importés, sans lieu saisi).
+ */
+export function useMemoryPlace(): (m: Memory) => string | undefined {
+  const album = useAlbum();
+  return useMemo(() => {
+  const cities = new Map<string, string>();
+  if (Array.isArray(album)) for (const p of album) if (p.city) cities.set(p.id, p.city);
+  return (m: Memory) => {
+    if (m.location?.trim()) return m.location.trim();
+    const count = new Map<string, number>();
+    for (const id of Array.isArray(m.immich_ids) ? m.immich_ids : []) {
+      const c = cities.get(id);
+      if (c) count.set(c, (count.get(c) || 0) + 1);
+    }
+    return [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
+  };
+  }, [album]);
+}

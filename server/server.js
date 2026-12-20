@@ -29,7 +29,7 @@ for (const d of [DATA_DIR, PHOTOS, TRASH]) fs.mkdirSync(d, { recursive: true });
 
 // Une table = une liste de lignes. Mêmes colonnes que l'ancien Sheets.
 const TABLES = {
-  moments: ['id', 'title', 'text', 'date', 'ambiance', 'location', 'collection_ids', 'favorite', 'source', 'source_id', 'photo_url', 'photo_file_id', 'poetic', 'author', 'immich_ids', 'voices', 'deleted_at', 'created_at', 'updated_at'],
+  moments: ['id', 'title', 'text', 'date', 'ambiance', 'location', 'collection_ids', 'favorite', 'source', 'source_id', 'photo_url', 'photo_file_id', 'poetic', 'author', 'immich_ids', 'voices', 'draft', 'deleted_at', 'created_at', 'updated_at'],
   collections: ['id', 'name', 'cover_photo', 'author', 'created_at', 'updated_at'],
   bucket_items: ['id', 'title', 'timing', 'completed', 'completed_at', 'completed_by', 'author', 'created_at', 'updated_at'],
   prayer_topics: ['id', 'title', 'description', 'type', 'category', 'status', 'answered_at', 'answered_by', 'archived_at', 'author', 'created_at', 'updated_at'],
@@ -130,6 +130,42 @@ async function immich(pathname, init = {}) {
   return res;
 }
 
+// Noms de lieux en français : Immich les donne en anglais (« Venice »).
+// On demande le nom français à OpenStreetMap à partir des coordonnées GPS,
+// une fois par endroit (arrondi à ~1 km), et on le garde dans places.json.
+const PLACES_FILE = path.join(DATA_DIR, 'places.json');
+let places = {};
+try { places = JSON.parse(fs.readFileSync(PLACES_FILE, 'utf8')); } catch { /* premier lancement */ }
+const placeKey = (lat, lon) => `${lat.toFixed(2)},${lon.toFixed(2)}`;
+let placesBusy = false;
+
+async function frenchName(lat, lon) {
+  const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=10&addressdetails=1&accept-language=fr`;
+  const res = await fetch(url, { headers: { 'User-Agent': 'Bulle (appli de couple, serveur maison)' } });
+  if (!res.ok) throw new Error(`OpenStreetMap a répondu ${res.status}`);
+  const a = (await res.json())?.address || {};
+  return a.city || a.town || a.village || a.municipality || a.county || a.state || null;
+}
+
+/** Cherche en arrière-plan les noms manquants (1 par seconde, règle d'OpenStreetMap). */
+async function fillPlaces(items) {
+  if (placesBusy) return;
+  const missing = [...new Set(items.filter((i) => i.lat != null && i.lon != null).map((i) => placeKey(i.lat, i.lon)))].filter((k) => !(k in places));
+  if (!missing.length) return;
+  placesBusy = true;
+  try {
+    for (const k of missing.slice(0, 500)) {
+      const [lat, lon] = k.split(',').map(Number);
+      try { places[k] = await frenchName(lat, lon); } catch (e) { console.error('[lieux]', e.message); break; }
+      await new Promise((r) => setTimeout(r, 1100));
+    }
+    fs.writeFileSync(PLACES_FILE, JSON.stringify(places));
+    album.at = 0; // la liste sera refaite avec les noms français
+  } finally {
+    placesBusy = false;
+  }
+}
+
 async function souvenirs() {
   if (!IMMICH_URL || !fs.existsSync(IMMICH_KEY_FILE)) throw new Error('Album Immich non configuré.');
   if (Date.now() - album.at < 10 * 60 * 1000) return album.items;
@@ -142,11 +178,15 @@ async function souvenirs() {
     const r = await (await immich('/api/search/metadata', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
     for (const a of r.assets?.items || []) {
       if (a.type !== 'IMAGE' || a.isTrashed) continue;
-      items.push({ id: a.id, date: a.localDateTime || a.fileCreatedAt, city: a.exifInfo?.city || undefined });
+      const lat = a.exifInfo?.latitude, lon = a.exifInfo?.longitude;
+      const hasGps = typeof lat === 'number' && typeof lon === 'number';
+      const fr = hasGps ? places[placeKey(lat, lon)] : undefined;
+      items.push({ id: a.id, date: a.localDateTime || a.fileCreatedAt, city: fr || a.exifInfo?.city || undefined, ...(hasGps ? { lat, lon } : {}) });
     }
     page = r.assets?.nextPage ? Number(r.assets.nextPage) : 0;
   }
   album = { at: Date.now(), items, ids: new Set(items.map((i) => i.id)) };
+  fillPlaces(items).catch((e) => console.error('[lieux]', e.message));
   return items;
 }
 
@@ -219,11 +259,19 @@ function eventsFor(op) {
       }
     }
   }
-  if (op.table === 'moments' && (op.action === 'insert' || op.action === 'upsert') && op.row && op.row.source !== 'thecouple') {
+  if (op.table === 'moments' && (op.action === 'insert' || op.action === 'upsert') && op.row && op.row.source !== 'thecouple' && !op.row.draft) {
     const r = op.row;
     const isNew = !db.moments.some((x) => String(x.id) === String(r.id));
     if (isNew && r.author && (r.title || (Array.isArray(r.immich_ids) && r.immich_ids.length))) {
       out.push([otherOf(r.author), `${r.author} a raconté « ${r.title || 'une journée'} ». Tu ajoutes ta version ?`, 'instants']);
+    }
+  }
+  // Brouillon publié : l'autre est prévenu à ce moment-là.
+  if (op.table === 'moments' && op.action === 'update' && op.patch && 'draft' in op.patch && !op.patch.draft) {
+    const m = db.moments.find((x) => String(x.id) === String(op.id));
+    if (m && m.draft && m.author) {
+      const r = { ...m, ...op.patch };
+      if (r.title || (Array.isArray(r.immich_ids) && r.immich_ids.length)) out.push([otherOf(m.author), `${m.author} a raconté « ${r.title || 'une journée'} ». Tu ajoutes ta version ?`, 'instants']);
     }
   }
   if (op.table === 'moments' && op.action === 'update' && op.patch && Array.isArray(op.patch.voices)) {
@@ -415,6 +463,30 @@ setInterval(() => {
   else if (live.status === 'playing' && Date.now() - live.touched_at > LIVE_IDLE_MS) { live.status = 'ended'; live.reason = 'idle'; }
 }, 15 * 1000);
 
+// ─── Relancer l'autre (question du jour) ──────────────────────
+// Une relance toutes les 3 heures au plus, seulement s'il n'a pas encore répondu.
+const NUDGE_GAP_MS = 3 * 3600 * 1000;
+const NUDGES = [
+  (who) => `${who} attend ta réponse à la question du jour. Tu passes ?`,
+  (who) => `Psst… ${who} a répondu à la question du jour et brûle de lire ta réponse.`,
+  (who) => `La question du jour t'attend. ${who} aussi !`,
+  (who) => `${who} te fait signe : la question du jour n'attend plus que toi.`,
+];
+function nudge(name) {
+  const other = otherOf(name);
+  if (!other) throw new Error('Les deux prénoms ne sont pas réglés.');
+  const day = parisNow().day;
+  if (settingValue(`qdj:${day}:${other}`) !== undefined) return { sent: false, reason: 'deja' };
+  const st = push.state;
+  st.nudges = st.nudges || {};
+  const last = st.nudges[name] || 0;
+  if (Date.now() - last < NUDGE_GAP_MS) return { sent: false, reason: 'trop-tot', next: last + NUDGE_GAP_MS };
+  st.nudges[name] = Date.now();
+  push.saveState();
+  notify(other, NUDGES[Math.floor(Math.random() * NUDGES.length)](name), 'qdj');
+  return { sent: true, next: Date.now() + NUDGE_GAP_MS };
+}
+
 // ─── Code secret ──────────────────────────────────────────────
 function checkSecret(secret) {
   let expected = '';
@@ -453,6 +525,7 @@ function handle(req) {
     case 'pushUnsubscribe': return push.unsubscribe(req.endpoint);
     case 'pushStatus': return push.isSubscribed(req.endpoint);
     case 'pushTest': return push.notify(req.name, { title: 'Bulle', body: 'Les notifications marchent sur ce téléphone.', go: 'sofa' });
+    case 'nudge': return nudge(req.name);
     case 'liveGet': case 'liveStart': case 'liveJoin': case 'liveAnswer': case 'liveNext': case 'liveEnd': return liveHandle(req);
     default: throw new Error('Action inconnue : ' + req.action);
   }

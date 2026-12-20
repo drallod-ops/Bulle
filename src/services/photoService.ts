@@ -34,7 +34,7 @@ export async function extractPhotoMetadata(file: File): Promise<PhotoMetadata> {
 export async function reverseGeocodeCity(latitude: number, longitude: number): Promise<string | undefined> {
   try {
     const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=10&addressdetails=1`
+      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=10&addressdetails=1&accept-language=fr`
     );
     if (!res.ok) return undefined;
     const data = await res.json();

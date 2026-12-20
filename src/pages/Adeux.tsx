@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Shuffle, Users, Split, Timer, Brain, Target, MessageCircleHeart, BookOpen, Images, RefreshCw, Check, Lock, ListChecks, X, Undo2 } from 'lucide-react';
+import { Shuffle, Users, Split, Timer, Brain, Target, MessageCircleHeart, BookOpen, Images, RefreshCw, Check, Lock, ListChecks, X, Undo2, BellRing } from 'lucide-react';
 import { Button, Modal } from '../components/UI';
 import { useMemoryStore } from '../stores/memoryStore';
 import { useGameStore } from '../stores/gameStore';
@@ -21,7 +21,7 @@ import {
 } from '../services/adeuxContent';
 import { pickRandom, pickFresh, shuffle } from '../services/random';
 import { playersOrDefault } from '../services/settings';
-import { config, refresh, onRefresh } from '../services/api';
+import { config, refresh, onRefresh, call } from '../services/api';
 import { useAlbum, albumPhotoUrl } from '../services/album';
 import {
   questionOfDay, dailyAnswers, answerDay, dailyHistory, questionTon, canChangeQuestion, changeQuestion, waitingForMe,
@@ -200,6 +200,7 @@ const QuestionDuJour: React.FC<ExperienceProps> = () => {
   const mine = answers[me];
   const theirs = other ? answers[other] : undefined;
   const late = waitingForMe();
+  const serverOk = useLiveAvailable(); // la relance n'existe que sur le serveur maison
 
   const sync = async () => {
     setSyncing(true);
@@ -224,9 +225,12 @@ const QuestionDuJour: React.FC<ExperienceProps> = () => {
       </div>
       <DayAnswer day={todayKey()} custom={custom} mine={mine} theirs={theirs} other={other} onAnswered={bump} />
       {mine && !theirs && (
-        <Button variant="secondary" full onClick={sync} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-          <RefreshCw size={15} /> {syncing ? 'Vérification…' : 'Vérifier'}
-        </Button>
+        <div className="row">
+          <Button variant="secondary" full onClick={sync} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+            <RefreshCw size={15} /> {syncing ? 'Vérification…' : 'Vérifier'}
+          </Button>
+          {serverOk && other && <NudgeButton other={other} />}
+        </div>
       )}
       {late.length > 0 && (
         <div className="stack-sm divider">
@@ -246,6 +250,27 @@ const QuestionDuJour: React.FC<ExperienceProps> = () => {
       <button className="link-btn quiet" onClick={() => setShowPast((v) => !v)}>{showPast ? 'Masquer nos réponses passées' : 'Nos réponses passées'}</button>
       {showPast && <PastQuestions custom={custom} />}
     </div>
+  );
+};
+
+/** Relancer l'autre par une notification (au plus toutes les 3 heures). */
+const NudgeButton: React.FC<{ other: string }> = ({ other }) => {
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'later' | 'done'>('idle');
+  const [next, setNext] = useState<number | null>(null);
+  const send = async () => {
+    setState('sending');
+    try {
+      const r = await call<{ sent: boolean; reason?: string; next?: number }>('nudge', { name: config.me() });
+      setNext(r.next || null);
+      setState(r.sent ? 'sent' : r.reason === 'deja' ? 'done' : 'later');
+    } catch { setState('idle'); }
+  };
+  const at = next ? new Date(next).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+  const label = { idle: `Relancer ${other}`, sending: 'Envoi…', sent: 'Relance envoyée', later: `Déjà relancé, à nouveau dès ${at}`, done: `${other} a répondu` }[state];
+  return (
+    <Button full onClick={send} disabled={state !== 'idle'} style={{ background: CONTEXT.adeux, color: '#FBF6EE', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+      <BellRing size={15} /> {label}
+    </Button>
   );
 };
 
@@ -957,6 +982,34 @@ const VersetACompleter: React.FC<ExperienceProps> = ({ onFinish }) => {
 type SouvenirMode = 'photo' | 'chrono' | 'lieu';
 const SOUVENIR_LABELS: Record<SouvenirMode, string> = { photo: 'Photo mystère', chrono: 'Chronologie', lieu: 'Où était-ce ?' };
 
+// Avec les coordonnées GPS des photos de l'album (pour proposer des lieux proches).
+type GeoMemory = Memory & { lat?: number; lon?: number };
+
+/** Les 3 mauvaises réponses : les lieux de vos photos les plus proches du bon. */
+function nearbyPlaces(right: string, located: GeoMemory[]): string[] {
+  const centers = new Map<string, { lat: number; lon: number; n: number }>();
+  for (const m of located) {
+    if (m.lat == null || m.lon == null) continue;
+    const name = m.location!.trim();
+    const c = centers.get(name) || { lat: 0, lon: 0, n: 0 };
+    centers.set(name, { lat: c.lat + m.lat, lon: c.lon + m.lon, n: c.n + 1 });
+  }
+  const others = [...new Set(located.map((m) => m.location!.trim()))].filter((p) => p !== right);
+  const here = centers.get(right);
+  if (!here) return shuffle(others).slice(0, 3);
+  const at = (c: { lat: number; lon: number; n: number }) => ({ lat: c.lat / c.n, lon: c.lon / c.n });
+  const h = at(here);
+  const dist = (name: string) => {
+    const c = centers.get(name);
+    if (!c) return Infinity;
+    const p = at(c);
+    const x = (p.lon - h.lon) * Math.cos(((p.lat + h.lat) / 2) * Math.PI / 180);
+    return Math.hypot(x, p.lat - h.lat);
+  };
+  // Parmi les 6 plus proches, on en tire 3 : assez proches pour hésiter, pas toujours les mêmes.
+  return shuffle(others.sort((a, b) => dist(a) - dist(b)).slice(0, 6)).slice(0, 3);
+}
+
 // Photos du jeu : l'album Immich « TS » (serveur maison). Si l'album n'est pas
 // joignable (ex. version de test sur GitHub Pages), on se rabat sur les instants.
 type Pool = { status: 'loading' | 'album' | 'instants'; items: Memory[] };
@@ -968,8 +1021,8 @@ function useSouvenirPool(): Pool {
       Array.isArray(album)
         ? album.map((p) => ({
             id: p.id, text: '', date: p.date, location: p.city, photo_url: albumPhotoUrl(p.id),
-            ambiance: 'calme', source: 'manual', created_at: p.date, updated_at: p.date,
-          }) as Memory)
+            ambiance: 'calme', source: 'manual', created_at: p.date, updated_at: p.date, lat: p.lat, lon: p.lon,
+          }) as GeoMemory)
         : [],
     [album]
   );
@@ -1055,7 +1108,7 @@ function makeSouvenirRound(mode: SouvenirMode, items: Memory[], seen: string[]):
   if (places.length < 4) return null;
   const m = pickRandom(fresh(located))!;
   const right = m.location!.trim();
-  return { mode, photo: toSPhoto(m), right, options: shuffle([right, ...shuffle(places.filter((p) => p !== right)).slice(0, 3)]) };
+  return { mode, photo: toSPhoto(m), right, options: shuffle([right, ...nearbyPlaces(right, located)]) };
 }
 
 function souvenirPoints(r: SouvenirRound, a?: SouvenirAnswer): number {
@@ -1317,7 +1370,7 @@ const OuEtaitCe: React.FC<ExperienceProps> = ({ onFinish }) => {
     const m = pickRandom(located);
     if (!m) return null;
     const right = m.location!.trim();
-    return { m, options: shuffle([right, ...shuffle(places.filter((p) => p !== right)).slice(0, 3)]) };
+    return { m, options: shuffle([right, ...nearbyPlaces(right, located)]) };
   };
   const [q, setQ] = useState(draw);
   const [answer, setAnswer] = useState<string | null>(null);

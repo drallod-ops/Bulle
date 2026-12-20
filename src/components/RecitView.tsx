@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Star, MapPin } from 'lucide-react';
 import { Button } from './UI';
 import type { Memory, Voice } from '../types';
-import { memoryPhotos } from '../services/album';
+import { memoryPhotos, useMemoryPlace } from '../services/album';
 import { config } from '../services/api';
 import { playersOrDefault } from '../services/settings';
 import { formatDate } from '../services/time';
@@ -32,11 +32,19 @@ export const RecitView: React.FC<{ memory: Memory; onToggleFavorite: () => void;
 }) => {
   const me = config.me();
   const photos = memoryPhotos(memory);
+  const place = useMemoryPlace()(memory);
   const voices = Array.isArray(memory.voices) ? memory.voices : [];
   const myVoice = voices.find((v) => v.author === me);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(myVoice?.text || '');
   const isAuthor = !memory.author || memory.author === me;
+  // Les versions : celle de l'auteur, puis celles ajoutées en dessous.
+  const versions = [
+    { label: memory.author || 'Récit', text: memory.text, mine: false },
+    ...voices.map((v) => ({ label: v.author === memory.author ? `${v.author} · suite` : v.author, text: v.text, mine: v.author === me })),
+  ];
+  const [active, setActive] = useState(0);
+  const startX = useRef<number | null>(null);
 
   const save = () => {
     const text = draft.trim();
@@ -61,7 +69,7 @@ export const RecitView: React.FC<{ memory: Memory; onToggleFavorite: () => void;
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
           <p className="muted small" style={{ margin: 0 }}>
             {memory.poetic || formatDate(memory.date)}
-            {memory.location && <><MapPin size={12} style={{ verticalAlign: -1, margin: '0 2px 0 8px' }} />{memory.location}</>}
+            {place && <><MapPin size={12} style={{ verticalAlign: -1, margin: '0 2px 0 8px' }} />{place}</>}
           </p>
           <button onClick={onToggleFavorite} aria-label={memory.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2 }}>
             <Star size={18} fill={memory.favorite ? CONTEXT.envies : 'none'} color={CONTEXT.envies} />
@@ -75,20 +83,57 @@ export const RecitView: React.FC<{ memory: Memory; onToggleFavorite: () => void;
         )}
       </div>
 
-      <div className="stack-sm">
-        {(voices.length > 0 || memory.title) && <NameChip name={memory.author} />}
-        <p style={{ fontSize: 16, lineHeight: 1.55, margin: 0, whiteSpace: 'pre-wrap' }}>{memory.text}</p>
-      </div>
-
-      {voices.filter((v) => !(editing && v.author === me)).map((v) => (
-        <div key={v.author} className="stack-sm divider">
-          <NameChip name={v.author} />
-          <p style={{ fontSize: 16, lineHeight: 1.55, margin: 0, whiteSpace: 'pre-wrap' }}>{v.text}</p>
-          {v.author === me && !editing && (
-            <button className="link-btn quiet" style={{ alignSelf: 'flex-start' }} onClick={() => { setDraft(v.text); setEditing(true); }}>Modifier ma version</button>
+      {versions.length > 1 && !editing ? (
+        <div className="stack-sm">
+          {/* Une version par onglet : on touche un prénom ou on glisse le texte. */}
+          <div className="segmented" role="tablist" aria-label="Versions">
+            {versions.map((v, i) => (
+              <button key={i} role="tab" aria-selected={i === active} className={i === active ? 'on' : ''} onClick={() => setActive(i)}>
+                {v.label}
+              </button>
+            ))}
+          </div>
+          <div
+            onPointerDown={(e) => { startX.current = e.clientX; }}
+            onPointerUp={(e) => {
+              if (startX.current === null) return;
+              const dx = e.clientX - startX.current;
+              startX.current = null;
+              if (dx < -50) setActive((a) => Math.min(versions.length - 1, a + 1));
+              else if (dx > 50) setActive((a) => Math.max(0, a - 1));
+            }}
+            onPointerCancel={() => { startX.current = null; }}
+            style={{ touchAction: 'pan-y', minHeight: 80 }}
+          >
+            <p key={active} style={{ fontSize: 16, lineHeight: 1.55, margin: 0, whiteSpace: 'pre-wrap', animation: 'fadeIn 0.2s ease-out' }}>{versions[active].text}</p>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 6 }} aria-hidden="true">
+            {versions.map((_, i) => (
+              <span key={i} style={{ width: 6, height: 6, borderRadius: '50%', background: i === active ? 'var(--context-instants)' : 'var(--border)' }} />
+            ))}
+          </div>
+          {versions[active].mine && (
+            <button className="link-btn quiet" style={{ alignSelf: 'flex-start' }} onClick={() => { setDraft(versions[active].text); setEditing(true); }}>Modifier ma version</button>
           )}
         </div>
-      ))}
+      ) : (
+        <>
+          <div className="stack-sm">
+            {(voices.length > 0 || memory.title) && <NameChip name={memory.author} />}
+            <p style={{ fontSize: 16, lineHeight: 1.55, margin: 0, whiteSpace: 'pre-wrap' }}>{memory.text}</p>
+          </div>
+
+          {voices.filter((v) => !(editing && v.author === me)).map((v) => (
+            <div key={v.author} className="stack-sm divider">
+              <NameChip name={v.author} />
+              <p style={{ fontSize: 16, lineHeight: 1.55, margin: 0, whiteSpace: 'pre-wrap' }}>{v.text}</p>
+              {v.author === me && !editing && (
+                <button className="link-btn quiet" style={{ alignSelf: 'flex-start' }} onClick={() => { setDraft(v.text); setEditing(true); }}>Modifier ma version</button>
+              )}
+            </div>
+          ))}
+        </>
+      )}
 
       {editing ? (
         <div className="stack-sm divider">
