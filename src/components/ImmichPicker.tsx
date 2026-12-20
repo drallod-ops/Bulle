@@ -29,7 +29,8 @@ export const ImmichPicker: React.FC<{ day: string; selected: string[]; onChange:
       {photos.length === 0 && others.length === 0 ? (
         <p className="muted small">Aucune photo de ce jour dans l'album. Change la date pour en voir d'autres.</p>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 5 }}>
+        // Vignettes compactes : 5 par ligne, et la grille défile si la journée a beaucoup de photos.
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 4, maxHeight: 216, overflowY: 'auto', borderRadius: 8 }}>
           {[...others, ...photos.map((p) => p.id)].map((id) => {
             const i = selected.indexOf(id);
             return (
@@ -44,10 +45,10 @@ export const ImmichPicker: React.FC<{ day: string; selected: string[]; onChange:
                   background: 'var(--paper2)', outline: i >= 0 ? '3px solid var(--accent)' : 'none', outlineOffset: -3,
                 }}
               >
-                <img src={albumPhotoUrl(id)} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', opacity: i >= 0 ? 1 : 0.85 }} />
+                <img src={`${albumPhotoUrl(id)}?size=thumbnail`} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', opacity: i >= 0 ? 1 : 0.85 }} />
                 {i >= 0 && (
                   <span style={{
-                    position: 'absolute', top: 4, right: 4, width: 20, height: 20, borderRadius: '50%', background: 'var(--accent)', color: 'var(--accent-ink)',
+                    position: 'absolute', top: 3, right: 3, width: 18, height: 18, borderRadius: '50%', background: 'var(--accent)', color: 'var(--accent-ink)',
                     fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center',
                   }}>
                     {i + 1}

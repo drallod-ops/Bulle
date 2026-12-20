@@ -9,9 +9,9 @@ interface BucketStore {
   error: string | null;
   loadItems: () => Promise<void>;
   setItems: (items: BucketItem[]) => void;
-  addItem: (title: string, timing: 'ce_soir' | 'plus_tard') => Promise<void>;
+  addItem: (title: string, timing: 'ce_soir' | 'plus_tard', due_date?: string | null) => Promise<void>;
   toggleComplete: (id: string) => Promise<void>;
-  updateTitle: (id: string, title: string) => Promise<void>;
+  updateTitle: (id: string, title: string, due_date?: string | null) => Promise<void>;
   deleteItem: (id: string) => Promise<void>;
   /** Remet une envie dans l'état exact d'une copie (pour « Annuler »). */
   restoreItem: (item: BucketItem) => void;
@@ -34,9 +34,9 @@ export const useBucketStore = create<BucketStore>((set, get) => ({
 
   setItems: (items) => set({ items }),
 
-  addItem: async (title, timing) => {
+  addItem: async (title, timing, due_date) => {
     try {
-      const saved = await createBucketItem(title, timing);
+      const saved = await createBucketItem(title, timing, due_date);
       set((state) => ({ items: [saved, ...state.items] }));
     } catch (e: any) {
       set({ error: e.message || "Erreur lors de l'ajout" });
@@ -60,11 +60,11 @@ export const useBucketStore = create<BucketStore>((set, get) => ({
     }
   },
 
-  updateTitle: async (id, title) => {
+  updateTitle: async (id, title, due_date) => {
     const previous = get().items;
-    set((state) => ({ items: state.items.map((i) => (i.id === id ? { ...i, title } : i)) }));
+    set((state) => ({ items: state.items.map((i) => (i.id === id ? { ...i, title, ...(due_date !== undefined ? { due_date: due_date || null } : {}) } : i)) }));
     try {
-      const saved = await updateBucketItemTitle(id, title);
+      const saved = await updateBucketItemTitle(id, title, due_date);
       set((state) => ({ items: state.items.map((i) => (i.id === id ? saved : i)) }));
     } catch (e: any) {
       set({ items: previous, error: e.message || 'Erreur lors de la modification' });

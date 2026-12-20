@@ -37,7 +37,7 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
   const collections = useCollectionStore((state) => state.collections);
   const addCollection = useCollectionStore((state) => state.addCollection);
 
-  const [topMode, setTopMode] = useState<TopMode>(showDrafts ? 'bibliotheque' : 'decouvrir');
+  const [topMode, setTopMode] = useState<TopMode>('bibliotheque');
   const [selectedMemory, setSelectedMemory] = useState<Memory | null>(null);
   const [actionMemory, setActionMemory] = useState<Memory | null>(null);
   const [collectionPickerFor, setCollectionPickerFor] = useState<Memory | null>(null);
@@ -216,19 +216,26 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }} onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
             {current && (
-              <Card onClick={() => setActionMemory(current)} style={{ cursor: 'pointer', minHeight: 320, display: 'flex', flexDirection: 'column' }}>
+              <Card onClick={() => setSelectedMemory(current)} onContextMenu={(e) => { e.preventDefault(); setActionMemory(current); }} style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column' }}>
                 {memoryPhotos(current)[0] && (
-                  <img src={memoryPhotos(current)[0]} alt="" style={{ width: '100%', height: 200, objectFit: 'cover', borderRadius: T.radiusMd, marginBottom: 14 }} />
+                  <img src={memoryPhotos(current)[0]} alt="" style={{ width: '100%', height: 150, objectFit: 'cover', borderRadius: T.radiusMd, marginBottom: 10 }} />
                 )}
-                {current.title && <p style={{ fontFamily: T.display, fontSize: 19, fontWeight: 700, margin: '0 0 6px 0' }}>{current.title}</p>}
-                <p style={{ fontSize: 13, color: T.muted, margin: '0 0 8px 0' }}>
+                <p style={{ fontSize: 13, color: T.muted, margin: '0 0 4px 0' }}>
                   {current.poetic || new Date(current.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
                 </p>
-                <p style={{ fontSize: 16, lineHeight: 1.5, margin: 0, flex: 1 }}>{current.text}</p>
-                {current.source !== 'manual' && (
-                  <p style={{ fontSize: 13, color: SOURCE_COLORS[current.source], fontWeight: 600, margin: '10px 0 0 0' }}>{SOURCE_LINK_LABELS[current.source]}</p>
+                {current.title && <p style={{ fontFamily: T.display, fontSize: 18, fontWeight: 700, margin: '0 0 4px 0', lineHeight: 1.2 }}>{current.title}</p>}
+                {/* Aperçu court : le texte entier s'ouvre en touchant la carte. */}
+                <p style={{ fontSize: 15, lineHeight: 1.45, margin: 0, display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{current.text}</p>
+                {current.source !== 'manual' && current.source !== 'thecouple' && (
+                  <p style={{ fontSize: 13, color: SOURCE_COLORS[current.source], fontWeight: 600, margin: '8px 0 0 0' }}>{SOURCE_LINK_LABELS[current.source]}</p>
                 )}
               </Card>
+            )}
+            {current && (
+              <div className="row">
+                <Button full variant="secondary" onClick={goNext}>Un autre</Button>
+                <Button full onClick={() => setSelectedMemory(current)} style={{ background: CONTEXT.instants, color: '#FBF6EE' }}>Ouvrir ce souvenir</Button>
+              </div>
             )}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <button onClick={goPrev} style={navBtnStyle}><ChevronLeft size={20} color={T.muted} /></button>
@@ -324,7 +331,7 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
                           </span>
                         )}
                       </div>
-                      <p style={{ margin: 0, fontSize: 14, fontWeight: 500, lineHeight: 1.4 }}>{memory.text}</p>
+                      <p style={{ margin: 0, fontSize: 14, fontWeight: 500, lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{memory.text}</p>
                     </div>
                     {memory.favorite && (
                       <div style={{ marginLeft: 12, flexShrink: 0 }}>
@@ -631,43 +638,35 @@ const RecitCard: React.FC<{ memory: Memory; onOpen: () => void; onActions: () =>
   return (
     <Card onClick={onOpen} onContextMenu={(e) => { e.preventDefault(); onActions(); }} style={{ cursor: 'pointer', padding: 0, overflow: 'hidden' }}>
       <LongPressWrapper onLongPress={onActions}>
+        <div style={{ display: 'flex', gap: 12, padding: 10, alignItems: 'flex-start' }}>
         {photos.length > 0 && (
-          <div style={{ display: 'grid', gridTemplateColumns: photos.length > 1 ? '2fr 1fr' : '1fr', gridTemplateRows: '140px', gap: 3, height: 140, overflow: 'hidden' }}>
-            <img src={photos[0]} alt="" loading="lazy" onError={hideBroken} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', minHeight: 0 }} />
+          <div style={{ position: 'relative', flexShrink: 0, width: 76, height: 76, borderRadius: 10, overflow: 'hidden', background: T.paper2 }}>
+            <img src={photos[0]} alt="" loading="lazy" onError={hideBroken} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
             {photos.length > 1 && (
-              <div style={{ display: 'grid', gridTemplateRows: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 3, minHeight: 0, height: 140 }}>
-                <img src={photos[1]} alt="" loading="lazy" onError={hideBroken} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', minHeight: 0 }} />
-                {photos.length > 2 ? (
-                  <div style={{ position: 'relative', minHeight: 0, overflow: 'hidden' }}>
-                    <img src={photos[2]} alt="" loading="lazy" onError={hideBroken} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                    {photos.length > 3 && (
-                      <span style={{ position: 'absolute', inset: 0, background: 'rgba(51,36,27,0.55)', color: '#FBF6EE', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>
-                        +{photos.length - 3}
-                      </span>
-                    )}
-                  </div>
-                ) : <div style={{ background: T.paper2 }} />}
-              </div>
+              <span style={{ position: 'absolute', right: 4, bottom: 4, background: 'rgba(51,36,27,0.65)', color: '#FBF6EE', fontSize: 11, fontWeight: 700, borderRadius: 8, padding: '1px 6px' }}>
+                {photos.length}
+              </span>
             )}
           </div>
         )}
-        <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <p style={{ fontSize: 13, color: T.muted, margin: 0 }}>
-            {new Date(memory.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <p style={{ fontSize: 12, color: T.muted, margin: 0 }}>
+            {new Date(memory.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
             {memory.location ? ` · ${memory.location}` : ''}
             {memory.favorite && <Star size={12} fill={CONTEXT.envies} color={CONTEXT.envies} style={{ verticalAlign: -1, marginLeft: 6 }} />}
           </p>
-          {memory.title && <p style={{ fontFamily: T.display, fontSize: 19, fontWeight: 700, margin: 0, lineHeight: 1.2 }}>{memory.title}</p>}
+          {memory.title && <p style={{ fontFamily: T.display, fontSize: 16, fontWeight: 700, margin: 0, lineHeight: 1.2 }}>{memory.title}</p>}
           <p style={{
-            margin: 0, fontSize: 15, lineHeight: 1.4, color: T.ink,
+            margin: 0, fontSize: 14, lineHeight: 1.35, color: T.ink,
             display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
           }}>{memory.text}</p>
           {authors.length > 0 && (
-            <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 4, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 2, flexWrap: 'wrap' }}>
               {authors.map((a) => <NameChip key={a} name={a} />)}
               {authors.length > 1 && <span style={{ fontSize: 12, color: T.muted }}>{authors.length} versions</span>}
             </div>
           )}
+        </div>
         </div>
       </LongPressWrapper>
     </Card>

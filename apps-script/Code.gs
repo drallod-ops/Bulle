@@ -22,7 +22,7 @@ const TRASH_RETENTION_DAYS = 30;
 const TABLES = {
   moments: ['id', 'title', 'text', 'date', 'ambiance', 'location', 'collection_ids', 'favorite', 'source', 'source_id', 'photo_url', 'photo_file_id', 'poetic', 'author', 'immich_ids', 'voices', 'draft', 'deleted_at', 'created_at', 'updated_at'],
   collections: ['id', 'name', 'cover_photo', 'author', 'created_at', 'updated_at'],
-  bucket_items: ['id', 'title', 'timing', 'completed', 'completed_at', 'completed_by', 'author', 'created_at', 'updated_at'],
+  bucket_items: ['id', 'title', 'timing', 'due_date', 'completed', 'completed_at', 'completed_by', 'author', 'created_at', 'updated_at'],
   prayer_topics: ['id', 'title', 'description', 'type', 'category', 'status', 'answered_at', 'answered_by', 'archived_at', 'author', 'created_at', 'updated_at'],
   game_sessions: ['id', 'game_id', 'played_at', 'summary', 'winner', 'scores', 'mode', 'fun_fact', 'author', 'created_at', 'updated_at'],
   custom_questions: ['id', 'theme', 'question', 'author', 'created_at', 'updated_at'],

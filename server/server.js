@@ -31,7 +31,7 @@ for (const d of [DATA_DIR, PHOTOS, TRASH]) fs.mkdirSync(d, { recursive: true });
 const TABLES = {
   moments: ['id', 'title', 'text', 'date', 'ambiance', 'location', 'collection_ids', 'favorite', 'source', 'source_id', 'photo_url', 'photo_file_id', 'poetic', 'author', 'immich_ids', 'voices', 'draft', 'deleted_at', 'created_at', 'updated_at'],
   collections: ['id', 'name', 'cover_photo', 'author', 'created_at', 'updated_at'],
-  bucket_items: ['id', 'title', 'timing', 'completed', 'completed_at', 'completed_by', 'author', 'created_at', 'updated_at'],
+  bucket_items: ['id', 'title', 'timing', 'due_date', 'completed', 'completed_at', 'completed_by', 'author', 'created_at', 'updated_at'],
   prayer_topics: ['id', 'title', 'description', 'type', 'category', 'status', 'answered_at', 'answered_by', 'archived_at', 'author', 'created_at', 'updated_at'],
   game_sessions: ['id', 'game_id', 'played_at', 'summary', 'winner', 'scores', 'mode', 'fun_fact', 'author', 'created_at', 'updated_at'],
   custom_questions: ['id', 'theme', 'question', 'author', 'created_at', 'updated_at'],
@@ -362,6 +362,22 @@ async function scheduledTick() {
       const what = d.label === 'Ensemble' ? `ça fera ${n} an${n > 1 ? 's' : ''} ensemble` : `${d.label}, il y a ${n} an${n > 1 ? 's' : ''}`;
       who.forEach((name) => notify(name, `Demain, ${what}. Un mot pour l'occasion ?`, `raconter:${tomorrow}`));
     }
+  }
+
+  // Envies avec échéance : un rappel à vous deux, 3 jours avant (ou dès que possible si plus proche), vers 19 h.
+  if (now.hour >= 19 && st.dueCheckedOn !== now.day) {
+    st.dueCheckedOn = now.day;
+    st.dueNotified = st.dueNotified || [];
+    const limit = addDays(now.day, 3);
+    for (const e of db.bucket_items) {
+      const due = typeof e.due_date === 'string' ? e.due_date.slice(0, 10) : '';
+      const key = `${e.id}:${due}`;
+      if (!due || e.completed === true || e.completed === 'true' || due < now.day || due > limit || st.dueNotified.includes(key)) continue;
+      st.dueNotified = [...st.dueNotified, key].slice(-500);
+      const when = due === now.day ? "aujourd'hui" : due === addDays(now.day, 1) ? 'demain' : frenchDay(due);
+      who.forEach((name) => notify(name, `Rappel : « ${e.title} », c'est pour ${when}.`, 'envies'));
+    }
+    push.saveState();
   }
 }
 setInterval(() => scheduledTick().catch((e) => console.error('[push]', e.message)), 5 * 60 * 1000);

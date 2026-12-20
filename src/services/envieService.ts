@@ -8,11 +8,13 @@ export async function getBucketItems(): Promise<BucketItem[]> {
 
 export async function createBucketItem(
   title: string,
-  timing: 'ce_soir' | 'plus_tard' = 'plus_tard'
+  timing: 'ce_soir' | 'plus_tard' = 'plus_tard',
+  due_date?: string | null
 ): Promise<BucketItem> {
   return createBucketItemRemote({
     title,
     timing,
+    ...(due_date ? { due_date } : {}),
     completed: false,
     created_at: new Date().toISOString(),
   });
@@ -27,8 +29,8 @@ export async function toggleBucketItemComplete(item: BucketItem): Promise<Bucket
   });
 }
 
-export async function updateBucketItemTitle(id: string, title: string): Promise<BucketItem> {
-  return updateBucketItemRemote(id, { title });
+export async function updateBucketItemTitle(id: string, title: string, due_date?: string | null): Promise<BucketItem> {
+  return updateBucketItemRemote(id, due_date === undefined ? { title } : { title, due_date: due_date || null });
 }
 
 export async function deleteBucketItem(id: string): Promise<void> {

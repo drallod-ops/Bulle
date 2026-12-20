@@ -79,6 +79,8 @@ export interface BucketItem {
   id: string;
   title: string;
   timing: 'ce_soir' | 'plus_tard';
+  /** Échéance facultative (AAAA-MM-JJ) : rappel 3 jours avant. */
+  due_date?: string | null;
   completed: boolean;
   completed_at?: string | null;
   completed_by?: string | null;
