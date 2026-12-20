@@ -79,12 +79,26 @@ export async function call<T = any>(action: string, payload: Record<string, any>
   const url = overrides?.url ?? config.apiUrl();
   if (!url) throw new Error("L'adresse de l'API n'est pas configurée.");
   // text/plain évite la requête préalable CORS, qu'Apps Script ne gère pas.
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action, secret: overrides?.secret ?? config.secret(), ...payload }),
-    redirect: 'follow',
-  });
+  // Délai maximum : sans réseau (ou Tailscale coupé), on n'attend pas indéfiniment.
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), action === 'uploadPhoto' ? 120000 : 15000);
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action, secret: overrides?.secret ?? config.secret(), ...payload }),
+      redirect: 'follow',
+      signal: ctrl.signal,
+    });
+  } catch (e) {
+    // Serveur injoignable : on passe en mode hors connexion (l'app continue sur sa copie locale).
+    if (!overrides) markOffline();
+    throw new Error('Pas de connexion au serveur.');
+  } finally {
+    clearTimeout(timer);
+  }
+  if (!overrides) markOnline();
   if (!res.ok) throw new Error(`Le serveur a répondu ${res.status}.`);
   const json = await res.json();
   if (!json.ok) throw new Error(json.error || 'Erreur inconnue du serveur.');
@@ -172,6 +186,28 @@ function setSync(next: Partial<SyncState>) {
   syncState = { ...syncState, ...next, pending: outbox.length };
   syncListeners.forEach((fn) => fn(syncState));
 }
+
+// Joignable ou pas : appris à chaque appel au serveur (navigator.onLine ne voit pas Tailscale coupé).
+let reachable = true;
+const reachListeners = new Set<(ok: boolean) => void>();
+let probe: ReturnType<typeof setInterval> | null = null;
+function setReachable(ok: boolean) {
+  if (ok === reachable) return;
+  reachable = ok;
+  // Hors connexion : on revérifie toutes les 20 secondes, discrètement.
+  if (!ok && !probe) probe = setInterval(() => call('ping').catch(() => undefined), 20000);
+  if (ok && probe) { clearInterval(probe); probe = null; }
+  reachListeners.forEach((fn) => fn(ok));
+  if (ok) setTimeout(() => { flush(); refresh().catch(() => undefined); }, 0);
+}
+function markOffline() { setReachable(false); }
+function markOnline() { setReachable(true); }
+/** Prévient quand le serveur devient joignable ou injoignable. */
+export function onReachable(fn: (ok: boolean) => void) {
+  reachListeners.add(fn);
+  fn(reachable);
+  return () => { reachListeners.delete(fn); };
+}
 export function onSyncChange(fn: (s: SyncState) => void) {
   syncListeners.add(fn);
   fn(syncState);
@@ -214,7 +250,7 @@ export function flush(): Promise<void> {
       retryDelay = 2000;
       setSync({ status: outbox.length ? 'syncing' : 'idle', message: undefined });
     } catch (e: any) {
-      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      const offline = (typeof navigator !== 'undefined' && navigator.onLine === false) || !reachable;
       setSync({ status: offline ? 'offline' : 'error', message: e?.message });
       if (retryTimer) clearTimeout(retryTimer);
       retryTimer = setTimeout(() => flush(), retryDelay);

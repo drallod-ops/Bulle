@@ -30,6 +30,7 @@ import { applyStoredOverrides } from './services/colorOverrides';
 import { ImmichPicker } from './components/ImmichPicker';
 import { todayKey } from './services/time';
 import { LiveInvite } from './components/LiveInvite';
+import { OfflineBanner } from './components/OfflineBanner';
 import { liveGet, liveJoin, type LiveGame } from './services/live';
 
 type Source = 'manual' | 'game' | 'bucket' | 'prayer' | 'thecouple';
@@ -72,6 +73,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
   const [showQuickAdd, setShowQuickAdd] = useState(false);
   const [initialGame, setInitialGame] = useState<string | null>(null);
   const [joinedLive, setJoinedLive] = useState<LiveGame | null>(null);
+  const [openMemoryId, setOpenMemoryId] = useState<string | null>(null); // ouvert depuis une notification
   const [draftsView, setDraftsView] = useState(0); // >0 : Instants s'ouvre sur les brouillons
   const mainRef = useRef<HTMLElement>(null);
   /** Toucher l'onglet où l'on est déjà fait remonter la page. */
@@ -152,6 +154,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
           .catch(() => undefined);
       }
       else if (target === 'instants') setTab('instants');
+      else if (target.startsWith('instant:')) { setOpenMemoryId(target.slice('instant:'.length)); setTab('instants'); }
       else if (target === 'envies') setTab('envies');
       else if (target === 'priere') setTab('priere');
       else if (target.startsWith('raconter:')) { setTab('sofa'); openCreateMemory({ source: 'manual', day: target.slice('raconter:'.length) }); }
@@ -331,6 +334,8 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
         </div>
       </header>
 
+      <OfflineBanner />
+
       {/* Content */}
       <main className="app-content" ref={mainRef}>
         {tab === 'sofa' && (
@@ -343,7 +348,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
             onOpenDrafts={() => { setDraftsView((n) => n + 1); setTab('instants'); }}
           />
         )}
-        {tab === 'instants' && <InstantsPage key={draftsView} showDrafts={draftsView > 0} onCreateClick={() => openCreateMemory()} onEditClick={openEditMemory} />}
+        {tab === 'instants' && <InstantsPage key={draftsView} showDrafts={draftsView > 0} openId={openMemoryId} onOpened={() => setOpenMemoryId(null)} onCreateClick={() => openCreateMemory()} onEditClick={openEditMemory} />}
         {tab === 'adeux' && <AdeuxPage onCreateMemoryFor={handleCreateMemoryForAdeux} initialGame={initialGame} joined={joinedLive} />}
         {tab === 'envies' && <EnviesPage onCreateMemoryFor={handleCreateMemoryForBucket} />}
         {tab === 'priere' && <PrayerPage onCreateMemoryFor={handleCreateMemoryForPrayer} />}

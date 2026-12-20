@@ -2,17 +2,33 @@
 // - Pages : réseau d'abord, copie en cache si hors ligne.
 // - Fichiers de l'app (JS, CSS, icônes) : cache d'abord, mis à jour en arrière-plan.
 // - Appels à l'API (POST) : jamais mis en cache (l'app garde sa propre copie).
-// - Photos du serveur maison : gardées en cache (elles ne changent jamais).
+// - Photos : jamais gardées par l'app (elles sont déjà dans la pellicule) ; hors ligne, seul le texte reste.
 // - Notifications : affichées, et un appui ouvre Bulle au bon endroit.
 const CACHE = 'bulle-v4';
 
+// À l'installation : la page et tous les fichiers qu'elle charge (JS, CSS),
+// pour que l'app s'ouvre même sans connexion juste après une mise à jour.
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest'])).then(() => self.skipWaiting()));
+  event.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    await c.addAll(['./', './index.html', './manifest.webmanifest']);
+    try {
+      const html = await (await fetch('./index.html', { cache: 'no-store' })).text();
+      const assets = [...html.matchAll(/(?:src|href)="(\.\/assets\/[^"]+)"/g)].map((m) => m[1]);
+      if (assets.length) await c.addAll(assets);
+    } catch { /* hors ligne : ce sera pour la prochaine fois */ }
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      // Ménage : on retire les photos gardées par les anciennes versions.
+      .then(() => caches.open(CACHE))
+      .then((c) => c.keys().then((reqs) => Promise.all(reqs.filter((r) => /\/(souvenirs|photos)\//.test(new URL(r.url).pathname)).map((r) => c.delete(r)))))
+      .then(() => self.clients.claim())
   );
 });
 
@@ -21,17 +37,25 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // Photos (album TS et photos envoyées) : directement au réseau, sans copie.
+  if (/\/(souvenirs|photos)\//.test(url.pathname)) return;
 
   if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
+    // Réseau d'abord, mais au bout de 3 s sans réponse (Tailscale coupé, pas de réseau),
+    // on ouvre la copie en cache : l'app s'ouvre quoi qu'il arrive.
+    event.respondWith((async () => {
+      const cached = await caches.match('./index.html');
+      const network = fetch(req).then((res) => {
+        if (res.ok) {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put('./index.html', copy));
-          return res;
-        })
-        .catch(() => caches.match('./index.html'))
-    );
+        }
+        return res;
+      });
+      if (!cached) return network;
+      const timeout = new Promise((resolve) => setTimeout(() => resolve(cached), 3000));
+      return Promise.race([network.catch(() => cached), timeout]);
+    })());
     return;
   }
 

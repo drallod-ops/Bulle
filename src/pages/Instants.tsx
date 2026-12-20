@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useRef } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import {
   Plus, Search, Clock, CalendarDays, Star, Sparkles as DiscoverIcon,
   Library, History, ChevronLeft, ChevronRight, Trash2, FolderPlus, Copy, Pencil, Undo2, SlidersHorizontal,
@@ -21,9 +21,12 @@ interface InstantsPageProps {
   onEditClick?: (memory: Memory) => void;
   /** Ouvre directement la liste des brouillons (depuis l'accueil). */
   showDrafts?: boolean;
+  /** Instant à ouvrir tout de suite (touché depuis une notification). */
+  openId?: string | null;
+  onOpened?: () => void;
 }
 
-export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEditClick, showDrafts }) => {
+export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEditClick, showDrafts, openId, onOpened }) => {
   const memories = useMemoryStore((state) => state.memories);
   const drafts = useMemoryStore((state) => state.drafts);
   const trashed = useMemoryStore((state) => state.trashed);
@@ -53,6 +56,14 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
   const [locationFilter, setLocationFilter] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+
+  // Depuis une notification : on ouvre l'instant dès qu'il est dans la copie locale.
+  useEffect(() => {
+    if (!openId) return;
+    const m = memories.find((x) => x.id === openId);
+    if (m) { setSelectedMemory(m); onOpened?.(); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openId, memories]);
   const [copiedFlash, setCopiedFlash] = useState(false);
 
   const [shuffleKey, setShuffleKey] = useState(0);

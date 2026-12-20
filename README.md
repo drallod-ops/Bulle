@@ -22,6 +22,7 @@ Installation : voir [INSTALL.md](./INSTALL.md).
 - **Copie locale + synchro** : l'app affiche tout de suite la dernière copie connue, puis se met à jour depuis le Sheets (au démarrage, au retour sur l'app et toutes les 2 minutes). Chaque modification s'affiche immédiatement et part en arrière-plan ; sans réseau, elle attend et repart toute seule. L'indicateur en haut à droite montre ce qui est en attente.
 - **Accès** : un code secret commun, demandé une fois par téléphone, puis « Qui utilise ce téléphone ? ».
 - **Partagé entre vous deux** : thème, couleurs, date « ensemble depuis », prénoms.
+- **Hors connexion** : l'app s'ouvre quoi qu'il arrive (au bout de 3 s sans réponse, elle prend sa copie). Un bandeau « Hors connexion » s'affiche et tout part à la prochaine connexion. Seul le texte est gardé sur le téléphone : les photos ne sont jamais copiées par l'app.
 - **Photos** : rangées dans `Bulle/Photos` sur Drive, en lien non listé.
 
 ## Structure

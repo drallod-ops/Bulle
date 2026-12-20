@@ -206,7 +206,7 @@ const players = () => {
 const otherOf = (name) => players().find((p) => p !== name);
 // Titre de la notification : le sujet (l'iPhone affiche déjà le nom de l'app).
 const TITLES = { qdj: 'Question du jour', envies: 'Envies', priere: 'Prière', instants: 'Histoire' };
-const titleFor = (go) => (String(go || '').startsWith('raconter:') ? 'Histoire' : TITLES[go] || 'Bulle');
+const titleFor = (go) => (/^(raconter|instant):/.test(String(go || '')) ? 'Histoire' : TITLES[go] || 'Bulle');
 const notify = (name, body, go, title) => {
   if (!name) return;
   push.notify(name, { title: title || titleFor(go), body, go }).catch((e) => console.error('[push]', e.message));
@@ -263,7 +263,7 @@ function eventsFor(op) {
     const r = op.row;
     const isNew = !db.moments.some((x) => String(x.id) === String(r.id));
     if (isNew && r.author && (r.title || (Array.isArray(r.immich_ids) && r.immich_ids.length))) {
-      out.push([otherOf(r.author), `${r.author} a raconté « ${r.title || 'une journée'} ». Tu ajoutes ta version ?`, 'instants']);
+      out.push([otherOf(r.author), `${r.author} a raconté « ${r.title || 'une journée'} ». Tu ajoutes ta version ?`, `instant:${r.id}`]);
     }
   }
   // Brouillon publié : l'autre est prévenu à ce moment-là.
@@ -271,7 +271,7 @@ function eventsFor(op) {
     const m = db.moments.find((x) => String(x.id) === String(op.id));
     if (m && m.draft && m.author) {
       const r = { ...m, ...op.patch };
-      if (r.title || (Array.isArray(r.immich_ids) && r.immich_ids.length)) out.push([otherOf(m.author), `${m.author} a raconté « ${r.title || 'une journée'} ». Tu ajoutes ta version ?`, 'instants']);
+      if (r.title || (Array.isArray(r.immich_ids) && r.immich_ids.length)) out.push([otherOf(m.author), `${m.author} a raconté « ${r.title || 'une journée'} ». Tu ajoutes ta version ?`, `instant:${m.id}`]);
     }
   }
   if (op.table === 'moments' && op.action === 'update' && op.patch && Array.isArray(op.patch.voices)) {
@@ -280,7 +280,7 @@ function eventsFor(op) {
       const before = new Set((Array.isArray(m.voices) ? m.voices : []).map((v) => v.author));
       for (const v of op.patch.voices) {
         if (v && v.author && v.text && !before.has(v.author) && m.author && m.author !== v.author) {
-          out.push([m.author, `${v.author} a ajouté sa version à « ${m.title || String(m.text || '').slice(0, 40)} ».`, 'instants']);
+          out.push([m.author, `${v.author} a ajouté sa version à « ${m.title || String(m.text || '').slice(0, 40)} ».`, `instant:${m.id}`]);
         }
       }
     }
