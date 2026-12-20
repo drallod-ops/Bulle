@@ -21,8 +21,8 @@ export const Button: React.FC<ButtonProps> = ({
 }) => {
   const variants = {
     primary: {
-      background: disabled ? T.paper2 : T.sage,
-      color: disabled ? T.muted : 'var(--accent-ink)',
+      background: disabled ? T.paper2 : 'var(--section, var(--accent))',
+      color: disabled ? T.muted : '#FBF6EE',
     },
     secondary: {
       background: T.paper2,
@@ -98,6 +98,29 @@ interface ModalProps {
 
 export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }) => {
   if (!isOpen) return null;
+  return <Sheet onClose={onClose} title={title}>{children}</Sheet>;
+};
+
+/** Fenêtre du bas : barre de prise, et on la ferme en la glissant vers le bas (depuis le haut, ou quand le contenu est en haut). */
+const Sheet: React.FC<{ onClose: () => void; title?: string; children: React.ReactNode }> = ({ onClose, title, children }) => {
+  const [dy, setDy] = React.useState(0);
+  const start = React.useRef<number | null>(null);
+  const box = React.useRef<HTMLDivElement>(null);
+  const onTouchStart = (e: React.TouchEvent) => {
+    // On ne tire la fenêtre que si son contenu est tout en haut (sinon, c'est un défilement normal).
+    start.current = (box.current?.scrollTop || 0) <= 0 ? e.touches[0].clientY : null;
+  };
+  const onTouchMove = (e: React.TouchEvent) => {
+    if (start.current === null) return;
+    const d = e.touches[0].clientY - start.current;
+    setDy(d > 0 ? d : 0);
+  };
+  const onTouchEnd = () => {
+    if (start.current === null) return;
+    start.current = null;
+    if (dy > 110) onClose();
+    setDy(0);
+  };
 
   return (
     <div
@@ -107,7 +130,7 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }
         left: 0,
         right: 0,
         bottom: 0,
-        background: 'rgba(33,24,19,0.55)',
+        background: `rgba(33,24,19,${Math.max(0.15, 0.55 - dy / 600)})`,
         display: 'flex',
         alignItems: 'flex-end',
         justifyContent: 'center',
@@ -116,20 +139,29 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }
       onClick={onClose}
     >
       <div
+        ref={box}
         onClick={(e) => e.stopPropagation()}
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
+        onTouchCancel={onTouchEnd}
         style={{
           background: T.paper,
           color: T.ink,
           width: '100%',
           maxWidth: 560,
           borderRadius: `${T.radius} ${T.radius} 0 0`,
-          padding: '20px 20px calc(20px + env(safe-area-inset-bottom))',
+          padding: '8px 20px calc(20px + env(safe-area-inset-bottom))',
           maxHeight: '90dvh',
           overflow: 'auto',
+          transform: dy ? `translateY(${dy}px)` : undefined,
+          transition: dy ? 'none' : 'transform 0.2s ease-out',
+          overscrollBehavior: 'contain',
         }}
         role="dialog"
         aria-modal="true"
       >
+        <div aria-hidden="true" style={{ width: 38, height: 5, borderRadius: 3, background: T.border, margin: '0 auto 12px' }} />
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 16 }}>
           {title ? <h2 style={{ margin: 0, fontSize: 21, fontWeight: 700 }}>{title}</h2> : <span />}
           <button onClick={onClose} aria-label="Fermer" className="icon-btn" style={{ marginTop: -2 }}>

@@ -1,13 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Shuffle, Users, Split, Timer, Brain, Target, MessageCircleHeart, BookOpen, Images, RefreshCw, Check, Lock, ListChecks, X, Undo2, BellRing } from 'lucide-react';
+import { Shuffle, Dices, Users, Split, Timer, Brain, Target, MessageCircleHeart, BookOpen, Images, RefreshCw, Check, Lock, ListChecks, X, Undo2, BellRing } from 'lucide-react';
 import { Button, Modal } from '../components/UI';
 import { useMemoryStore } from '../stores/memoryStore';
 import { useGameStore } from '../stores/gameStore';
 import { useCustomContentStore } from '../stores/customContentStore';
 import {
   DEFAULT_GAMES,
-  DUREE_LABELS,
   JE_PENSE_ITEMS,
   categoryOf,
   QUI_CONNAIT_THEMES,
@@ -75,22 +74,20 @@ export const AdeuxPage: React.FC<{ onCreateMemoryFor?: (prefill: Prefill) => voi
 
   return (
     <div className="stack page">
-      <div>
-        <p className="muted" style={{ marginBottom: 10 }}>Vous avez combien de temps ?</p>
-        <div className="filters">
+      {/* Une seule ligne : le temps qu'on a, et un dé pour tirer un jeu au hasard. */}
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <div className="filters scroll" style={{ flex: 1, minWidth: 0 }} aria-label="Vous avez combien de temps ?">
           {(['tout', 'rapide', 'moyen', 'soiree'] as const).map((d) => (
-            <button key={d} className={duree === d ? 'on' : ''} onClick={() => setDuree(d)}>
-              {d === 'tout' ? 'Tout' : DUREE_LABELS[d]}
+            <button key={d} className={duree === d ? 'on' : ''} onClick={() => setDuree(d)} style={{ whiteSpace: 'nowrap', padding: '6px 12px', fontSize: 13 }}>
+              {({ tout: 'Tout', rapide: '2 min', moyen: '10 min', soiree: 'Une soirée' } as const)[d]}
             </button>
           ))}
         </div>
-      </div>
-
-      <div className="row">
-        <Button full style={{ background: CONTEXT.adeux, color: '#FBF6EE', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
-          onClick={() => setActiveId(pickRandom(games.map((g) => g.id)))}>
-          <Shuffle size={16} /> Au hasard
-        </Button>
+        <button className="icon-btn" aria-label="Un jeu au hasard" title="Au hasard"
+          onClick={() => setActiveId(pickRandom(games.map((g) => g.id)))}
+          style={{ flexShrink: 0, width: 38, height: 38, borderRadius: 12, border: 'none', cursor: 'pointer', background: CONTEXT.adeux, color: '#FBF6EE', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Dices size={18} />
+        </button>
       </div>
 
       <div className="game-grid">
@@ -837,7 +834,7 @@ const TpReveal: React.FC<{ pair: [string, string]; answers: Record<string, TpAns
     );
   };
   return (
-    <div className="stack">
+    <div className="stack reveal-in">
       <p className="ink" style={{ margin: 0, fontWeight: 700 }}>{same ? 'Même choix !' : 'Pas le même choix. De quoi en parler.'}</p>
       <div className="stack-sm">
         {pair.map((option, i) => {

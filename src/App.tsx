@@ -321,6 +321,8 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
         height: '100dvh',
         background: T.paper,
         fontFamily: T.font,
+        // Couleur de l'action principale : celle de la rubrique où l'on est.
+        ['--section' as string]: tab === 'sofa' ? 'var(--accent)' : tab === 'adeux' ? CONTEXT.adeux : tab === 'envies' ? CONTEXT.envies : tab === 'priere' ? CONTEXT.priere : CONTEXT.instants,
       }}
     >
       {/* En-tête : titre de la page, bordé d'une frise façon tapis mosaïque */}
@@ -354,9 +356,12 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
         {tab === 'priere' && <PrayerPage onCreateMemoryFor={handleCreateMemoryForPrayer} />}
       </main>
 
-      <button className="fab" onClick={() => setShowQuickAdd(true)} aria-label="Ajouter un instant, une envie ou une prière">
-        <Plus size={26} />
-      </button>
+      {/* Dans Instants, le petit « + » en haut suffit. */}
+      {tab !== 'instants' && (
+        <button className="fab" onClick={() => setShowQuickAdd(true)} aria-label="Ajouter un instant, une envie ou une prière">
+          <Plus size={26} />
+        </button>
+      )}
       <UndoToast />
       <LiveInvite onJoin={joinLive} hiddenId={joinedLive?.id} />
       <QuickAdd
@@ -493,7 +498,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
             )}
           </div>
 
-          <div style={{ display: 'flex', gap: 10 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <input
               type="date"
               value={draftDate}

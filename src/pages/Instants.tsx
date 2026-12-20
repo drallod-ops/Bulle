@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import {
   Plus, Search, Clock, CalendarDays, Star, Sparkles as DiscoverIcon,
-  Library, History, ChevronLeft, ChevronRight, Trash2, FolderPlus, Copy, Pencil, Undo2, SlidersHorizontal, PencilLine,
+  Library, History, ChevronLeft, ChevronRight, Trash2, FolderPlus, Copy, Pencil, Undo2, SlidersHorizontal, PencilLine, ArrowUp,
 } from 'lucide-react';
 import { useMemoryStore } from '../stores/memoryStore';
 import { useCollectionStore } from '../stores/collectionStore';
@@ -51,6 +51,8 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
   const [confirmPurge, setConfirmPurge] = useState<Memory | null>(null);
   const [undoToastId, setUndoToastId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('recents');
+  // « Depuis le début » touché une deuxième fois : l'ordre s'inverse (du plus récent au plus ancien).
+  const [chronoDesc, setChronoDesc] = useState(false);
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>(showDrafts ? 'brouillons' : 'tous');
   const [collectionFilter, setCollectionFilter] = useState<string | null>(null);
   const [dateFrom, setDateFrom] = useState('');
@@ -122,7 +124,7 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
     let base =
       viewMode === 'recents'
         ? [...source].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-        : [...source].sort((a, b) => safeDate(a) - safeDate(b));
+        : [...source].sort((a, b) => (chronoDesc ? safeDate(b) - safeDate(a) : safeDate(a) - safeDate(b)));
 
     return base.filter((m) => {
       if (searchTerm && !`${searchable(m)} ${(placeOf(m) || '').toLowerCase()}`.includes(searchTerm.toLowerCase())) return false;
@@ -141,7 +143,7 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
       }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [viewMode, memories, drafts, placeOf, searchTerm, sourceFilter, collectionFilter, locationFilter, dateFrom, dateTo]);
+  }, [viewMode, chronoDesc, memories, drafts, placeOf, searchTerm, sourceFilter, collectionFilter, locationFilter, dateFrom, dateTo]);
 
   const FILTERS: { id: SourceFilter; label: string }[] = [
     { id: 'tous', label: 'Tous' },
@@ -299,7 +301,9 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
           <div style={{ display: 'flex', gap: 6, justifyContent: 'space-between' }}>
             <div style={{ display: 'flex', gap: 6 }}>
               <ModeButton active={viewMode === 'recents'} icon={<Clock size={14} />} label="Plus récents" onClick={() => setViewMode('recents')} />
-              <ModeButton active={viewMode === 'chrono'} icon={<CalendarDays size={14} />} label="Depuis le début" onClick={() => setViewMode('chrono')} />
+              <ModeButton active={viewMode === 'chrono'} icon={chronoDesc && viewMode === 'chrono' ? <ArrowUp size={14} /> : <CalendarDays size={14} />}
+                label={viewMode === 'chrono' && chronoDesc ? 'Jusqu’au début' : 'Depuis le début'}
+                onClick={() => (viewMode === 'chrono' ? setChronoDesc((d) => !d) : setViewMode('chrono'))} />
             </div>
             <button
               onClick={() => setShowFilters(true)}
@@ -325,8 +329,12 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
           {sourceFilter === 'brouillons' && <p className="muted small" style={{ margin: 0 }}>Tes brouillons sont visibles seulement par toi, jusqu'à ce que tu les publies.</p>}
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {filtered.map((memory) =>
-              isRecit(memory) ? (
+            {filtered.map((memory, idx) => (
+              <React.Fragment key={memory.id}>
+              {viewMode === 'chrono' && monthOf(memory) !== (idx > 0 ? monthOf(filtered[idx - 1]) : '') && (
+                <MonthHeader month={monthOf(memory)} items={filtered.filter((m) => monthOf(m) === monthOf(memory))} onOpen={setSelectedMemory} />
+              )}
+              {isRecit(memory) ? (
                 <RecitCard key={memory.id} memory={memory} onOpen={() => setSelectedMemory(memory)} onActions={() => setActionMemory(memory)} />
               ) : (
               <Card
@@ -362,8 +370,9 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
                   </div>
                 </LongPressWrapper>
               </Card>
-              )
-            )}
+              )}
+              </React.Fragment>
+            ))}
           </div>
 
           {filtered.length === 0 && (
@@ -717,3 +726,30 @@ const ToTellList: React.FC<{ days: { day: string; photos: { id: string }[] }[]; 
     {days.length === 0 && <p style={{ fontSize: 14, color: T.muted }}>Tout est raconté pour l'instant.</p>}
   </div>
 );
+
+const monthOf = (m: Memory) => (m.date || m.created_at || '').slice(0, 7);
+
+/** Repère de mois dans le fil, avec une bande de vignettes pour retrouver un moment d'un coup d'œil. */
+const MonthHeader: React.FC<{ month: string; items: Memory[]; onOpen: (m: Memory) => void }> = ({ month, items, onOpen }) => {
+  const label = month ? new Date(`${month}-15T12:00:00`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) : 'Sans date';
+  const withPhoto = items.filter((m) => memoryPhotos(m)[0]).slice(0, 12);
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 6 }}>
+      <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: T.muted, textTransform: 'capitalize', letterSpacing: 0.2 }}>
+        {label} <span style={{ fontWeight: 500 }}>· {items.length}</span>
+      </p>
+      {withPhoto.length > 1 && (
+        <div style={{ display: 'flex', gap: 4, overflowX: 'auto', scrollbarWidth: 'none' }}>
+          {withPhoto.map((m) => {
+            const url = memoryPhotos(m)[0];
+            return (
+              <button key={m.id} onClick={() => onOpen(m)} aria-label={m.title || 'Ouvrir'} style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', flexShrink: 0 }}>
+                <img src={url.startsWith('./souvenirs/') ? `${url}?size=thumbnail` : url} alt="" loading="lazy" style={{ width: 40, height: 40, borderRadius: 8, objectFit: 'cover', display: 'block', background: T.paper2 }} />
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};

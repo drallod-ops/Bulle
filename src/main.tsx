@@ -10,6 +10,13 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 )
 
+// Photo injoignable (hors connexion, retirée de l'album) : un bloc beige uni plutôt qu'une icône cassée.
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+document.addEventListener('error', (e) => {
+  const img = e.target
+  if (img instanceof HTMLImageElement && img.src !== BLANK) { img.src = BLANK; img.classList.add('img-missing') }
+}, true)
+
 // Service worker : ouverture sans réseau et installation sur l'écran d'accueil.
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
