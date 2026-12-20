@@ -164,9 +164,12 @@ const players = () => {
   return Array.isArray(p) ? p.filter(Boolean) : [];
 };
 const otherOf = (name) => players().find((p) => p !== name);
-const notify = (name, body, go) => {
+// Titre de la notification : le sujet (l'iPhone affiche déjà le nom de l'app).
+const TITLES = { qdj: 'Question du jour', envies: 'Envies', priere: 'Prière', instants: 'Histoire' };
+const titleFor = (go) => (String(go || '').startsWith('raconter:') ? 'Histoire' : TITLES[go] || 'Bulle');
+const notify = (name, body, go, title) => {
   if (!name) return;
-  push.notify(name, { title: 'Bulle', body, go }).catch((e) => console.error('[push]', e.message));
+  push.notify(name, { title: title || titleFor(go), body, go }).catch((e) => console.error('[push]', e.message));
 };
 
 // Envies et prière : on prévient l'autre sans dévoiler le contenu,
@@ -346,7 +349,7 @@ function liveCancel(reason) {
   const label = LIVE_NAMES[live.game] || 'la partie';
   notify(live.guest, reason === 'timeout'
     ? `La partie de « ${label} » proposée par ${live.host} est annulée : personne n'a rejoint à temps.`
-    : `${live.host} a annulé la partie de « ${label} ».`, 'sofa');
+    : `${live.host} a annulé la partie de « ${label} ».`, 'sofa', label);
 }
 
 function liveHandle(req) {
@@ -366,7 +369,7 @@ function liveHandle(req) {
       }
       if (liveActive() && live.host !== name) throw new Error(`${live.host} a déjà une partie en cours.`);
       live = { id: crypto.randomUUID(), game: req.game, host: name, guest, status: 'waiting', n: 1, round: req.round ?? null, answers: {}, history: [], created_at: Date.now(), touched_at: Date.now() };
-      notify(guest, `${name} t'invite à jouer à « ${LIVE_NAMES[req.game]} ». Touche ici pour rejoindre.`, 'live');
+      notify(guest, `${name} t'invite à jouer. Touche ici pour rejoindre la partie.`, 'live', LIVE_NAMES[req.game]);
       return liveView(name);
     }
     case 'liveJoin':
