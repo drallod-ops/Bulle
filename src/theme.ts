@@ -59,15 +59,17 @@ export const DEFAULT_THEME_PALETTES: Record<ThemeName, Record<ThemeVar, string>>
 
 // Couleur automatique d'un instant selon ce à quoi il est lié — jamais
 // choisie manuellement à la création.
-export type MemorySource = 'manual' | 'game' | 'bucket' | 'prayer';
+export type MemorySource = 'manual' | 'game' | 'bucket' | 'prayer' | 'thecouple';
 export const SOURCE_COLORS: Record<MemorySource, string> = {
   manual: 'var(--context-libre)',
   game: CONTEXT.adeux,
   bucket: CONTEXT.envies,
   prayer: CONTEXT.priere,
+  thecouple: 'var(--context-libre)',
 };
 
-export const SOURCE_LABELS: Record<MemorySource, string> = {
+/** Sources qu'on peut choisir en créant un instant (The Couple n'en fait pas partie). */
+export const SOURCE_LABELS: Record<Exclude<MemorySource, 'thecouple'>, string> = {
   manual: 'Libre',
   game: 'À deux',
   bucket: 'Envies',
@@ -79,6 +81,7 @@ export const SOURCE_LINK_LABELS: Partial<Record<MemorySource, string>> = {
   game: 'Lié à un moment à deux',
   bucket: 'Lié à une envie',
   prayer: 'Lié à une prière',
+  thecouple: 'Écrit dans The Couple',
 };
 
 const STORAGE_KEY = 'bulle_theme';

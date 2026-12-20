@@ -4,8 +4,10 @@
 // - une question à trier = une ligne de custom_questions, thème « __tri:Légère » ou « __tri:Profonde » ;
 // - gardée par l'un de vous = son thème devient « Légères » ou « Profondes » :
 //   elle rejoint alors la question du jour et le jeu « À propos de toi » ;
-// - écartée = une ligne « tri:<id>:<prénom> » dans settings. Elle disparaît
-//   pour celui qui l'a écartée, et reste proposée à l'autre tant qu'il n'a pas tranché.
+// - écartée = une ligne « tri:<id>:<prénom> » dans settings.
+// C'est une liste commune : ce que l'un garde ou écarte vaut pour vous deux,
+// et la question ne s'affiche plus chez l'autre. Pour éviter de tomber sur la
+// même carte en même temps, chacun parcourt la liste dans un sens différent.
 import * as api from './api';
 import type { CustomQuestion, CustomDefi } from '../types';
 
@@ -26,16 +28,28 @@ export function tonOf(q: CustomQuestion): Ton | null {
 
 const questions = () => api.list<CustomQuestion>('custom_questions');
 const skipKey = (id: string, name: string) => `tri:${id}:${name}`;
-const skipped = (id: string, name: string) => api.list<{ id: string }>('settings').some((r) => r.id === skipKey(id, name));
+/** Écartée par l'un de vous (peu importe qui) : elle sort du tri pour les deux. */
+const skippedByAnyone = (id: string) => api.list<{ id: string }>('settings').some((r) => r.id.startsWith(`tri:${id}:`));
+
+/** Ordre de la liste : le 2e prénom la parcourt à l'envers. */
+function ordered<T extends { id: string }>(items: T[], name: string): T[] {
+  const sorted = items.sort((a, b) => mix(a.id) - mix(b.id));
+  const players = api.list<{ id: string; value?: string }>('settings').find((r) => r.id === 'players')?.value;
+  let second = false;
+  try {
+    second = Array.isArray(JSON.parse(players || 'null')) && JSON.parse(players!)[1] === name;
+  } catch {
+    /* ignore */
+  }
+  return second ? sorted.reverse() : sorted;
+}
 
 /** Questions gardées (au moins l'un de vous a dit oui). */
 export const keptQuestions = () => questions().filter(isKept);
 
-/** Questions qui restent à trier pour cette personne. */
+/** Questions qui restent à trier (les mêmes pour vous deux). */
 export function toSort(name: string): CustomQuestion[] {
-  return questions()
-    .filter((q) => isCandidate(q) && !skipped(q.id, name))
-    .sort((a, b) => mix(a.id) - mix(b.id));
+  return ordered(questions().filter((q) => isCandidate(q) && !skippedByAnyone(q.id)), name);
 }
 
 // Ordre mélangé mais stable : légères et profondes s'alternent au fil du tri.
@@ -48,9 +62,8 @@ function mix(id: string): number {
   return h >>> 0;
 }
 
-/** Questions écartées par vous deux. */
-export const rejectedByBoth = (players: string[]) =>
-  questions().filter((q) => isCandidate(q) && players.every((p) => skipped(q.id, p)));
+/** Questions écartées (par l'un ou l'autre). */
+export const rejected = () => questions().filter((q) => isCandidate(q) && skippedByAnyone(q.id));
 
 export function keep(q: CustomQuestion) {
   const ton = tonOf(q) || 'Légère';
@@ -114,9 +127,7 @@ const defis = () => api.list<CustomDefi>('custom_defis');
 export const keptDefis = () => defis().filter((d) => d.status !== 'tri');
 
 export function defisToSort(name: string): CustomDefi[] {
-  return defis()
-    .filter((d) => d.status === 'tri' && !skipped(d.id, name))
-    .sort((a, b) => mix(a.id) - mix(b.id));
+  return ordered(defis().filter((d) => d.status === 'tri' && !skippedByAnyone(d.id)), name);
 }
 
 export function keepDefi(d: CustomDefi) {

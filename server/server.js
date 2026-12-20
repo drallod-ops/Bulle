@@ -216,7 +216,7 @@ function eventsFor(op) {
       }
     }
   }
-  if (op.table === 'moments' && (op.action === 'insert' || op.action === 'upsert') && op.row) {
+  if (op.table === 'moments' && (op.action === 'insert' || op.action === 'upsert') && op.row && op.row.source !== 'thecouple') {
     const r = op.row;
     const isNew = !db.moments.some((x) => String(x.id) === String(r.id));
     if (isNew && r.author && (r.title || (Array.isArray(r.immich_ids) && r.immich_ids.length))) {
@@ -397,10 +397,12 @@ http.createServer((req, res) => {
 
   if (req.method === 'GET' && p.startsWith('/souvenirs/')) {
     const id = p.slice('/souvenirs/'.length);
+    // « thumbnail » (petite, ~250 px) sert à retrouver une photo ; « preview » pour l'affichage.
+    const size = url.searchParams.get('size') === 'thumbnail' ? 'thumbnail' : 'preview';
     (album.ids.has(id) ? Promise.resolve() : souvenirs().catch(() => {}))
       .then(() => {
         if (!album.ids.has(id)) throw new Error('hors album');
-        return immich(`/api/assets/${id}/thumbnail?size=preview`, { headers: { Accept: 'image/*' } })
+        return immich(`/api/assets/${id}/thumbnail?size=${size}`, { headers: { Accept: 'image/*' } })
       })
       .then(async (r) => {
         const buf = Buffer.from(await r.arrayBuffer());

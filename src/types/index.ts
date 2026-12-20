@@ -9,7 +9,8 @@ export interface Memory {
   location?: string;
   collection_ids?: string[];
   favorite?: boolean;
-  source: 'manual' | 'game' | 'bucket' | 'prayer';
+  /** « thecouple » : texte repris de l'ancienne appli The Couple. */
+  source: 'manual' | 'game' | 'bucket' | 'prayer' | 'thecouple';
   source_id?: string;
   photo_url?: string;
   photo_file_id?: string;

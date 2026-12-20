@@ -333,6 +333,13 @@ const TriQuestions: React.FC = () => {
   const reloadCustom = useCustomContentStore((s) => s.loadCustomContent);
   const me = config.me();
   const [kind, setKind] = useState<TriKind>('questions');
+  // Liste commune : on récupère tout de suite les choix de l'autre.
+  useEffect(() => {
+    const sync = () => refresh().catch(() => undefined);
+    sync();
+    const id = setInterval(() => document.visibilityState === 'visible' && sync(), 30000);
+    return () => clearInterval(id);
+  }, []);
   const t = TRI[kind];
   const queue = t.toSort(me);
   const kept = t.kept();
@@ -414,7 +421,7 @@ const TriQuestions: React.FC = () => {
   return (
     <div className="stack">
       {switcher}
-      <p className="muted small">{queue.length} à trier pour toi · {keptWord(kept.length)}. Il suffit que l’un de vous garde {kind === 'questions' ? 'une question' : 'un défi'}.</p>
+      <p className="muted small">{queue.length} à trier pour toi · {keptWord(kept.length)}. Liste commune : ce que l’un de vous garde ou écarte vaut pour les deux.</p>
       {current ? (
         <>
           <div

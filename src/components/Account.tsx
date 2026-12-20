@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { ImportTheCouple } from './ImportTheCouple';
 import { Button, Modal } from './UI';
 import { config, refresh, testConnection, onSyncChange, flush, type SyncState } from '../services/api';
 import { getPlayers, setPlayers } from '../services/settings';
@@ -143,6 +144,7 @@ export const AccountModal: React.FC<{ isOpen: boolean; onClose: () => void; onLo
         </div>
         <KeyDatesEditor />
         <NotificationsSection />
+        <ImportTheCouple />
         <Button full onClick={save}>Enregistrer</Button>
         <button className="link-btn quiet" onClick={() => { config.logout(); onLogout(); }}>
           Se déconnecter de ce téléphone

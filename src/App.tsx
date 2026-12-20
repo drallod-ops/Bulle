@@ -30,7 +30,7 @@ import { applyStoredOverrides } from './services/colorOverrides';
 import { ImmichPicker } from './components/ImmichPicker';
 import { todayKey } from './services/time';
 
-type Source = 'manual' | 'game' | 'bucket' | 'prayer';
+type Source = 'manual' | 'game' | 'bucket' | 'prayer' | 'thecouple';
 type Tab = 'sofa' | 'instants' | 'adeux' | 'envies' | 'priere';
 
 interface MemoryPrefill {
@@ -348,7 +348,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
               Lié à...
             </label>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {(Object.keys(SOURCE_LABELS) as Source[]).map((s) => (
+              {(Object.keys(SOURCE_LABELS) as (keyof typeof SOURCE_LABELS)[]).map((s) => (
                 <button
                   key={s}
                   onClick={() => setDraftSource(s)}

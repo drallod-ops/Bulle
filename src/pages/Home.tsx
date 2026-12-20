@@ -99,12 +99,20 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
     if (sameDay.length) {
       const m = stablePick(sameDay, `souv-${day}`)!;
       const years = Number(day.slice(0, 4)) - Number(m.date.slice(0, 4));
-      return { m, label: `Il y a ${years} an${years > 1 ? 's' : ''}, jour pour jour` };
+      return { m, label: `Il y a ${years} an${years > 1 ? 's' : ''}, jour pour jour`, sameDay: true };
     }
     const older = memories.filter((m) => m.date && Date.now() - new Date(m.date).getTime() > 30 * 86400000);
     const m = stablePick(older, `souv-${day}`);
-    return m ? { m, label: `Le ${formatDate(m.date)}` } : null;
+    return m ? { m, label: `Le ${formatDate(m.date)}`, sameDay: false } : null;
   }, [memories, day]);
+
+  // Une seule carte en plus de la question et du défi : un souvenir « jour pour jour »
+  // passe en premier ; sinon, souvenir, prière ou envie, à tour de rôle selon le jour.
+  const third = useMemo(() => {
+    if (souvenir?.sameDay) return 'souvenir';
+    const options = [souvenir && 'souvenir', prayerOfDay && 'priere', envieOfDay && 'envie'].filter(Boolean) as string[];
+    return stablePick(options, `carte-${day}`) || null;
+  }, [souvenir, prayerOfDay, envieOfDay, day]);
 
   // ─── À raconter ───────────────────────────────────────────
   const album = useAlbum();
@@ -219,15 +227,15 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
         <TodayCard icon={<MessageCircleHeart size={18} />} color={CONTEXT.adeux} label="La question du jour" status={qdjStatus}
           text={questionOfDay(day, customQuestions.filter((q) => !q.theme.startsWith('__')).map((q) => q.question))}
           onClick={() => onNavigate('adeux', 'question-du-jour')} />
-        {prayerOfDay && (
-          <TodayCard icon={<HandHeart size={18} />} color={CONTEXT.priere} label="Prions pour" text={prayerOfDay.title} onClick={() => onNavigate('priere')} />
-        )}
         <TodayCard icon={<Target size={18} />} color={CONTEXT.adeux} label="Le défi de la semaine" status={defiStatus}
           text={defiOfWeek(undefined, customDefis.map((d) => d.text))} onClick={() => onNavigate('adeux', 'defi-semaine')} />
-        {envieOfDay && (
+        {third === 'priere' && prayerOfDay && (
+          <TodayCard icon={<HandHeart size={18} />} color={CONTEXT.priere} label="Prions pour" text={prayerOfDay.title} onClick={() => onNavigate('priere')} />
+        )}
+        {third === 'envie' && envieOfDay && (
           <TodayCard icon={<Sparkles size={18} />} color={CONTEXT.envies} label="Et si vous faisiez ça ?" text={envieOfDay.title} onClick={() => onNavigate('envies')} />
         )}
-        {souvenir && (
+        {third === 'souvenir' && souvenir && (
           <TodayCard icon={<ImageIcon size={18} />} color={CONTEXT.instants} label={souvenir.label} text={souvenir.m.title || souvenir.m.text} photo={memoryPhotos(souvenir.m)[0]} onClick={() => onNavigate('instants')} />
         )}
       </section>

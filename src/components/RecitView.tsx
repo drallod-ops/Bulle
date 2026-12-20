@@ -68,7 +68,9 @@ export const RecitView: React.FC<{ memory: Memory; onToggleFavorite: () => void;
           </button>
         </div>
         {memory.title && <h3 style={{ margin: 0, fontFamily: T.display, fontSize: 22, lineHeight: 1.2 }}>{memory.title}</h3>}
-        {memory.source !== 'manual' && (
+        {memory.source === 'thecouple' ? (
+          <p className="muted small" style={{ margin: 0 }}>Écrit dans The Couple</p>
+        ) : memory.source !== 'manual' && (
           <p style={{ fontSize: 13, color: SOURCE_COLORS[memory.source], fontWeight: 600, margin: 0 }}>{SOURCE_LINK_LABELS[memory.source]}</p>
         )}
       </div>
