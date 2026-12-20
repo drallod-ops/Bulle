@@ -68,6 +68,12 @@ Les défis de la semaine se trient de la même façon (onglet « Défis » du je
 
 Un récit est un instant avec un titre, des photos de l'album Immich « TS » (`immich_ids`, affichées en direct, jamais copiées) et la version de l'autre (`voices`). Le Sofa propose de raconter chaque journée d'au moins 6 photos (date de prise de vue) et rappelle les dates clés la veille (réglées dans « Vous deux »).
 
+## Jouer à distance (serveur maison uniquement)
+
+« Tu préfères » et « Nos souvenirs » se jouent sur un seul téléphone (on se le passe) ou à distance, chacun sur le sien. À distance : l'un lance la partie, l'autre reçoit une notification et un bandeau « Rejoindre » dans l'app. Sans réponse au bout de 5 minutes, la partie s'annule. Vous répondez en même temps ; les réponses se dévoilent quand les deux ont répondu. Dans « Tu préfères », chacun donne son choix et devine celui de l'autre (1 point par bonne devinette).
+
+La partie est gardée en mémoire par le serveur (actions `liveStart`, `liveJoin`, `liveAnswer`, `liveNext`, `liveEnd`, `liveGet`) : un redémarrage l'efface. Sur la version de test, le choix « à distance » n'apparaît pas.
+
 ## Notifications (serveur maison uniquement)
 
 Le serveur envoie lui-même les notifications (Web Push, sans dépendance) :
@@ -76,6 +82,7 @@ Le serveur envoie lui-même les notifications (Web Push, sans dépendance) :
 - date clé : la veille, vers 19 h ;
 - l'autre a répondu à la question du jour, a raconté une journée ou a ajouté sa version : tout de suite.
 - l'autre a ajouté une envie ou un sujet de prière : tout de suite, sans en dévoiler le contenu.
+- l'autre t'invite à une partie à distance : tout de suite (et si personne ne rejoint, l'invité est prévenu de l'annulation).
 
 Seul celui qui n'a pas encore écrit est prévenu. Fichiers créés tout seuls dans le dossier de données : `vapid.json` (clés du serveur, à ne pas supprimer, sinon il faut réactiver les notifications sur chaque téléphone) et `push.json` (téléphones abonnés). Variable facultative : `PUSH_CONTACT` (ex. `mailto:vous@exemple.fr`).
 

@@ -29,6 +29,8 @@ import { T, CONTEXT, SOURCE_COLORS, SOURCE_LABELS, ThemeName, THEME_ORDER, apply
 import { applyStoredOverrides } from './services/colorOverrides';
 import { ImmichPicker } from './components/ImmichPicker';
 import { todayKey } from './services/time';
+import { LiveInvite } from './components/LiveInvite';
+import { liveGet, liveJoin, type LiveGame } from './services/live';
 
 type Source = 'manual' | 'game' | 'bucket' | 'prayer' | 'thecouple';
 type Tab = 'sofa' | 'instants' | 'adeux' | 'envies' | 'priere';
@@ -68,6 +70,10 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
   const [showAccount, setShowAccount] = useState(false);
   const [showQuickAdd, setShowQuickAdd] = useState(false);
   const [initialGame, setInitialGame] = useState<string | null>(null);
+  const [joinedLive, setJoinedLive] = useState<LiveGame | null>(null);
+  const joinLive = (g: LiveGame) => { setJoinedLive(g); setInitialGame(g.game); setTab('adeux'); };
+  // En quittant « À deux », la partie rejointe est oubliée (elle ne se rouvre pas au retour).
+  useEffect(() => { if (tab !== 'adeux') setJoinedLive(null); }, [tab]);
 
   useEffect(() => {
     applyTheme(theme);
@@ -129,6 +135,14 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
   useEffect(() => {
     const go = (target: string) => {
       if (target === 'qdj') { setInitialGame('question-du-jour'); setTab('adeux'); }
+      else if (target === 'live') {
+        // Invitation à une partie à distance : on rejoint directement.
+        setTab('adeux');
+        liveGet()
+          .then((g) => (g && g.status === 'waiting' && g.guest === config.me() ? liveJoin(g.id) : null))
+          .then((g) => g && g.status === 'playing' && joinLive(g))
+          .catch(() => undefined);
+      }
       else if (target === 'instants') setTab('instants');
       else if (target === 'envies') setTab('envies');
       else if (target === 'priere') setTab('priere');
@@ -314,7 +328,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
           />
         )}
         {tab === 'instants' && <InstantsPage onCreateClick={() => openCreateMemory()} onEditClick={openEditMemory} />}
-        {tab === 'adeux' && <AdeuxPage onCreateMemoryFor={handleCreateMemoryForAdeux} initialGame={initialGame} />}
+        {tab === 'adeux' && <AdeuxPage onCreateMemoryFor={handleCreateMemoryForAdeux} initialGame={initialGame} joined={joinedLive} />}
         {tab === 'envies' && <EnviesPage onCreateMemoryFor={handleCreateMemoryForBucket} />}
         {tab === 'priere' && <PrayerPage onCreateMemoryFor={handleCreateMemoryForPrayer} />}
       </main>
@@ -323,6 +337,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
         <Plus size={26} />
       </button>
       <UndoToast />
+      <LiveInvite onJoin={joinLive} hiddenId={joinedLive?.id} />
       <QuickAdd
         isOpen={showQuickAdd}
         onClose={() => setShowQuickAdd(false)}

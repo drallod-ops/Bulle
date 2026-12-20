@@ -316,6 +316,102 @@ async function scheduledTick() {
 setInterval(() => scheduledTick().catch((e) => console.error('[push]', e.message)), 5 * 60 * 1000);
 setTimeout(() => scheduledTick().catch((e) => console.error('[push]', e.message)), 20 * 1000);
 
+// ─── Parties à distance (Tu préfères, Nos souvenirs) ──────────
+// Une seule partie à la fois, gardée en mémoire (un redémarrage l'efface).
+// Chacun répond de son côté ; la réponse de l'autre n'est envoyée qu'une
+// fois que les deux ont répondu à la manche en cours.
+const LIVE_WAIT_MS = 5 * 60 * 1000; // l'invité a 5 minutes pour rejoindre
+const LIVE_IDLE_MS = 30 * 60 * 1000; // partie abandonnée au bout de 30 min sans réponse
+const LIVE_NAMES = { 'tu-preferes': 'Tu préfères', souvenirs: 'Nos souvenirs' };
+let live = null;
+
+const liveActive = () => live && (live.status === 'waiting' || live.status === 'playing');
+const bothAnswered = () => !!live && !!live.guest && [live.host, live.guest].every((p) => Object.prototype.hasOwnProperty.call(live.answers, p));
+
+function liveView(name) {
+  if (!live) return null;
+  const revealed = live.status !== 'waiting' && bothAnswered();
+  const answers = revealed ? live.answers : Object.prototype.hasOwnProperty.call(live.answers, name) ? { [name]: live.answers[name] } : {};
+  return { ...live, answers, answered: Object.keys(live.answers), revealed, expires_at: live.created_at + LIVE_WAIT_MS, now: Date.now() };
+}
+
+function liveCheck(id, name) {
+  if (!live || live.id !== id) throw new Error('Cette partie est terminée.');
+  if (name !== live.host && name !== live.guest) throw new Error('Tu ne fais pas partie de cette partie.');
+}
+
+function liveCancel(reason) {
+  live.status = 'cancelled';
+  live.reason = reason;
+  const label = LIVE_NAMES[live.game] || 'la partie';
+  notify(live.guest, reason === 'timeout'
+    ? `La partie de « ${label} » proposée par ${live.host} est annulée : personne n'a rejoint à temps.`
+    : `${live.host} a annulé la partie de « ${label} ».`, 'sofa');
+}
+
+function liveHandle(req) {
+  const name = req.name;
+  switch (req.action) {
+    case 'liveGet':
+      return liveView(name);
+    case 'liveStart': {
+      if (!LIVE_NAMES[req.game]) throw new Error('Jeu inconnu.');
+      const guest = otherOf(name);
+      if (!guest) throw new Error('Les deux prénoms ne sont pas réglés.');
+      if (liveActive() && live.host === guest && live.status === 'waiting' && live.game === req.game) {
+        // L'autre vient d'inviter pour le même jeu : on rejoint sa partie.
+        live.status = 'playing';
+        live.touched_at = Date.now();
+        return liveView(name);
+      }
+      if (liveActive() && live.host !== name) throw new Error(`${live.host} a déjà une partie en cours.`);
+      live = { id: crypto.randomUUID(), game: req.game, host: name, guest, status: 'waiting', n: 1, round: req.round ?? null, answers: {}, history: [], created_at: Date.now(), touched_at: Date.now() };
+      notify(guest, `${name} t'invite à jouer à « ${LIVE_NAMES[req.game]} ». Touche ici pour rejoindre.`, 'live');
+      return liveView(name);
+    }
+    case 'liveJoin':
+      liveCheck(req.id, name);
+      if (live.status !== 'waiting' || live.guest !== name) return liveView(name);
+      live.status = 'playing';
+      live.touched_at = Date.now();
+      return liveView(name);
+    case 'liveAnswer':
+      liveCheck(req.id, name);
+      if (live.status === 'playing' && req.n === live.n && !Object.prototype.hasOwnProperty.call(live.answers, name)) {
+        live.answers[name] = req.answer ?? null;
+        live.touched_at = Date.now();
+      }
+      return liveView(name);
+    case 'liveNext':
+      liveCheck(req.id, name);
+      // Les deux peuvent appuyer en même temps : seule la première demande compte.
+      if (live.status === 'playing' && req.n === live.n) {
+        if (bothAnswered()) live.history.push({ round: live.round, answers: live.answers });
+        live.n += 1;
+        live.round = req.round ?? null;
+        live.answers = {};
+        live.touched_at = Date.now();
+      }
+      return liveView(name);
+    case 'liveEnd':
+      liveCheck(req.id, name);
+      if (live.status === 'waiting') liveCancel('host');
+      else if (live.status === 'playing') {
+        if (bothAnswered()) { live.history.push({ round: live.round, answers: live.answers }); live.answers = {}; }
+        live.status = 'ended';
+        live.ended_by = name;
+      }
+      return liveView(name);
+  }
+  return undefined;
+}
+
+setInterval(() => {
+  if (!live) return;
+  if (live.status === 'waiting' && Date.now() - live.created_at > LIVE_WAIT_MS) liveCancel('timeout');
+  else if (live.status === 'playing' && Date.now() - live.touched_at > LIVE_IDLE_MS) { live.status = 'ended'; live.reason = 'idle'; }
+}, 15 * 1000);
+
 // ─── Code secret ──────────────────────────────────────────────
 function checkSecret(secret) {
   let expected = '';
@@ -354,6 +450,7 @@ function handle(req) {
     case 'pushUnsubscribe': return push.unsubscribe(req.endpoint);
     case 'pushStatus': return push.isSubscribed(req.endpoint);
     case 'pushTest': return push.notify(req.name, { title: 'Bulle', body: 'Les notifications marchent sur ce téléphone.', go: 'sofa' });
+    case 'liveGet': case 'liveStart': case 'liveJoin': case 'liveAnswer': case 'liveNext': case 'liveEnd': return liveHandle(req);
     default: throw new Error('Action inconnue : ' + req.action);
   }
 }

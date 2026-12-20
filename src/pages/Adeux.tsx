@@ -32,6 +32,7 @@ import { persoJePense, persoTuPreferes, isQuestionTheme } from '../services/pers
 import type { Memory, CustomQuestion, CustomDefi } from '../types';
 import { toSort, keptQuestions, keep, skip, undo, forget, importCandidates, tonOf, defisToSort, keptDefis, keepDefi, skipDefi, undoDefi, forgetDefi, importDefis } from '../services/questionBank';
 import { CONTEXT } from '../theme';
+import { useLiveAvailable, useLiveGame, liveStart, liveAnswer, liveNext, liveEnd, type LiveGame, type LiveGameId } from '../services/live';
 
 type Prefill = { text: string; source_id: string };
 type FinishFn = (summary?: string, result?: SessionResult) => void;
@@ -54,8 +55,13 @@ function useRefreshTick() {
 }
 
 // ─── Page ─────────────────────────────────────────────────────
-export const AdeuxPage: React.FC<{ onCreateMemoryFor?: (prefill: Prefill) => void; initialGame?: string | null }> = ({ onCreateMemoryFor, initialGame }) => {
-  const [activeId, setActiveId] = useState<string | null>(initialGame || null);
+export const AdeuxPage: React.FC<{ onCreateMemoryFor?: (prefill: Prefill) => void; initialGame?: string | null; joined?: LiveGame | null }> = ({ onCreateMemoryFor, initialGame, joined }) => {
+  const [activeId, setActiveId] = useState<string | null>(joined?.game || initialGame || null);
+  // Invitation acceptée : la partie à distance s'ouvre directement (une seule fois).
+  const [live, setLive] = useState<LiveGame | null>(joined || null);
+  useEffect(() => {
+    if (joined) { setLive(joined); setActiveId(joined.game); }
+  }, [joined]);
   const [duree, setDuree] = useState<Duree | 'tout'>('tout');
   const logSession = useGameStore((s) => s.logSession);
   const games = DEFAULT_GAMES.filter((g) => duree === 'tout' || g.duree.includes(duree));
@@ -100,9 +106,10 @@ export const AdeuxPage: React.FC<{ onCreateMemoryFor?: (prefill: Prefill) => voi
 
       <ExperienceModal
         activeId={activeId}
-        onClose={() => setActiveId(null)}
+        onClose={() => { setActiveId(null); setLive(null); }}
         onDone={(summary, result) => activeId && logSession(activeId, summary, result)}
         onCreateMemoryFor={onCreateMemoryFor}
+        joined={live && live.game === activeId ? live : null}
       />
 
     </div>
@@ -110,8 +117,8 @@ export const AdeuxPage: React.FC<{ onCreateMemoryFor?: (prefill: Prefill) => voi
 };
 
 // ─── Briques communes ────────────────────────────────────────
-const ExperienceModal: React.FC<{ activeId: string | null; onClose: () => void; onDone: FinishFn; onCreateMemoryFor?: (p: Prefill) => void }> = ({
-  activeId, onClose, onDone, onCreateMemoryFor,
+const ExperienceModal: React.FC<{ activeId: string | null; onClose: () => void; onDone: FinishFn; onCreateMemoryFor?: (p: Prefill) => void; joined?: LiveGame | null }> = ({
+  activeId, onClose, onDone, onCreateMemoryFor, joined,
 }) => {
   const game = DEFAULT_GAMES.find((g) => g.id === activeId) || null;
   const finish: FinishFn = (summary, result) => {
@@ -125,9 +132,9 @@ const ExperienceModal: React.FC<{ activeId: string | null; onClose: () => void; 
       {activeId === 'defi-semaine' && <DefiSemaine {...props} />}
       {activeId === 'tri-questions' && <TriQuestions />}
       {activeId === 'qui-connait-mieux' && <QuiConnait {...props} />}
-      {activeId === 'tu-preferes' && <TuPreferes {...props} />}
+      {activeId === 'tu-preferes' && <TuPreferes key={joined?.id || 'tp'} {...props} joined={joined} />}
       {activeId === 'verset' && <VersetACompleter {...props} />}
-      {activeId === 'souvenirs' && <NosSouvenirs {...props} />}
+      {activeId === 'souvenirs' && <NosSouvenirs key={joined?.id || 'souv'} {...props} joined={joined} />}
       {activeId === 'je-pense' && <JePense {...props} />}
       {activeId === 'chrono-mots' && <ChronoMots {...props} />}
     </Modal>
@@ -570,59 +577,320 @@ const QuiConnait: React.FC<ExperienceProps> = ({ onFinish, onCreateMemoryFor }) 
   );
 };
 
-// ─── Tu préfères… (ensemble) ─────────────────────────────────
-const TuPreferes: React.FC<ExperienceProps> = ({ onFinish }) => {
-  const players = playersOrDefault();
-  const allPairs = [...persoTuPreferes(), ...TU_PREFERES];
-  const drawPair = () => pickFresh('tu-preferes', allPairs.map((p) => p.join(' | ')))!.split(' | ') as [string, string];
-  const [pair, setPair] = useState(drawPair);
-  const [step, setStep] = useState<'p1' | 'pass' | 'p2' | 'reveal'>('p1');
-  const [choices, setChoices] = useState<[number | null, number | null]>([null, null]);
-  const [rounds, setRounds] = useState(0);
-  const [matches, setMatches] = useState(0);
+// ─── Jouer à distance : briques communes ─────────────────────
+// Sur ce téléphone (on se le passe) ou à distance (chacun le sien, avec
+// une notification pour l'autre). Le mode à distance n'existe que sur le
+// serveur maison ; ailleurs, on joue directement sur ce téléphone.
+interface LiveCtx {
+  game: LiveGame;
+  me: string;
+  other: string;
+  answer: (a: unknown) => void;
+  next: (round: unknown) => void;
+  end: () => void;
+}
 
-  const pick = (i: number) => {
-    if (step === 'p1') { setChoices([i, null]); setStep('pass'); }
-    else if (step === 'p2') {
-      setChoices(([a]) => [a, i]);
-      setRounds((r) => r + 1);
-      if (choices[0] === i) setMatches((m) => m + 1);
-      setStep('reveal');
-    }
+/** Les deux joueurs, celui de ce téléphone en premier. */
+function meFirst(): [string, string] {
+  const players = playersOrDefault();
+  const me = config.me();
+  return players.includes(me) ? [me, players.find((p) => p !== me)!] : players;
+}
+
+const ModeChoice: React.FC<{ available: boolean | null; error: string; starting: boolean; onLocal: () => void; onRemote: () => void }> = ({
+  available, error, starting, onLocal, onRemote,
+}) => {
+  const [, other] = meFirst();
+  return (
+    <div className="stack">
+      <p className="muted">Comment jouez-vous ?</p>
+      <button className="choice" onClick={onLocal}>
+        Sur ce téléphone
+        <span className="muted small" style={{ display: 'block', marginTop: 2 }}>Vous êtes ensemble, on se passe le téléphone.</span>
+      </button>
+      <button className="choice" onClick={onRemote} disabled={!available || starting}>
+        {starting ? 'Invitation…' : 'À distance, chacun le sien'}
+        <span className="muted small" style={{ display: 'block', marginTop: 2 }}>
+          {available === null ? 'Vérification…' : `${other} reçoit une notification pour rejoindre. Vous répondez en même temps.`}
+        </span>
+      </button>
+      {error && <p className="small" style={{ color: 'var(--rust)', margin: 0 }}>{error}</p>}
+    </div>
+  );
+};
+
+const mmss = (ms: number) => {
+  const s = Math.max(0, Math.round(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
+/** Salle d'une partie à distance : attente, jeu, fin. */
+const LiveRoom: React.FC<{
+  initial: LiveGame;
+  scores: (g: LiveGame) => Record<string, number>;
+  summary: (g: LiveGame) => string | undefined;
+  onFinish: FinishFn;
+  onRetry: () => void;
+  children: (ctx: LiveCtx) => React.ReactNode;
+}> = ({ initial, scores, summary, onFinish, onRetry, children }) => {
+  const { game, act } = useLiveGame(initial);
+  const me = config.me();
+  const other = game.host === me ? game.guest : game.host;
+  const current = useRef(game);
+  current.current = game;
+
+  // Fermer la fenêtre en pleine partie la termine (l'autre le voit tout de suite).
+  // Le petit délai évite de terminer la partie quand React remonte le composant.
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      setTimeout(() => {
+        const g = current.current;
+        if (!mounted.current && (g.status === 'waiting' || g.status === 'playing')) liveEnd(g.id).catch(() => undefined);
+      }, 0);
+    };
+  }, []);
+
+  const close = () => onFinish(summary(current.current));
+  const end = () => act(() => liveEnd(game.id)).then(close);
+
+  if (game.status === 'waiting') {
+    return (
+      <div className="stack">
+        <p className="prompt-box center">On attend {other}…</p>
+        <p className="muted center" style={{ margin: 0 }}>
+          Une notification lui a été envoyée. Sans réponse, la partie s'annule dans {mmss(game.expires_at - game.now)}.
+        </p>
+        <button className="link-btn quiet" onClick={end}>Annuler l'invitation</button>
+      </div>
+    );
+  }
+
+  if (game.status === 'cancelled' || game.status === 'ended') {
+    const s = scores(game);
+    const played = game.history.length > 0;
+    const text =
+      game.status === 'cancelled'
+        ? game.reason === 'timeout' ? `${other} n'a pas rejoint à temps : partie annulée.` : 'Partie annulée.'
+        : game.reason === 'idle' ? 'Partie arrêtée : plus personne ne jouait.'
+        : game.ended_by && game.ended_by !== me ? `${game.ended_by} a terminé la partie.` : 'Partie terminée.';
+    return (
+      <div className="stack">
+        <p className="prompt-box center">{text}</p>
+        {played && <ScoreStrip scores={s} />}
+        {game.status === 'cancelled' && <PrimaryBtn onClick={onRetry}>Réessayer</PrimaryBtn>}
+        <Button full variant="secondary" onClick={close}>Fermer</Button>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {children({
+        game, me, other,
+        answer: (a) => act(() => liveAnswer(game.id, game.n, a)),
+        next: (round) => act(() => liveNext(game.id, game.n, round)),
+        end,
+      })}
+    </>
+  );
+};
+
+/** Manches jouées (et celle en cours si elle est dévoilée). */
+const liveRounds = (g: LiveGame) => [...g.history, ...(g.revealed ? [{ round: g.round, answers: g.answers }] : [])];
+
+const WaitOther: React.FC<{ other: string; done: boolean }> = ({ other, done }) => (
+  <p className="muted center" style={{ margin: 0 }}>
+    C'est envoyé. {done ? `${other} a répondu aussi, ça arrive…` : `On attend la réponse de ${other}…`}
+  </p>
+);
+
+/** Commun aux deux modes : on choisit sur ce téléphone, ou à distance (et on rejoint une invitation). */
+function usePlayMode(joined?: LiveGame | null) {
+  const available = useLiveAvailable();
+  const [mode, setMode] = useState<'choose' | 'local' | LiveGame>(joined ?? 'choose');
+  const [error, setError] = useState('');
+  const [starting, setStarting] = useState(false);
+  const startRemote = async (game: LiveGameId, round: unknown) => {
+    setError('');
+    setStarting(true);
+    try { setMode(await liveStart(game, round)); }
+    catch (e) { setError((e as Error)?.message || 'Impossible de lancer la partie.'); }
+    setStarting(false);
   };
+  const effective = mode === 'choose' && available === false ? 'local' : mode;
+  return { available, mode: effective, setMode, error, setError, starting, startRemote };
+}
+
+// ─── Tu préfères… ─────────────────────────────────────────────
+// Chacun donne son choix et devine celui de l'autre.
+type TpAnswer = { mine: number; guess: number };
+type TpRound = { pair: [string, string] };
+
+function drawTpPair(): [string, string] {
+  const allPairs = [...persoTuPreferes(), ...TU_PREFERES];
+  return pickFresh('tu-preferes', allPairs.map((p) => p.join(' | ')))!.split(' | ') as [string, string];
+}
+
+/** Points « bien deviné » de chacun, et nombre de fois en phase. */
+function tpStats(rounds: { answers: Record<string, TpAnswer> }[], players: [string, string]) {
+  const guessed: Record<string, number> = { [players[0]]: 0, [players[1]]: 0 };
+  let same = 0;
+  let played = 0;
+  for (const { answers } of rounds) {
+    const [a, b] = players.map((p) => answers[p]);
+    if (!a || !b) continue;
+    played++;
+    if (a.mine === b.mine) same++;
+    if (a.guess === b.mine) guessed[players[0]]++;
+    if (b.guess === a.mine) guessed[players[1]]++;
+  }
+  return { guessed, same, played };
+}
+
+const TpScore: React.FC<{ stats: ReturnType<typeof tpStats> }> = ({ stats }) => (
+  <div className="stack-sm">
+    <ScoreStrip scores={stats.guessed} />
+    <p className="muted small center" style={{ margin: 0 }}>
+      Points = choix de l'autre bien devinés{stats.played ? ` · en phase ${stats.same} fois sur ${stats.played}` : ''}
+    </p>
+  </div>
+);
+
+/** Choix en deux temps : le sien, puis ce qu'on pense que l'autre choisit. */
+const TpPick: React.FC<{ pair: [string, string]; who: string; other: string; onDone: (a: TpAnswer) => void }> = ({ pair, who, other, onDone }) => {
+  const [mine, setMine] = useState<number | null>(null);
+  return (
+    <div className="stack">
+      <span className="chip-accent" style={{ alignSelf: 'flex-start' }}>Au tour de {who}</span>
+      <p className="ink" style={{ margin: 0, fontWeight: 700 }}>
+        {mine === null ? `${who}, toi, tu préfères…` : `Et selon toi, ${other} préfère…`}
+      </p>
+      <div className="stack-sm">
+        {pair.map((option, i) => (
+          <button key={option} className="choice" onClick={() => (mine === null ? setMine(i) : onDone({ mine, guess: i }))}>{option}</button>
+        ))}
+      </div>
+      {mine !== null && (
+        <button className="link-btn quiet" onClick={() => setMine(null)}>Ton choix : « {pair[mine]} ». Changer</button>
+      )}
+    </div>
+  );
+};
+
+const TpReveal: React.FC<{ pair: [string, string]; answers: Record<string, TpAnswer>; players: [string, string] }> = ({ pair, answers, players }) => {
+  const [a, b] = players;
+  const same = answers[a].mine === answers[b].mine;
+  const line = (p: string, o: string) => {
+    const ok = answers[p].guess === answers[o].mine;
+    return (
+      <p key={p} className="muted" style={{ margin: 0 }}>
+        <strong className="ink">{p}</strong> pensait que {o} choisirait « {pair[answers[p].guess]} » : {ok ? <strong className="ink">bien vu !</strong> : 'raté.'}
+      </p>
+    );
+  };
+  return (
+    <div className="stack">
+      <p className="ink" style={{ margin: 0, fontWeight: 700 }}>{same ? 'Même choix !' : 'Pas le même choix. De quoi en parler.'}</p>
+      <div className="stack-sm">
+        {pair.map((option, i) => {
+          const who = players.filter((p) => answers[p].mine === i);
+          return (
+            <div key={option} className={`choice${who.length === 2 ? ' good' : who.length === 1 ? ' selected' : ''}`}>
+              {option}
+              {who.length > 0 && <span className="muted small" style={{ display: 'block', marginTop: 4 }}>Choisi par {who.join(' et ')}</span>}
+            </div>
+          );
+        })}
+      </div>
+      <div className="stack-sm">{line(a, b)}{line(b, a)}</div>
+    </div>
+  );
+};
+
+const TuPreferes: React.FC<ExperienceProps & { joined?: LiveGame | null }> = ({ onFinish, joined }) => {
+  const play = usePlayMode(joined);
+  if (play.mode === 'choose') {
+    return <ModeChoice available={play.available} error={play.error} starting={play.starting}
+      onLocal={() => play.setMode('local')} onRemote={() => play.startRemote('tu-preferes', { pair: drawTpPair() } satisfies TpRound)} />;
+  }
+  if (play.mode === 'local') return <TuPreferesLocal onFinish={onFinish} />;
+  const summaryOf = (g: LiveGame) => {
+    const st = tpStats(liveRounds(g), [g.host, g.guest]);
+    return st.played ? `Tu préfères… à distance, ${st.same} sur ${st.played} en phase` : undefined;
+  };
+  return (
+    <LiveRoom key={play.mode.id} initial={play.mode} onFinish={onFinish} onRetry={() => play.setMode('choose')}
+      scores={(g) => tpStats(liveRounds(g), [g.host, g.guest]).guessed} summary={summaryOf}>
+      {(ctx) => <TuPreferesRemote {...ctx} />}
+    </LiveRoom>
+  );
+};
+
+const TuPreferesRemote: React.FC<LiveCtx> = ({ game, me, other, answer, next, end }) => {
+  const { pair } = game.round as TpRound;
+  const players: [string, string] = [me, other];
+  const stats = tpStats(liveRounds(game), players);
+  const mine = game.answers[me] as TpAnswer | undefined;
+  return (
+    <div className="stack">
+      <TpScore stats={stats} />
+      {game.revealed ? (
+        <>
+          <TpReveal pair={pair} answers={game.answers} players={players} />
+          <GameFooter nextLabel="Question suivante" onNext={() => next({ pair: drawTpPair() } satisfies TpRound)} onEnd={end} />
+        </>
+      ) : mine ? (
+        <>
+          <p className="prompt-box">Toi : « {pair[mine.mine]} ». Pour {other}, tu as dit « {pair[mine.guess]} ».</p>
+          <WaitOther other={other} done={game.answered.includes(other)} />
+          <button className="link-btn quiet" onClick={end}>Terminer la partie</button>
+        </>
+      ) : (
+        <>
+          <TpPick key={game.n} pair={pair} who={me} other={other} onDone={answer} />
+          {game.answered.includes(other) && <p className="muted small" style={{ margin: 0 }}>{other} a déjà répondu.</p>}
+          <button className="link-btn quiet" onClick={end}>Terminer la partie</button>
+        </>
+      )}
+    </div>
+  );
+};
+
+/** Sur un seul téléphone : chacun son tour, on se passe le téléphone entre les deux. */
+const TuPreferesLocal: React.FC<{ onFinish: FinishFn }> = ({ onFinish }) => {
+  const players = useMemo(meFirst, []);
+  const [pair, setPair] = useState(drawTpPair);
+  const [turn, setTurn] = useState(0);
+  // On commence chacun son tour : le téléphone est déjà dans les mains du second.
+  const order: [string, string] = turn % 2 ? [players[1], players[0]] : players;
+  const [step, setStep] = useState<'p0' | 'pass' | 'p1' | 'reveal'>('p0');
+  const [answers, setAnswers] = useState<Record<string, TpAnswer>>({});
+  const [done, setDone] = useState<{ answers: Record<string, TpAnswer> }[]>([]);
+  const stats = tpStats(done, players);
+
   const finish = () =>
-    onFinish(rounds ? `Tu préfères…, ${matches} sur ${rounds} en phase` : undefined, rounds ? { mode: 'coop', scores: { ensemble: matches } } : undefined);
+    onFinish(stats.played ? `Tu préfères…, ${stats.same} sur ${stats.played} en phase` : undefined, stats.played ? { scores: stats.guessed } : undefined);
 
   return (
     <div className="stack">
-      <div className="score-strip"><div className="score-cell"><span className="name">En phase</span><span className="pts">{matches} / {rounds}</span></div></div>
-      {step === 'pass' ? (
+      <TpScore stats={stats} />
+      {step === 'p0' && <TpPick key={`a${turn}`} pair={pair} who={order[0]} other={order[1]} onDone={(a) => { setAnswers({ [order[0]]: a }); setStep('pass'); }} />}
+      {step === 'pass' && (
         <div className="stack">
-          <p className="prompt-box center">C'est noté. Passe le téléphone à {players[1]}, sans regarder.</p>
-          <PrimaryBtn onClick={() => setStep('p2')}>Je suis {players[1]}</PrimaryBtn>
+          <p className="prompt-box center">C'est noté. Passe le téléphone à {order[1]}, sans regarder.</p>
+          <PrimaryBtn onClick={() => setStep('p1')}>Je suis {order[1]}</PrimaryBtn>
         </div>
-      ) : (
-        <>
-          <p className="muted">
-            {step === 'p1' && `${players[0]} choisit en secret.`}
-            {step === 'p2' && `${players[1]} choisit en secret.`}
-            {step === 'reveal' && (choices[0] === choices[1] ? 'Même choix !' : 'Pas le même choix. De quoi en parler.')}
-          </p>
-          <div className="stack-sm">
-            {pair.map((option, i) => {
-              const who = step === 'reveal' ? players.filter((_, j) => choices[j] === i) : [];
-              return (
-                <button key={option} className={`choice${who.length === 2 ? ' good' : who.length === 1 ? ' selected' : ''}`} onClick={() => pick(i)} disabled={step === 'reveal'}>
-                  {option}
-                  {who.length > 0 && <span className="muted small" style={{ display: 'block', marginTop: 4 }}>{who.join(' et ')}</span>}
-                </button>
-              );
-            })}
-          </div>
-        </>
       )}
+      {step === 'p1' && (
+        <TpPick key={`b${turn}`} pair={pair} who={order[1]} other={order[0]}
+          onDone={(a) => { const all = { ...answers, [order[1]]: a }; setAnswers(all); setDone((d) => [...d, { answers: all }]); setStep('reveal'); }} />
+      )}
+      {step === 'reveal' && <TpReveal pair={pair} answers={answers} players={players} />}
       {step === 'reveal' ? (
-        <GameFooter nextLabel="Question suivante" onNext={() => { setPair(drawPair()); setChoices([null, null]); setStep('p1'); }} onEnd={finish} />
+        <GameFooter nextLabel="Question suivante" onNext={() => { setPair(drawTpPair()); setAnswers({}); setTurn((t) => t + 1); setStep('p0'); }} onEnd={finish} />
       ) : (
         <button className="link-btn quiet" onClick={finish}>Terminer la partie</button>
       )}
@@ -713,10 +981,31 @@ function useSouvenirPool(): Pool {
 const PoolContext = React.createContext<Memory[]>([]);
 const usePool = () => React.useContext(PoolContext);
 
-const NosSouvenirs: React.FC<ExperienceProps> = (props) => {
+const NosSouvenirs: React.FC<ExperienceProps & { joined?: LiveGame | null }> = ({ joined, ...props }) => {
   const [mode, setMode] = useState<SouvenirMode>('photo');
   const pool = useSouvenirPool();
+  const play = usePlayMode(joined);
   if (pool.status === 'loading') return <p className="muted">Chargement de l'album TS…</p>;
+
+  if (play.mode === 'choose') {
+    const start = () => {
+      const round = makeSouvenirRound('photo', pool.items, []) || makeSouvenirRound('chrono', pool.items, []) || makeSouvenirRound('lieu', pool.items, []);
+      if (round) play.startRemote('souvenirs', round);
+      else play.setError('Pas encore assez de photos pour jouer.');
+    };
+    return <ModeChoice available={play.available} error={play.error} starting={play.starting} onLocal={() => play.setMode('local')} onRemote={start} />;
+  }
+
+  if (play.mode !== 'local') {
+    const scoresOf = (g: LiveGame) => souvenirScores(liveRounds(g), [g.host, g.guest]);
+    return (
+      <LiveRoom key={play.mode.id} initial={play.mode} onFinish={props.onFinish} onRetry={() => play.setMode('choose')}
+        scores={scoresOf} summary={(g) => (g.history.length ? 'Nos souvenirs, à distance' : undefined)}>
+        {(ctx) => <SouvenirsRemote {...ctx} items={pool.items} />}
+      </LiveRoom>
+    );
+  }
+
   return (
     <PoolContext.Provider value={pool.items}>
       <div className="stack">
@@ -731,6 +1020,167 @@ const NosSouvenirs: React.FC<ExperienceProps> = (props) => {
         {mode === 'lieu' && <OuEtaitCe key="lieu" {...props} />}
       </div>
     </PoolContext.Provider>
+  );
+};
+
+// ─── Nos souvenirs à distance ────────────────────────────────
+// Même manche sur les deux téléphones ; chacun répond, puis tout se dévoile.
+type SPhoto = { id: string; url?: string; text: string; date: string; location?: string };
+type SouvenirRound =
+  | { mode: 'photo'; photo: SPhoto }
+  | { mode: 'chrono'; a: SPhoto; b: SPhoto; first: string }
+  | { mode: 'lieu'; photo: SPhoto; right: string; options: string[] };
+type SouvenirAnswer = { points?: number; pick?: string };
+
+const toSPhoto = (m: Memory): SPhoto => ({ id: m.id, url: m.photo_url, text: m.text || '', date: (m.date || m.created_at || '').slice(0, 10), location: m.location?.trim() || undefined });
+
+function makeSouvenirRound(mode: SouvenirMode, items: Memory[], seen: string[]): SouvenirRound | null {
+  const fresh = (list: Memory[]) => { const f = list.filter((m) => !seen.includes(m.id)); return f.length >= 2 ? f : list; };
+  if (mode === 'photo') {
+    const withPhoto = items.filter((m) => !!m.photo_url);
+    if (withPhoto.length < 3) return null;
+    return { mode, photo: toSPhoto(pickRandom(fresh(withPhoto))!) };
+  }
+  if (mode === 'chrono') {
+    const dated = items.filter((m) => dayOf(m));
+    if (new Set(dated.map(dayOf)).size < 4) return null;
+    for (let i = 0; i < 30; i++) {
+      const [a, b] = shuffle(fresh(dated));
+      if (a && b && dayOf(a) !== dayOf(b)) return { mode, a: toSPhoto(a), b: toSPhoto(b), first: dayOf(a) < dayOf(b) ? a.id : b.id };
+    }
+    return null;
+  }
+  const located = items.filter((m) => m.location?.trim());
+  const places = [...new Set(located.map((m) => m.location!.trim()))];
+  if (places.length < 4) return null;
+  const m = pickRandom(fresh(located))!;
+  const right = m.location!.trim();
+  return { mode, photo: toSPhoto(m), right, options: shuffle([right, ...shuffle(places.filter((p) => p !== right)).slice(0, 3)]) };
+}
+
+function souvenirPoints(r: SouvenirRound, a?: SouvenirAnswer): number {
+  if (!a) return 0;
+  if (r.mode === 'photo') return a.points || 0;
+  if (r.mode === 'chrono') return a.pick === r.first ? 1 : 0;
+  return a.pick === r.right ? 1 : 0;
+}
+
+function souvenirScores(rounds: { round: SouvenirRound; answers: Record<string, SouvenirAnswer> }[], players: [string, string]) {
+  const s: Record<string, number> = { [players[0]]: 0, [players[1]]: 0 };
+  for (const { round, answers } of rounds) for (const p of players) s[p] += souvenirPoints(round, answers[p]);
+  return s;
+}
+
+const SouvenirsRemote: React.FC<LiveCtx & { items: Memory[] }> = ({ game, me, other, answer, next, end, items }) => {
+  const r = game.round as SouvenirRound;
+  const players: [string, string] = [me, other];
+  const rounds = liveRounds(game) as { round: SouvenirRound; answers: Record<string, SouvenirAnswer> }[];
+  const seen = rounds.flatMap(({ round }) => (round.mode === 'chrono' ? [round.a.id, round.b.id] : [round.photo.id]));
+  const [missing, setMissing] = useState<SouvenirMode | null>(null);
+  const mine = game.answers[me] as SouvenirAnswer | undefined;
+  const theirs = game.answers[other] as SouvenirAnswer | undefined;
+  const goTo = (m: SouvenirMode) => {
+    const round = makeSouvenirRound(m, items, seen);
+    if (round) { setMissing(null); next(round); } else setMissing(m);
+  };
+
+  return (
+    <div className="stack">
+      <div className="segmented">
+        {(Object.keys(SOUVENIR_LABELS) as SouvenirMode[]).map((m) => (
+          <button key={m} className={r.mode === m ? 'on' : ''} onClick={() => r.mode !== m && goTo(m)}>{SOUVENIR_LABELS[m]}</button>
+        ))}
+      </div>
+      {missing && <p className="muted small" style={{ margin: 0 }}>Pas assez de photos pour « {SOUVENIR_LABELS[missing]} ».</p>}
+      <ScoreStrip scores={souvenirScores(rounds, players)} />
+      {r.mode === 'photo' && <PhotoRemote key={game.n} r={r} game={game} me={me} other={other} mine={mine} answer={answer} />}
+      {r.mode === 'chrono' && <PickRemote key={game.n} game={game} me={me} other={other} mine={mine} theirs={theirs} answer={answer}
+        question="Lequel est arrivé en premier ?" right={r.first}
+        options={[r.a, r.b].map((p, i) => ({ value: p.id, photo: p, label: p.text ? (p.text.length > 90 ? `${p.text.slice(0, 90)}…` : p.text) : `Photo ${i ? 'B' : 'A'}`, after: formatDate(p.date) }))} />}
+      {r.mode === 'lieu' && <PickRemote key={game.n} game={game} me={me} other={other} mine={mine} theirs={theirs} answer={answer}
+        question="Où était-ce ?" right={r.right} photo={r.photo}
+        options={r.options.map((o) => ({ value: o, label: o }))} />}
+      {game.revealed
+        ? <GameFooter nextLabel="Manche suivante" onNext={() => goTo(r.mode)} onEnd={end} />
+        : <button className="link-btn quiet" onClick={end}>Terminer la partie</button>}
+    </div>
+  );
+};
+
+/** Photo mystère à distance : chacun rend la photo plus nette de son côté, et dit quand il la reconnaît. */
+const PhotoRemote: React.FC<{ r: Extract<SouvenirRound, { mode: 'photo' }>; game: LiveGame; me: string; other: string; mine?: SouvenirAnswer; answer: (a: SouvenirAnswer) => void }> = ({
+  r, game, me, other, mine, answer,
+}) => {
+  const [level, setLevel] = useState(0);
+  const [loaded, setLoaded] = useState(false);
+  const revealed = game.revealed;
+  const points = BLUR_LEVELS.length - 1 - level;
+  const result = (p: string) => {
+    const pts = souvenirPoints(r, game.answers[p] as SouvenirAnswer);
+    return <p key={p} className="muted" style={{ margin: 0 }}><strong className="ink">{p === me ? 'Toi' : p}</strong> : {pts ? `reconnue (+${pts})` : 'pas trouvée'}</p>;
+  };
+  return (
+    <div className="stack">
+      <div style={{ borderRadius: 'var(--radius-md)', overflow: 'hidden', height: 260, background: 'var(--paper2)', position: 'relative' }}>
+        <img src={r.photo.url} alt="" onLoad={() => setLoaded(true)} style={{
+          width: '100%', height: '100%', objectFit: 'cover', display: 'block', opacity: loaded ? 1 : 0,
+          filter: revealed ? 'none' : `blur(${BLUR_LEVELS[level]}px)`, transform: revealed ? 'none' : 'scale(1.1)',
+          transition: loaded ? 'filter 0.5s ease-out, transform 0.5s ease-out' : 'none',
+        }} />
+        {!loaded && <span className="muted small" style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Chargement…</span>}
+      </div>
+      {revealed ? (
+        <div className="stack-sm">
+          {r.photo.text && <p className="ink" style={{ margin: 0 }}>{r.photo.text}</p>}
+          <p className="muted small" style={{ margin: 0 }}>{formatDate(r.photo.date)}{r.photo.location ? `, ${r.photo.location}` : ''}</p>
+          {result(me)}{result(other)}
+        </div>
+      ) : mine ? (
+        <WaitOther other={other} done={game.answered.includes(other)} />
+      ) : (
+        <div className="stack-sm">
+          <p className="muted" style={{ margin: 0 }}>{me}, tu reconnais ce moment ? Il vaut {points} point{points > 1 ? 's' : ''}.</p>
+          {points > 0 && <PrimaryBtn onClick={() => answer({ points })}>Je la reconnais (+{points})</PrimaryBtn>}
+          {level < BLUR_LEVELS.length - 1
+            ? <Button variant="secondary" full onClick={() => setLevel((l) => l + 1)}>Rendre plus net</Button>
+            : <Button variant="secondary" full onClick={() => answer({ points: 0 })}>Je ne trouve pas</Button>}
+        </div>
+      )}
+    </div>
+  );
+};
+
+/** Chronologie et « Où était-ce ? » à distance : chacun choisit, puis on compare. */
+const PickRemote: React.FC<{
+  game: LiveGame; me: string; other: string; mine?: SouvenirAnswer; theirs?: SouvenirAnswer; answer: (a: SouvenirAnswer) => void;
+  question: string; right: string; photo?: SPhoto; options: { value: string; label: string; photo?: SPhoto; after?: string }[];
+}> = ({ game, me, other, mine, theirs, answer, question, right, photo, options }) => {
+  const revealed = game.revealed;
+  return (
+    <div className="stack">
+      <p className="muted" style={{ margin: 0 }}>{me}, {question.charAt(0).toLowerCase() + question.slice(1)}</p>
+      {photo?.url && <img src={photo.url} alt="" style={{ width: '100%', maxHeight: 200, objectFit: 'cover', borderRadius: 'var(--radius-md)' }} />}
+      {photo?.text && <p className="prompt-box">{photo.text}</p>}
+      <div className={options.some((o) => o.photo) ? 'stack-sm' : 'option-grid'}>
+        {options.map((o) => {
+          const who = revealed ? [mine?.pick === o.value ? 'toi' : '', theirs?.pick === o.value ? other : ''].filter(Boolean) : [];
+          const cls = revealed ? (o.value === right ? ' good' : who.length ? ' bad' : '') : mine?.pick === o.value ? ' selected' : '';
+          return (
+            <button key={o.value} className={`choice${cls}`} disabled={!!mine} onClick={() => answer({ pick: o.value })}
+              style={o.photo ? { textAlign: 'left', display: 'flex', gap: 12, alignItems: 'center', fontWeight: 500 } : undefined}>
+              {o.photo?.url && <img src={o.photo.url} alt="" style={{ width: o.photo.text ? 52 : 110, height: o.photo.text ? 52 : 110, borderRadius: 10, objectFit: 'cover', flexShrink: 0 }} />}
+              <span style={{ flex: 1 }}>
+                {o.label}
+                {revealed && o.after && <span className="muted small" style={{ display: 'block', marginTop: 4 }}>{o.after}</span>}
+                {who.length > 0 && <span className="muted small" style={{ display: 'block', marginTop: 4 }}>Choisi par {who.join(' et ')}</span>}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {!revealed && mine && <WaitOther other={other} done={game.answered.includes(other)} />}
+      {!revealed && !mine && game.answered.includes(other) && <p className="muted small" style={{ margin: 0 }}>{other} a déjà répondu.</p>}
+    </div>
   );
 };
 

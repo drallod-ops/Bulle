@@ -82,11 +82,12 @@ export const DEFAULT_GAMES: (Game & { duree: Duree[]; distance?: boolean; scored
   {
     id: 'tu-preferes',
     name: 'Tu préfères…',
-    description: 'Chacun choisit en secret. Combien de fois êtes-vous en phase ?',
+    description: 'Chacun choisit pour lui et devine le choix de l’autre. Qui connaît le mieux l’autre ?',
     icon: 'Split',
     enabled: true,
     duree: ['rapide', 'moyen'],
-    scored: 'coop',
+    distance: true,
+    scored: 'versus',
   },
   {
     id: 'verset',
@@ -104,6 +105,7 @@ export const DEFAULT_GAMES: (Game & { duree: Duree[]; distance?: boolean; scored
     icon: 'Images',
     enabled: true,
     duree: ['moyen', 'soiree'],
+    distance: true,
   },
   {
     id: 'je-pense',
