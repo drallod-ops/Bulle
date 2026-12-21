@@ -913,7 +913,7 @@ type SouvenirRound =
   | { mode: 'photo'; photo: SPhoto }
   | { mode: 'chrono'; a: SPhoto; b: SPhoto; first: string }
   | { mode: 'lieu'; photo: SPhoto; right: string; options: string[] };
-type SouvenirAnswer = { points?: number; pick?: string };
+type SouvenirAnswer = { points?: number; pick?: string; /** Temps de réponse, compté sur chaque téléphone une fois les photos affichées. */ ms?: number };
 
 const toSPhoto = (m: Memory): SPhoto => ({ id: m.id, url: m.photo_url, text: m.text || '', date: (m.date || m.created_at || '').slice(0, 10), location: m.location?.trim() || undefined });
 
@@ -941,16 +941,20 @@ function makeSouvenirRound(mode: SouvenirMode, items: Memory[], seen: string[]):
   return { mode, photo: toSPhoto(m), right, options: shuffle([right, ...nearbyPlaces(right, located)]) };
 }
 
-function souvenirPoints(r: SouvenirRound, a?: SouvenirAnswer): number {
+const isRight = (r: SouvenirRound, a?: SouvenirAnswer) =>
+  !!a && (r.mode === 'chrono' ? a.pick === r.first : r.mode === 'lieu' ? a.pick === r.right : false);
+
+/** Chronologie et « Où était-ce ? » : 2 points si c'est juste, et 1 de plus pour le plus rapide quand vous avez juste tous les deux. */
+function souvenirPoints(r: SouvenirRound, a?: SouvenirAnswer, b?: SouvenirAnswer): number {
   if (!a) return 0;
   if (r.mode === 'photo') return a.points || 0;
-  if (r.mode === 'chrono') return a.pick === r.first ? 1 : 0;
-  return a.pick === r.right ? 1 : 0;
+  if (!isRight(r, a)) return 0;
+  return isRight(r, b) && (a.ms ?? Infinity) < (b!.ms ?? Infinity) ? 3 : 2;
 }
 
 function souvenirScores(rounds: { round: SouvenirRound; answers: Record<string, SouvenirAnswer> }[], players: [string, string]) {
   const s: Record<string, number> = { [players[0]]: 0, [players[1]]: 0 };
-  for (const { round, answers } of rounds) for (const p of players) s[p] += souvenirPoints(round, answers[p]);
+  for (const { round, answers } of rounds) players.forEach((p, i) => { s[p] += souvenirPoints(round, answers[p], answers[players[1 - i]]); });
   return s;
 }
 
@@ -1000,10 +1004,10 @@ const SouvenirsRemote: React.FC<LiveCtx & { items: Memory[] }> = ({ game, me, ot
       {missing && <p className="muted small" style={{ margin: 0 }}>Pas assez de photos pour « {SOUVENIR_LABELS[missing]} ».</p>}
       <ScoreStrip scores={souvenirScores(rounds, players)} />
       {r.mode === 'photo' && <PhotoRemote key={game.n} r={r} game={game} me={me} other={other} mine={mine} answer={answer} />}
-      {r.mode === 'chrono' && <PickRemote key={game.n} game={game} me={me} other={other} mine={mine} theirs={theirs} answer={answer}
+      {r.mode === 'chrono' && <PickRemote key={game.n} game={game} me={me} other={other} mine={mine} theirs={theirs} answer={answer} round={r}
         question="Lequel est arrivé en premier ?" right={r.first}
         options={[r.a, r.b].map((p, i) => ({ value: p.id, photo: p, label: p.text ? (p.text.length > 90 ? `${p.text.slice(0, 90)}…` : p.text) : `Photo ${i ? 'B' : 'A'}`, after: formatDate(p.date) }))} />}
-      {r.mode === 'lieu' && <PickRemote key={game.n} game={game} me={me} other={other} mine={mine} theirs={theirs} answer={answer}
+      {r.mode === 'lieu' && <PickRemote key={game.n} game={game} me={me} other={other} mine={mine} theirs={theirs} answer={answer} round={r}
         question="Où était-ce ?" right={r.right} photo={r.photo}
         options={r.options.map((o) => ({ value: o, label: o }))} />}
       {/* Toujours au même endroit, dès le début de la manche. */}
@@ -1065,22 +1069,30 @@ const PhotoRemote: React.FC<{ r: Extract<SouvenirRound, { mode: 'photo' }>; game
 /** Chronologie et « Où était-ce ? » à distance : chacun choisit, puis on compare. */
 const PickRemote: React.FC<{
   game: LiveGame; me: string; other: string; mine?: SouvenirAnswer; theirs?: SouvenirAnswer; answer: (a: SouvenirAnswer) => void;
-  question: string; right: string; photo?: SPhoto; options: { value: string; label: string; photo?: SPhoto; after?: string }[];
-}> = ({ game, me, other, mine, theirs, answer, question, right, photo, options }) => {
+  round: SouvenirRound; question: string; right: string; photo?: SPhoto; options: { value: string; label: string; photo?: SPhoto; after?: string }[];
+}> = ({ game, me, other, mine, theirs, answer, round, question, right, photo, options }) => {
   const revealed = game.revealed;
+  // Le chrono repart à chaque photo affichée : une connexion lente ne désavantage personne.
+  const shownAt = useRef(performance.now());
+  const onPhoto = () => { shownAt.current = performance.now(); };
+  const result = (label: string, a?: SouvenirAnswer, b?: SouvenirAnswer) => {
+    const pts = souvenirPoints(round, a, b);
+    const time = a?.ms != null ? `, en ${(a.ms / 1000).toFixed(1).replace('.', ',')} s` : '';
+    return <p className="muted" style={{ margin: 0 }}><strong className="ink">{label}</strong> : {pts ? 'juste' : 'raté'}{time}{pts === 3 ? ', le plus rapide' : ''}{pts ? ` (+${pts})` : ''}</p>;
+  };
   return (
     <div className="stack">
-      <p className="muted" style={{ margin: 0 }}>{me}, {question.charAt(0).toLowerCase() + question.slice(1)}</p>
-      {photo?.url && <img src={photo.url} alt="" style={{ width: '100%', maxHeight: 200, objectFit: 'cover', borderRadius: 'var(--radius-md)' }} />}
+      <p className="muted" style={{ margin: 0 }}>{me}, {question.charAt(0).toLowerCase() + question.slice(1)} Bonus au plus rapide.</p>
+      {photo?.url && <img src={photo.url} alt="" onLoad={onPhoto} style={{ width: '100%', maxHeight: 200, objectFit: 'cover', borderRadius: 'var(--radius-md)' }} />}
       {photo?.text && <p className="prompt-box">{photo.text}</p>}
       <div className={options.some((o) => o.photo) ? 'stack-sm' : 'option-grid'}>
         {options.map((o) => {
           const who = revealed ? [mine?.pick === o.value ? 'toi' : '', theirs?.pick === o.value ? other : ''].filter(Boolean) : [];
           const cls = revealed ? (o.value === right ? ' good' : who.length ? ' bad' : '') : mine?.pick === o.value ? ' selected' : '';
           return (
-            <button key={o.value} className={`choice${cls}`} disabled={!!mine} onClick={() => answer({ pick: o.value })}
+            <button key={o.value} className={`choice${cls}`} disabled={!!mine} onClick={() => answer({ pick: o.value, ms: Math.round(performance.now() - shownAt.current) })}
               style={o.photo ? { textAlign: 'left', display: 'flex', gap: 12, alignItems: 'center', fontWeight: 500 } : undefined}>
-              {o.photo?.url && <img src={o.photo.url} alt="" style={{ width: o.photo.text ? 52 : 110, height: o.photo.text ? 52 : 110, borderRadius: 10, objectFit: 'cover', flexShrink: 0 }} />}
+              {o.photo?.url && <img src={o.photo.url} alt="" onLoad={onPhoto} style={{ width: o.photo.text ? 52 : 110, height: o.photo.text ? 52 : 110, borderRadius: 10, objectFit: 'cover', flexShrink: 0 }} />}
               <span style={{ flex: 1 }}>
                 {o.label}
                 {revealed && o.after && <span className="muted small" style={{ display: 'block', marginTop: 4 }}>{o.after}</span>}
@@ -1090,6 +1102,7 @@ const PickRemote: React.FC<{
           );
         })}
       </div>
+      {revealed && <div className="stack-sm">{result('Toi', mine, theirs)}{result(other, theirs, mine)}</div>}
       {!revealed && mine && <WaitOther other={other} done={game.answered.includes(other)} />}
     </div>
   );
