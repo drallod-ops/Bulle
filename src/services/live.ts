@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { call, config } from './api';
 
-export type LiveGameId = 'tu-preferes' | 'souvenirs';
+export type LiveGameId = 'souvenirs';
 export interface LiveRound<R = any, A = any> { round: R; answers: Record<string, A> }
 export interface LiveGame<R = any, A = any> {
   id: string;

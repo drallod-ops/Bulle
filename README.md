@@ -47,7 +47,7 @@ src/
 
 Éditer les fichiers de `content/` puis pousser sur GitHub : le site se redéploie tout seul.
 
-- `tupreferes.txt` : une ligne = `option A | option B`.
+- `tupreferes.txt` : `# Famille`, puis `## Thème | icône`, puis une question par ligne = `question pour soi | question sur l'autre ({X} = son prénom) | 4 réponses`. Six questions par thème.
 - `chronomots.txt` : une ligne = un mot ; `# Catégorie` commence une nouvelle catégorie.
 - `versets.txt` : une ligne = `référence | texte | mot caché | 3 mots leurres | 3 références leurres` (Louis Segond 1910). Le mot doit apparaître une seule fois dans le texte, et les leurres doivent être crédibles.
 - `jepense.txt` : idées pour « Je pense à… », une par ligne ; `# Catégorie` commence une nouvelle catégorie.
@@ -73,11 +73,15 @@ Les défis de la semaine se trient de la même façon (onglet « Défis » du je
 
 Un récit est un instant avec un titre, des photos de l'album Immich « TS » (`immich_ids`, affichées en direct, jamais copiées) et la version de l'autre (`voices`). Le Sofa propose de raconter chaque journée d'au moins 6 photos (date de prise de vue) et rappelle les dates clés la veille (réglées dans « Vous deux »).
 
-## Jouer à distance (serveur maison uniquement)
+## Tu préfères
 
-« Tu préfères » et « Nos souvenirs » se jouent sur un seul téléphone (on se le passe) ou à distance, chacun sur le sien. À distance : l'un lance la partie, l'autre reçoit une notification et un bandeau « Rejoindre » dans l'app. Sans réponse au bout de 5 minutes, la partie s'annule. Vous répondez en même temps ; les réponses se dévoilent quand les deux ont répondu. Dans « Tu préfères », chacun donne son choix et devine celui de l'autre (1 point par bonne devinette).
+Chacun joue quand il veut, sans notification : ses réponses d'abord, puis celles qu'il devine chez l'autre. Les réponses sont rangées dans `settings` (`tp:<thème>:<prénom>`), et le résultat s'ouvre quand les deux ont joué. L'accueil et la vignette du jeu signalent ce qui attend. Si l'autre est dans un thème au même moment, un bandeau « Rejoindre » apparaît (action `tpHere`, serveur maison uniquement). Les thèmes perso s'ajoutent dans le jeu (« Ajouter des thèmes perso », même format que `tupreferes.txt`) et restent dans les données (`perso_quiz`), jamais dans le code.
 
-La partie est gardée en mémoire par le serveur (actions `liveStart`, `liveJoin`, `liveAnswer`, `liveNext`, `liveEnd`, `liveGet`) : un redémarrage l'efface. Sur la version de test, le choix « à distance » n'apparaît pas.
+## Jouer en direct (serveur maison uniquement)
+
+« Nos souvenirs » se joue en direct, chacun sur son téléphone : l'un invite, l'autre reçoit une notification et un bandeau « Rejoindre ». Sans réponse au bout de 5 minutes, la partie s'annule. Les réponses se dévoilent quand les deux ont répondu.
+
+La partie est gardée en mémoire par le serveur (actions `liveStart`, `liveJoin`, `liveAnswer`, `liveNext`, `liveEnd`, `liveGet`) : un redémarrage l'efface. Ce jeu n'est pas disponible sur la version de test.
 
 ## Notifications (serveur maison uniquement)
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Palette, HandHeart, MessageCircleHeart, Target, Sparkles, Image as ImageIcon, ChevronRight, Heart, PencilLine } from 'lucide-react';
+import { Palette, HandHeart, MessageCircleHeart, Target, Sparkles, Image as ImageIcon, ChevronRight, Heart, PencilLine, Split } from 'lucide-react';
 import { useMemoryStore } from '../stores/memoryStore';
 import { useBucketStore } from '../stores/bucketStore';
 import { usePrayerStore } from '../stores/prayerStore';
@@ -13,6 +13,7 @@ import { questionOfDay, dailyAnswers, defiOfWeek, defiDone } from '../services/d
 import { stablePick, todayKey, formatDate } from '../services/time';
 import { useAlbum, albumPhotoUrl, memoryPhotos, daysToTell } from '../services/album';
 import { upcomingKeyDate } from '../services/keyDates';
+import { quizPending } from '../services/quiz';
 import { NotificationsNudge } from '../components/Notifications';
 
 interface HomeProps {
@@ -148,6 +149,8 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
   const keyDate = upcomingKeyDate();
   const keyDateDay = keyDate ? (keyDate.when === 'demain' ? todayKey(new Date(Date.now() + 86400000)) : day) : null;
 
+  const quiz = quizPending();
+
   const answers = dailyAnswers();
   const qdjStatus = answers[me]
     ? other && answers[other] ? 'Vos deux réponses sont là' : `En attente de ${other}`
@@ -246,6 +249,12 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
           onClick={() => onNavigate('adeux', 'question-du-jour')} />
         <TodayCard icon={<Target size={18} />} color={CONTEXT.adeux} label="Le défi de la semaine" status={defiStatus}
           text={defiOfWeek(undefined, customDefis.map((d) => d.text))} onClick={() => onNavigate('adeux', 'defi-semaine')} />
+        {quiz.length > 0 && (
+          <TodayCard icon={<Split size={18} />} color={CONTEXT.adeux} label="Tu préfères"
+            text={quiz[0].kind === 'play' ? `${other} a joué à « ${quiz[0].theme.title} ». À toi !` : `« ${quiz[0].theme.title} » : les résultats sont là`}
+            status={quiz.length > 1 ? `Et ${quiz.length - 1} autre${quiz.length > 2 ? 's' : ''} thème${quiz.length > 2 ? 's' : ''} en attente` : undefined}
+            onClick={() => onNavigate('adeux', `tu-preferes:${quiz[0].theme.id}`)} />
+        )}
         {third === 'priere' && prayerOfDay && (
           <TodayCard icon={<HandHeart size={18} />} color={CONTEXT.priere} label="Prions pour" text={prayerOfDay.title} onClick={() => onNavigate('priere')} />
         )}

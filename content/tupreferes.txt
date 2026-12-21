@@ -1,60 +1,89 @@
-Un week-end à la montagne | Un week-end à la mer
-Un petit-déjeuner au lit | Un dîner aux chandelles
-Revivre notre premier rendez-vous | Voir notre vie dans dix ans
-Une soirée film sous un plaid | Une soirée jeux de société
-Un voyage organisé à la minute près | Un voyage improvisé au jour le jour
-Ne plus jamais cuisiner | Ne plus jamais faire la vaisselle
-Une maison à la campagne | Un appartement en plein centre-ville
-Recevoir une lettre manuscrite | Recevoir une surprise inattendue
-Chanter à tue-tête en voiture | Danser dans la cuisine
-Un road trip en van | Une croisière
-Fêter un anniversaire en grand comité | Le fêter juste tous les deux
-Se lever avec le soleil | Veiller sous les étoiles
-Apprendre une langue ensemble | Apprendre un instrument ensemble
-Un pique-nique au parc | Un brunch au restaurant
-Un dimanche sans programme | Un dimanche plein d'activités
-Planter un potager | Adopter un animal
-Une randonnée au lever du jour | Une balade au coucher du soleil
-Une soirée crêpes | Une soirée pizza maison
-Visiter un musée | Visiter un marché local
-Recevoir des amis à la maison | Être invités chez des amis
-Un hiver sous la neige | Un été sous le soleil
-Un compliment en public | Un compliment en tête-à-tête
-Une semaine loin de tout | Trois week-ends dans l'année
-Cuisiner un plat inconnu | Refaire notre plat préféré
-Une journée de bénévolat ensemble | Une journée spa ensemble
-Le premier café du matin | La dernière tisane du soir
-Vivre sans télévision | Vivre sans musique
-Toujours arriver en avance | Toujours arriver pile à l'heure
-Un culte à la maison avec des amis | Un grand rassemblement de louange
-Lire la Bible le matin | Lire la Bible le soir
-Prier à voix haute | Prier en silence
-Une chambre très rangée | Une cuisine très rangée
-Un film qui fait pleurer | Un film qui fait rire aux éclats
-Faire les courses une fois par mois | Un peu tous les jours
-Un voyage en train de nuit | Un vol direct
-Vivre près de nos familles | Vivre près de nos amis
-Une soirée karaoké | Une soirée quiz
-Recevoir un cadeau fait main | Recevoir un cadeau très attendu
-Une grande maison à rénover | Une petite maison déjà parfaite
-Un été sans vacances mais plein de week-ends | Un mois entier de vacances
-Savoir lire dans les pensées | Pouvoir se téléporter
-Ne plus jamais avoir froid | Ne plus jamais avoir chaud
-Un repas gastronomique | Un kebab au bord de l'eau
-Écrire un livre ensemble | Composer une chanson ensemble
-Décorer pour Noël dès novembre | Décorer la veille de Noël
-Un dîner chez nos parents | Un dîner chez des amis
-Faire du camping | Dormir dans un château
-Être réveillés par la pluie | Être réveillés par les oiseaux
-Gagner au loto | Trouver le métier de nos rêves
-Une soirée improvisée | Une soirée préparée pendant des semaines
-Voyager en Afrique | Voyager en Amérique du Sud
-Avoir un grand jardin | Avoir une grande terrasse
-Une maison pleine d'enfants | Une maison calme et paisible
-Une tradition de Noël | Une tradition d'anniversaire
-Partir sans valise | Partir avec trois valises
-Le chocolat noir | Le chocolat au lait
-Tout ranger tout de suite | Tout ranger le dimanche
-Une semaine sans sucre | Une semaine sans café
-Regarder un match ensemble | Aller au cinéma ensemble
-Un pull de Noël assorti | Un tee-shirt assorti en vacances
+# Romance
+## Rendez-vous raté | umbrella
+Le resto a perdu la réservation. Tu fais quoi ? | Le resto a perdu la réservation. {X} fait quoi ? | Je négocie avec le serveur | Kebab sur un banc | On rentre cuisiner | Je pars au hasard dans la rue
+Quel détail peut gâcher ta soirée ? | Quel détail peut gâcher la soirée de {X} ? | Avoir froid | Attendre trop longtemps | Une table trop bruyante | Des chaussures qui font mal
+On est bloqués deux heures dans un ascenseur. Tu proposes quoi ? | Bloqués deux heures dans un ascenseur, {X} propose quoi ? | Un jeu de questions | Une sieste | Chanter | Un plan d'évasion
+Un fou rire incontrôlable : le pire moment, pour toi ? | Un fou rire incontrôlable : le pire moment, pour {X} ? | Pendant une prière | En plein film | Face à un serveur | Au téléphone avec la famille
+Une soirée ratée devient un bon souvenir grâce à quoi, pour toi ? | Pour {X}, une soirée ratée devient un bon souvenir grâce à quoi ? | Une bonne blague | Un dessert | Une vraie discussion | La photo ridicule
+Tu as une tache énorme sur ton haut. Ta réaction ? | {X} a une tache énorme sur son haut. Sa réaction ? | Veste fermée toute la soirée | En rire avec tout le monde | Frotter aux toilettes | Acheter un autre haut
+## Petites attentions | heart
+Quel geste minuscule te touche le plus ? | Quel geste minuscule touche le plus {X} ? | Un verre d'eau apporté | Mon téléphone mis à charger | La dernière part laissée | Un message sans raison
+Tu trouves un mot caché. Où préfères-tu ? | Où {X} préférerait trouver un mot caché ? | Dans une poche de manteau | Dans le frigo | Dans un livre | Sur le miroir
+Quel cadeau à moins de 5 € te ferait le plus plaisir ? | Quel cadeau à moins de 5 € ferait le plus plaisir à {X} ? | Un goûter d'enfance | Une fleur seule | Une photo imprimée | Un objet absurde
+Quel compliment préfères-tu entendre ? | Quel compliment {X} préfère entendre ? | Avec toi, je suis en paix | Tu me fais trop rire | Je t'admire | Tu es irrésistible aujourd'hui
+Tu reçois une heure rien que pour toi. Tu en fais quoi ? | {X} reçoit une heure rien que pour soi. Pour quoi faire ? | Dormir | Marcher sans but | Finir un truc en retard | Ne rien décider du tout
+Quelle attention te mettrait mal à l'aise ? | Quelle attention mettrait {X} mal à l'aise ? | Une chanson en public | Un cadeau très cher | Une fête surprise | Un long discours sur moi
+# Personnalité
+## Sous la surface | waves
+Qu'est-ce qui te fatigue le plus vite ? | Qu'est-ce qui fatigue le plus vite {X} ? | Parler de la pluie et du beau temps | Attendre une décision | Le désordre | Faire semblant d'aller bien
+Quand tu te tais, c'est souvent parce que… | Quand {X} se tait, c'est souvent parce que… | Je réfléchis | Quelque chose m'a fait mal | J'ai juste faim | Je choisis mes mots
+Quelle petite victoire te fait le plus de bien ? | Quelle petite victoire fait le plus de bien à {X} ? | Avoir réparé quelque chose | Avoir osé dire non | Avoir fini en avance | Avoir fait rire quelqu'un
+Quel conseil as-tu le plus de mal à suivre ? | Quel conseil {X} a le plus de mal à suivre ? | Lâche prise | Demande de l'aide | Dors plus | Dis ce que tu ressens
+Que voudrais-tu qu'on remarque chez toi plus souvent ? | Qu'est-ce que {X} voudrait qu'on remarque plus souvent ? | Mes efforts discrets | Mon humour | Ma patience | Mes idées
+Quelle peur te ressemble le plus ? | Quelle peur ressemble le plus à {X} ? | Décevoir | Rater une occasion | Être un poids | Que tout change trop vite
+## Si tu étais… | shapes
+Si tu étais un bruit, lequel ? | Si {X} était un bruit, lequel ? | La pluie sur une vitre | Une cocotte qui siffle | Un rire derrière une porte | Une notification
+Si tu étais un moment de la journée ? | Si {X} était un moment de la journée ? | 6 h, tout est calme | Midi pile, à table | 17 h, l'heure du goûter | Minuit passé
+Si tu étais une pièce de la maison ? | Si {X} était une pièce de la maison ? | La cuisine animée | Le grenier à souvenirs | Le balcon | L'entrée toujours ouverte
+Si tu étais un objet perdu, on te retrouverait où ? | Si {X} était un objet perdu, ce serait où ? | Sous le canapé | Dans la poche d'un autre | Là où on a déjà cherché | Dans le frigo
+Si tu étais un panneau de signalisation ? | Si {X} était un panneau de signalisation ? | Sens interdit | Priorité à droite | Aire de repos | Virages dangereux
+Si tu étais une météo ? | Si {X} était une météo ? | Grand soleil avec du vent | Brume qui se lève | Orage d'été, bref et bruyant | Neige silencieuse
+## Petites manies | fingerprint
+Quelle manie des autres t'agace en secret ? | Quelle manie des autres agace {X} en secret ? | Mâcher fort | Ne pas répondre aux messages | Laisser les placards ouverts | Raconter la fin des films
+Un message vocal de quatre minutes arrive. Ta réaction ? | {X} reçoit un message vocal de quatre minutes. Sa réaction ? | Écouter en accéléré | Plus tard, donc jamais | Répondre par un vocal plus long | Demander un résumé
+Il reste une seule chose à la fin du repas. Laquelle gardes-tu exprès ? | Qu'est-ce que {X} garde exprès pour la fin du repas ? | La meilleure bouchée | Un peu de sauce | La boisson | Rien, tout y passe
+Combien de réveils te faut-il vraiment ? | Combien de réveils faut-il vraiment à {X} ? | Un seul | Trois, à cinq minutes d'écart | Aucun | Une personne qui insiste
+Tu arrives en avance. Tu fais quoi ? | {X} arrive en avance. Pour faire quoi ? | Le tour du quartier | Mon téléphone, tranquille | J'entre quand même | En avance ? Impossible
+Que gardes-tu « au cas où » ? | Qu'est-ce que {X} garde « au cas où » ? | Des câbles | Des sacs et des boîtes | Des vêtements jamais remis | Des captures d'écran
+# Fun
+## Île déserte | palmtree
+Tu échoues sur une île. Ta première action ? | {X} échoue sur une île. Sa première action ? | Explorer | Construire un abri | Écrire SOS | Faire une sieste au soleil
+Quel objet inutile emporterais-tu quand même ? | Quel objet inutile {X} emporterait quand même ? | Un oreiller | Du parfum | Un jeu de cartes | Une bouteille de sauce piquante
+Au bout d'un mois, qu'est-ce qui te manque le plus ? | Au bout d'un mois, qu'est-ce qui manque le plus à {X} ? | La musique | Une vraie douche | Le bruit des gens | Le pain
+Quel serait ton rôle dans le groupe de survivants ? | Quel serait le rôle de {X} dans le groupe de survivants ? | Aux commandes, malgré moi | Cuisine et moral | Le plan bizarre, c'est moi | Calmer les disputes
+Un bateau arrive. Ta réaction ? | Un bateau arrive. La réaction de {X} ? | Courir dans l'eau | Se méfier d'abord | Rester un jour de plus | Ranger le camp avant
+À quel animal parlerais-tu en premier ? | À quel animal {X} parlerait en premier ? | Un crabe | Un perroquet | Une tortue | Un singe voleur
+## Road trip | car
+Quel est ton vrai rôle en voiture ? | Quel est le vrai rôle de {X} en voiture ? | Je conduis | Je choisis la musique | Je gère les snacks | Je dors au bout de dix minutes
+Le GPS se trompe. Ta réaction ? | Le GPS se trompe. La réaction de {X} ? | Le suivre quand même | Improviser | Demander à quelqu'un | S'arrêter manger en attendant
+Où t'arrêterais-tu sans hésiter ? | Où {X} s'arrêterait sans hésiter ? | Un marché de village | Un point de vue | Un musée absurde | Une station avec un bon café
+Quelle règle imposes-tu dans la voiture ? | Quelle règle {X} impose dans la voiture ? | Interdit de se taire | Interdit de manger salissant | Pause toutes les heures | Pas de règles
+Avec 300 € et trois jours, on part… | Avec 300 € et trois jours, {X} veut partir… | Vers la mer, sans réserver | Dans une ville jamais citée | À la montagne, sans réseau | Chez des amis loin
+Quel imprévu t'amuserait le plus ? | Quel imprévu amuserait le plus {X} ? | Un mariage d'inconnus où on est invités | Une nuit dans la voiture | Une route coupée par des moutons | Un auto-stoppeur bavard
+## Fin du monde | rocket
+Il reste 24 heures. Tu commences par quoi ? | Il reste 24 heures. {X} commence par quoi ? | Appeler tout le monde | Un repas gigantesque | Prier au calme | Faire comme si de rien n'était
+Des extraterrestres débarquent. Tu leur montres quoi en premier ? | Des extraterrestres débarquent. {X} leur montre quoi en premier ? | Un marché | Une chorale | La mer | Un groupe WhatsApp de famille
+Une place dans une fusée, sans retour. Ta réaction ? | Une place dans une fusée, sans retour. La réaction de {X} ? | Oui, si on part à deux | Non, direct | Ça dépend de ce qu'on y mange | Donner la place
+Que sauverais-tu pour le futur ? | Qu'est-ce que {X} sauverait pour le futur ? | Les recettes de famille | Les photos | Toutes les musiques | Les blagues nulles
+Plus aucun écran sur Terre. Ta réaction ? | Plus aucun écran sur Terre. La réaction de {X} ? | Enfin | Panique polie | Je me mets au jardinage | Je m'ennuie en une heure
+On rebâtit une ville. Tu t'occupes de quoi ? | On rebâtit une ville. {X} s'occupe de quoi ? | Des maisons | Des fêtes | Des règles | Des écoles
+## Superpouvoirs | zap
+Quel pouvoir minuscule choisis-tu ? | Quel pouvoir minuscule choisit {X} ? | Toujours trouver une place assise | Ne plus jamais perdre ses clés | Réchauffer un plat à la main | Savoir quand on parle de moi
+Quel serait le prix à payer acceptable pour voler ? | Pour voler, quel prix {X} accepterait de payer ? | Avoir toujours un peu froid | Voler très lentement | Seulement le mardi | Faire un bruit ridicule
+Tu deviens invisible une heure. Où vas-tu ? | {X} devient invisible une heure. Pour aller où ? | Dans les cuisines d'un grand resto | Écouter ce qu'on dit de moi | Dans un avion, en première | Nulle part, je fais une sieste
+Quel don choisirais-tu ? | Quel don {X} choisirait ? | Toutes les langues, avec un accent terrible | Les animaux, mais ils se plaignent | Les bébés, mais pas les adultes | Les plantes, elles sont calmes
+Quelle serait ta faiblesse secrète ? | Quelle serait la faiblesse secrète de {X} ? | La faim | Le manque de sommeil | Les compliments | Le froid
+Ton costume, c'est… | Le costume de {X}, c'est… | Un jogging noir | Une cape trop longue | Une tenue impeccable | Aucun, personne ne doit savoir
+# Quotidien
+## Dimanche matin | coffee
+Quel réveil te met de bonne humeur ? | Quel réveil met {X} de bonne humeur ? | Une odeur de cuisine | Le silence complet | De la louange dans le salon | Un câlin sans parler
+On sonne à la porte à 9 h. Ta réaction ? | On sonne à la porte à 9 h. La réaction de {X} ? | Plus un bruit | Ouvrir en pyjama | Envoyer l'autre | S'habiller en vingt secondes
+Quelle corvée ferais-tu presque avec plaisir ? | Quelle corvée {X} ferait presque avec plaisir ? | La vaisselle | Trier un placard | Les courses | Le repassage devant une série
+Il pleut toute la journée. Ton vrai souhait ? | Il pleut toute la journée. Le vrai souhait de {X} ? | Sortir quand même | Rester en pyjama | Inviter des gens | Refaire la déco
+À 17 h, qu'est-ce qui te traverse l'esprit ? | À 17 h, qu'est-ce qui traverse l'esprit de {X} ? | Déjà ? | Et si on sortait ? | Lundi… | On mange quoi ce soir ?
+Si le week-end avait un jour de plus, il servirait à quoi ? | Pour {X}, un troisième jour de week-end servirait à quoi ? | Voir la famille | Un projet perso | Rien, justement | Une escapade
+## En cuisine | pot
+Tu passes à table avec une célébrité disparue. Que lui sers-tu ? | {X} reçoit une célébrité disparue à table. Au menu ? | Le plat de mon enfance | Un plat que je n'ai jamais tenté | Une livraison, sans avouer | Seulement des desserts
+Un plat est raté. Ta réaction ? | {X} rate un plat. Et ensuite ? | Le servir sans rien dire | Rajouter du piment | Commander à manger | Accuser la recette
+Quel goût te ressemble ? | Quel goût ressemble à {X} ? | Sucré-salé | Piquant | Acide, puis doux | Fumé
+Quel aliment défendrais-tu devant un tribunal ? | Quel aliment {X} défendrait devant un tribunal ? | L'ananas sur la pizza | La banane plantain | Le fromage qui sent fort | Le riz de la veille
+On ouvre un petit resto. Tu es… | On ouvre un petit resto. {X} s'occupe de quoi ? | Les fourneaux | L'accueil et les histoires | Les comptes | La déco et la musique
+Un seul repas par jour pendant une semaine : lequel gardes-tu ? | Un seul repas par jour : lequel garde {X} ? | Un énorme petit déjeuner | Un déjeuner qui dure | Le dîner | Un goûter géant à 16 h
+# Foi
+## Dans la Bible | book
+Dans quelle scène aurais-tu voulu être simple témoin ? | Dans quelle scène {X} aurait voulu être simple témoin ? | La mer qui s'ouvre | Les noces de Cana | Le tombeau vide | La tempête apaisée
+Sur l'arche de Noé, quel est ton travail ? | Sur l'arche de Noé, quel est le travail de {X} ? | Nourrir les fauves | Calmer les disputes | Réparer les fuites | Guetter la terre
+Avec qui passerais-tu un après-midi ? | Avec qui {X} passerait un après-midi ? | Pierre, pour ses gaffes | Esther, pour son courage | David, pour la musique | Marthe, pour cuisiner
+Quelle attente t'aurait semblé la plus dure ? | Quelle attente aurait semblé la plus dure à {X} ? | Abraham et la promesse | Joseph en prison | Quarante ans de désert | Le samedi avant Pâques
+Jésus vient dîner ce soir. Ta réaction ? | Jésus vient dîner ce soir. La réaction de {X} ? | Ranger en panique | Préparer une liste de questions | Inviter les voisins | S'asseoir et écouter
+Dans quel moment pries-tu le plus naturellement ? | À quel moment {X} prie le plus naturellement ? | Dans les transports | En chantant | Quand ça déborde | Juste avant de dormir

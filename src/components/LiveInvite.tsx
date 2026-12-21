@@ -1,13 +1,17 @@
-// Bandeau « Untel t'invite à jouer » : visible tant que l'invitation attend.
+// Bandeau « Untel t'invite à jouer », ou « Untel joue à Tu préfères » quand l'autre y est déjà.
 // Vérifie toutes les 10 secondes quand l'app est ouverte (serveur maison uniquement).
 import React, { useEffect, useState } from 'react';
 import { config } from '../services/api';
 import { checkLive, liveGet, liveJoin, type LiveGame } from '../services/live';
+import { whereIsOther, quizThemes, quizEntry, otherPlayer, type QuizTheme } from '../services/quiz';
+import { X } from 'lucide-react';
 
-const NAMES: Record<string, string> = { 'tu-preferes': 'Tu préfères', souvenirs: 'Nos souvenirs' };
+const NAMES: Record<string, string> = { souvenirs: 'Nos souvenirs' };
 
-export const LiveInvite: React.FC<{ onJoin: (g: LiveGame) => void; hiddenId?: string | null }> = ({ onJoin, hiddenId }) => {
+export const LiveInvite: React.FC<{ onJoin: (g: LiveGame) => void; onJoinQuiz: (theme: string) => void; hiddenId?: string | null }> = ({ onJoin, onJoinQuiz, hiddenId }) => {
   const [invite, setInvite] = useState<LiveGame | null>(null);
+  const [quiz, setQuiz] = useState<QuizTheme | null>(null);
+  const [dismissed, setDismissed] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
 
   useEffect(() => {
@@ -17,6 +21,11 @@ export const LiveInvite: React.FC<{ onJoin: (g: LiveGame) => void; hiddenId?: st
       try {
         const g = await liveGet();
         if (alive) setInvite(g && g.status === 'waiting' && g.guest === config.me() ? g : null);
+        const where = await whereIsOther();
+        if (alive) {
+          setQuiz(quizThemes().find((t) => t.id === where && !quizEntry(t.id, config.me())) || null);
+          if (!where) setDismissed(null);
+        }
       } catch { /* hors ligne */ }
     };
     check();
@@ -25,8 +34,10 @@ export const LiveInvite: React.FC<{ onJoin: (g: LiveGame) => void; hiddenId?: st
     return () => { alive = false; clearInterval(id); document.removeEventListener('visibilitychange', check); };
   }, []);
 
-  if (!invite || invite.id === hiddenId) return null;
+  const showInvite = invite && invite.id !== hiddenId;
+  if (!showInvite && (!quiz || quiz.id === dismissed)) return null;
   const join = async () => {
+    if (!invite) return;
     setJoining(true);
     try {
       const g = await liveJoin(invite.id);
@@ -44,12 +55,22 @@ export const LiveInvite: React.FC<{ onJoin: (g: LiveGame) => void; hiddenId?: st
       borderRadius: 'var(--radius-md)', padding: '12px 14px', boxShadow: '0 8px 24px rgba(33,24,19,0.25)',
       display: 'flex', alignItems: 'center', gap: 12,
     }}>
-      <span style={{ flex: 1, fontSize: 15 }}>
-        <strong>{invite.host}</strong> t'invite à jouer à « {NAMES[invite.game] || invite.game} ».
-      </span>
-      <button className="choice" style={{ width: 'auto', padding: '8px 14px', fontWeight: 700 }} onClick={join} disabled={joining}>
-        {joining ? '…' : 'Rejoindre'}
-      </button>
+      {showInvite ? (
+        <>
+          <span style={{ flex: 1, fontSize: 15 }}>
+            <strong>{invite.host}</strong> t'invite à jouer à « {NAMES[invite.game] || invite.game} ».
+          </span>
+          <button className="choice" style={{ flex: 'none', padding: '8px 14px', fontWeight: 700 }} onClick={join} disabled={joining}>
+            {joining ? '…' : 'Rejoindre'}
+          </button>
+        </>
+      ) : quiz && (
+        <>
+          <span style={{ flex: 1, fontSize: 15 }}><strong>{otherPlayer()}</strong> joue à {`«\u00a0Tu préfères\u00a0»`} : {quiz.title}</span>
+          <button className="choice" style={{ flex: 'none', padding: '8px 14px', fontWeight: 700 }} onClick={() => { const id = quiz.id; setQuiz(null); onJoinQuiz(id); }}>Rejoindre</button>
+          <button className="icon-btn" aria-label="Pas maintenant" onClick={() => setDismissed(quiz.id)}><X size={18} /></button>
+        </>
+      )}
     </div>
   );
 };

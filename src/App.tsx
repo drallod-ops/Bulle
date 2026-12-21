@@ -363,7 +363,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
         </button>
       )}
       <UndoToast />
-      <LiveInvite onJoin={joinLive} hiddenId={joinedLive?.id} />
+      <LiveInvite onJoin={joinLive} onJoinQuiz={(theme) => { setInitialGame(`tu-preferes:${theme}:${Date.now()}`); setTab('adeux'); }} hiddenId={joinedLive?.id} />
       <QuickAdd
         isOpen={showQuickAdd}
         onClose={() => setShowQuickAdd(false)}

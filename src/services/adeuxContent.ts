@@ -9,7 +9,6 @@ import jePenseRaw from '../../content/jepense.txt?raw';
 import questionsRaw from '../../content/questions.txt?raw';
 import etSiRaw from '../../content/etsi.txt?raw';
 import defisRaw from '../../content/defis.txt?raw';
-import tuPreferesRaw from '../../content/tupreferes.txt?raw';
 import chronoMotsRaw from '../../content/chronomots.txt?raw';
 import versetsRaw from '../../content/versets.txt?raw';
 
@@ -82,7 +81,7 @@ export const DEFAULT_GAMES: (Game & { duree: Duree[]; distance?: boolean; scored
   {
     id: 'tu-preferes',
     name: 'Tu préfères…',
-    description: 'Chacun choisit pour lui et devine le choix de l’autre. Qui connaît le mieux l’autre ?',
+    description: 'Un thème, six questions. Réponds pour toi, puis devine les réponses de l’autre. Chacun joue quand il veut.',
     icon: 'Split',
     enabled: true,
     duree: ['rapide', 'moyen'],
@@ -152,11 +151,6 @@ export const QUI_CONNAIT_THEMES: Record<string, string[]> = parseThemedBlocks(qu
 export const ET_SI_QUESTIONS = parseLines(etSiRaw);
 
 export const DEFIS = parseLines(defisRaw);
-
-// Une ligne = "option A | option B".
-export const TU_PREFERES: [string, string][] = parseLines(tuPreferesRaw)
-  .map((l) => l.split('|').map((x) => x.trim()))
-  .filter((p) => p.length === 2 && p[0] && p[1]) as [string, string][];
 
 // Mots classés par catégorie (« # Catégorie » dans le fichier).
 export const CHRONO_CATEGORIES: Record<string, string[]> = (() => {

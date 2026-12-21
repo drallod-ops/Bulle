@@ -383,13 +383,23 @@ async function scheduledTick() {
 setInterval(() => scheduledTick().catch((e) => console.error('[push]', e.message)), 5 * 60 * 1000);
 setTimeout(() => scheduledTick().catch((e) => console.error('[push]', e.message)), 20 * 1000);
 
-// ─── Parties à distance (Tu préfères, Nos souvenirs) ──────────
+// ─── « Tu préfères » : qui est dans quel thème en ce moment ───
+// Gardé en mémoire seulement ; oublié au bout de 20 s sans nouvelles. Aucune notification.
+const HERE_MS = 20 * 1000;
+const hereNow = {};
+function tpHere(req) {
+  if (Object.prototype.hasOwnProperty.call(req, 'theme') && players().includes(req.name)) hereNow[req.name] = { theme: req.theme || null, at: Date.now() };
+  const o = hereNow[otherOf(req.name)];
+  return o && Date.now() - o.at < HERE_MS ? o.theme : null;
+}
+
+// ─── Parties en direct (Nos souvenirs) ────────────────────────
 // Une seule partie à la fois, gardée en mémoire (un redémarrage l'efface).
 // Chacun répond de son côté ; la réponse de l'autre n'est envoyée qu'une
 // fois que les deux ont répondu à la manche en cours.
 const LIVE_WAIT_MS = 5 * 60 * 1000; // l'invité a 5 minutes pour rejoindre
 const LIVE_IDLE_MS = 30 * 60 * 1000; // partie abandonnée au bout de 30 min sans réponse
-const LIVE_NAMES = { 'tu-preferes': 'Tu préfères', souvenirs: 'Nos souvenirs' };
+const LIVE_NAMES = { souvenirs: 'Nos souvenirs' };
 let live = null;
 
 const liveActive = () => live && (live.status === 'waiting' || live.status === 'playing');
@@ -542,6 +552,7 @@ function handle(req) {
     case 'pushStatus': return push.isSubscribed(req.endpoint);
     case 'pushTest': return push.notify(req.name, { title: 'Bulle', body: 'Les notifications marchent sur ce téléphone.', go: 'sofa' });
     case 'nudge': return nudge(req.name);
+    case 'tpHere': return tpHere(req);
     case 'liveGet': case 'liveStart': case 'liveJoin': case 'liveAnswer': case 'liveNext': case 'liveEnd': return liveHandle(req);
     default: throw new Error('Action inconnue : ' + req.action);
   }
