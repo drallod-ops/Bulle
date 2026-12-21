@@ -23,12 +23,14 @@ import { playersOrDefault } from '../services/settings';
 import { config, refresh, onRefresh, call } from '../services/api';
 import { useAlbum, albumPhotoUrl } from '../services/album';
 import {
-  questionOfDay, dailyAnswers, answerDay, dailyHistory, questionTon, canChangeQuestion, changeQuestion, waitingForMe,
+  questionOfDay, dailyAnswers, answerDay, dailyHistory, canChangeQuestion, changeQuestion, waitingForMe,
   defiOfWeek, defiPool, defiDone, setDefiDone, defiStreak, changeDefi,
 } from '../services/daily';
 import { formatDate, todayKey } from '../services/time';
 import { persoJePense, persoTuPreferes, isQuestionTheme } from '../services/perso';
 import type { Memory, CustomQuestion, CustomDefi } from '../types';
+import { exportForClaude } from '../services/questionBank';
+import { showNotice } from '../stores/undoStore';
 import { toSort, keptQuestions, keep, skip, undo, forget, importCandidates, tonOf, defisToSort, keptDefis, keepDefi, skipDefi, undoDefi, forgetDefi, importDefis } from '../services/questionBank';
 import { CONTEXT } from '../theme';
 import { useLiveAvailable, useLiveGame, liveStart, liveAnswer, liveNext, liveEnd, type LiveGame, type LiveGameId } from '../services/live';
@@ -210,7 +212,6 @@ const QuestionDuJour: React.FC<ExperienceProps> = () => {
   const me = config.me();
   const [other] = playersOrDefault().filter((p) => p !== me);
   const question = questionOfDay(undefined, custom);
-  const ton = questionTon(question);
   const answers = dailyAnswers();
   const [syncing, setSyncing] = useState(false);
   const [showPast, setShowPast] = useState(false);
@@ -228,7 +229,6 @@ const QuestionDuJour: React.FC<ExperienceProps> = () => {
   return (
     <div className="stack">
       <div className="stack-sm">
-        {ton && <span className="chip-accent" style={{ alignSelf: 'flex-start' }}>{ton}</span>}
         <p className="prompt-box">{question}</p>
         {canChangeQuestion() ? (
           <button className="link-btn quiet" style={{ alignSelf: 'flex-start' }} onClick={() => { changeQuestion(custom); bump(); }}>
@@ -455,7 +455,7 @@ const TriQuestions: React.FC = () => {
           {kept.map((i) => (
             <div key={i.id} className="past" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <span style={{ flex: 1 }}>
-                <span className="item-meta" style={{ display: 'block' }}>{kind === 'questions' ? i.tag : ''}{i.author ? `${kind === 'questions' ? ', g' : 'G'}ardé${kind === 'questions' ? 'e' : ''} par ${i.author}` : ''}</span>
+                <span className="item-meta" style={{ display: 'block' }}>{i.author ? `Gardé${kind === 'questions' ? 'e' : ''} par ${i.author}` : ''}</span>
                 <span className="item-title">{i.text}</span>
               </span>
               <button className="link-btn quiet" onClick={() => { t.forget(i); bump(); reloadCustom(); }} aria-label={`Retirer ce ${t.one}`}>Retirer</button>
@@ -486,7 +486,7 @@ const TriQuestions: React.FC = () => {
             }}
             className="prompt-box big"
           >
-            {current.tag && <span className="chip-accent" style={{ display: 'inline-block', marginBottom: 12, fontSize: 13 }}>{current.tag}</span>}
+            {kind === 'defis' && current.tag && <span className="chip-accent" style={{ display: 'inline-block', marginBottom: 12, fontSize: 13 }}>{current.tag}</span>}
             <span style={{ display: 'block' }}>{current.text}</span>
           </div>
           <p className="muted small center">Glisse à droite pour garder, à gauche pour écarter.</p>
@@ -511,9 +511,26 @@ const TriQuestions: React.FC = () => {
         <button className="link-btn quiet grow" onClick={() => setView('gardees')}>{t.label} {kind === 'questions' ? 'gardées' : 'gardés'}</button>
         <button className="link-btn quiet grow" onClick={() => setView('ajout')}>+ Ajouter des {t.many}</button>
       </div>
+      <button className="link-btn quiet" onClick={() => copyForClaude()}>Copier pour Claude</button>
     </div>
   );
 };
+
+/** Copie le bilan du tri (gardé / écarté), à coller dans la conversation avec Claude. */
+async function copyForClaude() {
+  const text = exportForClaude();
+  try {
+    await navigator.clipboard.writeText(text);
+    showNotice('Copié. Colle-le dans la conversation avec Claude.');
+  } catch {
+    // Copie refusée : on propose le partage du téléphone.
+    try {
+      await navigator.share({ text });
+    } catch {
+      showNotice('Impossible de copier sur ce téléphone.');
+    }
+  }
+}
 
 // ─── Le défi de la semaine ───────────────────────────────────
 const DefiSemaine: React.FC<ExperienceProps> = ({ onCreateMemoryFor }) => {

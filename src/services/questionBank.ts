@@ -163,3 +163,35 @@ export function importDefis(raw: string): number {
   }
   return added;
 }
+
+/** Défis écartés (par l'un ou l'autre). */
+export const rejectedDefis = () => defis().filter((d) => d.status === 'tri' && skippedByAnyone(d.id));
+
+/**
+ * Bilan du tri à coller dans la conversation avec Claude, pour écrire la série suivante.
+ * Le ton (Légère / Profonde) y figure : il ne s'affiche nulle part dans l'appli.
+ */
+export function exportForClaude(): string {
+  const byTon = (list: CustomQuestion[]) =>
+    TONS.map((t) => {
+      const items = list.filter((q) => (tonOf(q) || 'Légère') === t);
+      return items.length ? `### ${t} (${items.length})\n${items.map((q) => `- ${q.question}`).join('\n')}` : '';
+    }).filter(Boolean).join('\n\n');
+  const kept = keptQuestions();
+  const out = rejected();
+  const waiting = questions().filter((q) => isCandidate(q) && !skippedByAnyone(q.id));
+  const dKept = keptDefis();
+  const dOut = rejectedDefis();
+  return [
+    `# Bilan du tri Bulle (${new Date().toLocaleDateString('fr-FR')})`,
+    `## Questions gardées (${kept.length})`,
+    byTon(kept) || '(aucune)',
+    `## Questions écartées (${out.length})`,
+    byTon(out) || '(aucune)',
+    `## Questions encore à trier : ${waiting.length}`,
+    `## Défis gardés (${dKept.length})`,
+    dKept.map((d) => `- ${d.text}`).join('\n') || '(aucun)',
+    `## Défis écartés (${dOut.length})`,
+    dOut.map((d) => `- ${d.text}`).join('\n') || '(aucun)',
+  ].join('\n\n');
+}
