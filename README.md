@@ -79,7 +79,7 @@ Chacun joue quand il veut, sans notification : ses réponses d'abord, puis celle
 
 ## Jouer en direct (serveur maison uniquement)
 
-« Nos souvenirs » se joue en direct, chacun sur son téléphone : l'un invite, l'autre reçoit une notification et un bandeau « Rejoindre ». Sans réponse au bout de 5 minutes, la partie s'annule. Les réponses se dévoilent quand les deux ont répondu.
+« Nos souvenirs » se joue en direct, chacun sur son téléphone : l'un invite, l'autre reçoit une notification et un bandeau « Rejoindre ». Sans réponse au bout de 5 minutes, la partie s'annule. Les réponses se dévoilent quand les deux ont répondu. La manche suivante démarre seulement quand les deux ont appuyé, et la partie ne s'arrête qu'avec « Arrêter la partie », après confirmation.
 
 La partie est gardée en mémoire par le serveur (actions `liveStart`, `liveJoin`, `liveAnswer`, `liveNext`, `liveEnd`, `liveGet`) : un redémarrage l'efface. Ce jeu n'est pas disponible sur la version de test.
 

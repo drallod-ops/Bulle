@@ -20,6 +20,9 @@ export interface LiveGame<R = any, A = any> {
   /** Qui a déjà répondu à la manche en cours. */
   answered: string[];
   revealed: boolean;
+  /** Qui a demandé la manche suivante, et la manche proposée. */
+  ready?: string[];
+  proposed?: R | null;
   history: LiveRound<R, A>[];
   expires_at: number;
   now: number;

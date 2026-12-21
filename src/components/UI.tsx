@@ -93,22 +93,24 @@ interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
   title?: string;
+  /** Partie en cours : ni croix, ni fermeture en glissant ou en touchant à côté. */
+  locked?: boolean;
   children: React.ReactNode;
 }
 
-export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }) => {
+export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, locked, children }) => {
   if (!isOpen) return null;
-  return <Sheet onClose={onClose} title={title}>{children}</Sheet>;
+  return <Sheet onClose={onClose} title={title} locked={locked}>{children}</Sheet>;
 };
 
 /** Fenêtre du bas : barre de prise, et on la ferme en la glissant vers le bas (depuis le haut, ou quand le contenu est en haut). */
-const Sheet: React.FC<{ onClose: () => void; title?: string; children: React.ReactNode }> = ({ onClose, title, children }) => {
+const Sheet: React.FC<{ onClose: () => void; title?: string; locked?: boolean; children: React.ReactNode }> = ({ onClose, title, locked, children }) => {
   const [dy, setDy] = React.useState(0);
   const start = React.useRef<number | null>(null);
   const box = React.useRef<HTMLDivElement>(null);
   const onTouchStart = (e: React.TouchEvent) => {
     // On ne tire la fenêtre que si son contenu est tout en haut (sinon, c'est un défilement normal).
-    start.current = (box.current?.scrollTop || 0) <= 0 ? e.touches[0].clientY : null;
+    start.current = !locked && (box.current?.scrollTop || 0) <= 0 ? e.touches[0].clientY : null;
   };
   const onTouchMove = (e: React.TouchEvent) => {
     if (start.current === null) return;
@@ -136,7 +138,7 @@ const Sheet: React.FC<{ onClose: () => void; title?: string; children: React.Rea
         justifyContent: 'center',
         zIndex: 1000,
       }}
-      onClick={onClose}
+      onClick={locked ? undefined : onClose}
     >
       <div
         ref={box}
@@ -164,9 +166,11 @@ const Sheet: React.FC<{ onClose: () => void; title?: string; children: React.Rea
         <div aria-hidden="true" style={{ width: 38, height: 5, borderRadius: 3, background: T.border, margin: '0 auto 12px' }} />
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 16 }}>
           {title ? <h2 style={{ margin: 0, fontSize: 21, fontWeight: 700 }}>{title}</h2> : <span />}
-          <button onClick={onClose} aria-label="Fermer" className="icon-btn" style={{ marginTop: -2 }}>
-            <X size={20} />
-          </button>
+          {!locked && (
+            <button onClick={onClose} aria-label="Fermer" className="icon-btn" style={{ marginTop: -2 }}>
+              <X size={20} />
+            </button>
+          )}
         </div>
         {children}
       </div>

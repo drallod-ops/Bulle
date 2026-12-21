@@ -156,14 +156,15 @@ const ExperienceModal: React.FC<{ activeId: string | null; onClose: () => void; 
     onClose();
   };
   const props = { onFinish: finish, onCreateMemoryFor };
+  const [locked, setLocked] = useState(false);
   return (
-    <Modal isOpen={!!game} onClose={onClose} title={game?.name}>
+    <Modal isOpen={!!game} onClose={onClose} title={game?.name} locked={locked}>
       {activeId === 'question-du-jour' && <QuestionDuJour {...props} />}
       {activeId === 'defi-semaine' && <DefiSemaine {...props} />}
       {activeId === 'tri-questions' && <TriQuestions />}
       {activeId === 'qui-connait-mieux' && <QuiConnait {...props} />}
       {activeId === 'verset' && <VersetACompleter {...props} />}
-      {activeId === 'souvenirs' && <NosSouvenirs key={joined?.id || 'souv'} {...props} joined={joined} />}
+      {activeId === 'souvenirs' && <NosSouvenirs key={joined?.id || 'souv'} {...props} joined={joined} onLock={setLocked} />}
       {activeId === 'je-pense' && <JePense {...props} />}
       {activeId === 'chrono-mots' && <ChronoMots {...props} />}
     </Modal>
@@ -685,8 +686,9 @@ const LiveRoom: React.FC<{
   summary: (g: LiveGame) => string | undefined;
   onFinish: FinishFn;
   onRetry: () => void;
+  onLock: (locked: boolean) => void;
   children: (ctx: LiveCtx) => React.ReactNode;
-}> = ({ initial, scores, summary, onFinish, onRetry, children }) => {
+}> = ({ initial, scores, summary, onFinish, onRetry, onLock, children }) => {
   const { game, act } = useLiveGame(initial);
   const me = config.me();
   const other = game.host === me ? game.guest : game.host;
@@ -706,6 +708,13 @@ const LiveRoom: React.FC<{
       }, 0);
     };
   }, []);
+
+  // Partie en cours : la fenêtre ne se ferme plus par accident.
+  const playing = game.status === 'playing';
+  useEffect(() => {
+    onLock(playing);
+    return () => onLock(false);
+  }, [playing, onLock]);
 
   const close = () => onFinish(summary(current.current));
   const end = () => act(() => liveEnd(game.id)).then(close);
@@ -869,7 +878,7 @@ function useSouvenirPool(): Pool {
   return { status: 'album', items };
 }
 
-const NosSouvenirs: React.FC<ExperienceProps & { joined?: LiveGame | null }> = ({ joined, onFinish }) => {
+const NosSouvenirs: React.FC<ExperienceProps & { joined?: LiveGame | null; onLock: (locked: boolean) => void }> = ({ joined, onFinish, onLock }) => {
   const pool = useSouvenirPool();
   const available = useLiveAvailable();
   const [game, setGame] = useState<LiveGame | null>(joined ?? null);
@@ -890,7 +899,7 @@ const NosSouvenirs: React.FC<ExperienceProps & { joined?: LiveGame | null }> = (
     return <InviteOther available={available} error={error} starting={starting} onStart={start} />;
   }
   return (
-    <LiveRoom key={game.id} initial={game} onFinish={onFinish} onRetry={() => setGame(null)}
+    <LiveRoom key={game.id} initial={game} onLock={onLock} onFinish={onFinish} onRetry={() => setGame(null)}
       scores={(g) => souvenirScores(liveRounds(g), [g.host, g.guest])} summary={(g) => (g.history.length ? 'Nos souvenirs, en direct' : undefined)}>
       {(ctx) => <SouvenirsRemote {...ctx} items={pool.items} />}
     </LiveRoom>
@@ -953,16 +962,39 @@ const SouvenirsRemote: React.FC<LiveCtx & { items: Memory[] }> = ({ game, me, ot
   const [missing, setMissing] = useState<SouvenirMode | null>(null);
   const mine = game.answers[me] as SouvenirAnswer | undefined;
   const theirs = game.answers[other] as SouvenirAnswer | undefined;
+  // Manche suivante : elle ne démarre que quand vous avez appuyé tous les deux.
+  const iAmReady = !!game.ready?.includes(me);
+  const otherReady = !!game.ready?.includes(other);
+  const proposed = (game.proposed as SouvenirRound | null | undefined)?.mode;
   const goTo = (m: SouvenirMode) => {
+    if (otherReady && proposed === m) return next(null);
     const round = makeSouvenirRound(m, items, seen);
     if (round) { setMissing(null); next(round); } else setMissing(m);
   };
+  const [ending, setEnding] = useState(false);
+  // L'écran vient de changer : on ignore les appuis pendant un court instant.
+  const changed = useRef({ key: '', at: 0 });
+  const key = `${game.n}${game.revealed}`;
+  if (changed.current.key !== key) changed.current = { key, at: Date.now() };
+  const guard = (e: React.MouseEvent) => { if (Date.now() - changed.current.at < 700) { e.stopPropagation(); e.preventDefault(); } };
+
+  const status = !game.revealed
+    ? mine ? '' : game.answered.includes(other) ? `${other} a déjà répondu.` : ''
+    : iAmReady ? `La suite démarre quand ${other} appuie aussi.`
+    : otherReady ? `${other} attend la suite${proposed && proposed !== r.mode ? `, avec « ${SOUVENIR_LABELS[proposed]} »` : ''}.` : '';
 
   return (
-    <div className="stack">
+    <div className="stack" onClickCapture={guard}>
+      {ending ? (
+        <div className="live-end">
+          <span>Arrêter la partie pour vous deux ?</span>
+          <button className="link-btn quiet" onClick={() => setEnding(false)}>Continuer</button>
+          <button className="link-btn" onClick={end}>Arrêter</button>
+        </div>
+      ) : <button className="link-btn quiet live-stop" onClick={() => setEnding(true)}>Arrêter la partie</button>}
       <div className="segmented">
         {(Object.keys(SOUVENIR_LABELS) as SouvenirMode[]).map((m) => (
-          <button key={m} className={r.mode === m ? 'on' : ''} onClick={() => r.mode !== m && goTo(m)}>{SOUVENIR_LABELS[m]}</button>
+          <button key={m} className={(iAmReady && proposed ? proposed : r.mode) === m ? 'on' : ''} disabled={!game.revealed || iAmReady} onClick={() => goTo(m)}>{SOUVENIR_LABELS[m]}</button>
         ))}
       </div>
       {missing && <p className="muted small" style={{ margin: 0 }}>Pas assez de photos pour « {SOUVENIR_LABELS[missing]} ».</p>}
@@ -974,9 +1006,14 @@ const SouvenirsRemote: React.FC<LiveCtx & { items: Memory[] }> = ({ game, me, ot
       {r.mode === 'lieu' && <PickRemote key={game.n} game={game} me={me} other={other} mine={mine} theirs={theirs} answer={answer}
         question="Où était-ce ?" right={r.right} photo={r.photo}
         options={r.options.map((o) => ({ value: o, label: o }))} />}
-      {game.revealed
-        ? <GameFooter nextLabel="Manche suivante" onNext={() => goTo(r.mode)} onEnd={end} />
-        : <button className="link-btn quiet" onClick={end}>Terminer la partie</button>}
+      {/* Toujours au même endroit, dès le début de la manche. */}
+      <div className="live-bar">
+        <p className="muted small center">{status || '\u00a0'}</p>
+        <Button full disabled={!game.revealed || iAmReady} onClick={() => goTo(otherReady && proposed ? proposed : r.mode)}
+          style={game.revealed && !iAmReady ? { background: CONTEXT.adeux, color: '#FBF6EE' } : undefined}>
+          {iAmReady ? `On attend ${other}…` : 'Manche suivante'}
+        </Button>
+      </div>
     </div>
   );
 };
@@ -1015,9 +1052,10 @@ const PhotoRemote: React.FC<{ r: Extract<SouvenirRound, { mode: 'photo' }>; game
         <div className="stack-sm">
           <p className="muted" style={{ margin: 0 }}>{me}, tu reconnais ce moment ? Il vaut {points} point{points > 1 ? 's' : ''}.</p>
           {points > 0 && <PrimaryBtn onClick={() => answer({ points })}>Je la reconnais (+{points})</PrimaryBtn>}
-          {level < BLUR_LEVELS.length - 1
+          {/* « Je ne trouve pas » ne prend jamais la place de « Rendre plus net ». */}
+          {points > 0
             ? <Button variant="secondary" full onClick={() => setLevel((l) => l + 1)}>Rendre plus net</Button>
-            : <Button variant="secondary" full onClick={() => answer({ points: 0 })}>Je ne trouve pas</Button>}
+            : <><Button variant="secondary" full onClick={() => answer({ points: 0 })}>Je ne trouve pas</Button><div style={{ height: 47 }} /></>}
         </div>
       )}
     </div>
@@ -1053,7 +1091,6 @@ const PickRemote: React.FC<{
         })}
       </div>
       {!revealed && mine && <WaitOther other={other} done={game.answered.includes(other)} />}
-      {!revealed && !mine && game.answered.includes(other) && <p className="muted small" style={{ margin: 0 }}>{other} a déjà répondu.</p>}
     </div>
   );
 };

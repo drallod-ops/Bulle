@@ -461,13 +461,20 @@ function liveHandle(req) {
       return liveView(name);
     case 'liveNext':
       liveCheck(req.id, name);
-      // Les deux peuvent appuyer en même temps : seule la première demande compte.
-      if (live.status === 'playing' && req.n === live.n) {
-        if (bothAnswered()) live.history.push({ round: live.round, answers: live.answers });
-        live.n += 1;
-        live.round = req.round ?? null;
-        live.answers = {};
+      // La manche suivante ne part que quand les deux l'ont demandée (sinon l'un des deux
+      // appuierait sans le vouloir sur un écran qui vient de changer).
+      if (live.status === 'playing' && req.n === live.n && bothAnswered()) {
+        live.ready = [...new Set([...(live.ready || []), name])];
+        if (req.round) live.proposed = req.round;
         live.touched_at = Date.now();
+        if (live.proposed && [live.host, live.guest].every((p) => live.ready.includes(p))) {
+          live.history.push({ round: live.round, answers: live.answers });
+          live.n += 1;
+          live.round = live.proposed;
+          live.answers = {};
+          live.ready = [];
+          live.proposed = null;
+        }
       }
       return liveView(name);
     case 'liveEnd':

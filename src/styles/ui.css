@@ -448,3 +448,14 @@ img.img-missing { background: var(--paper2); visibility: visible !important; }
   position: absolute; top: 5px; left: 5px; min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 10px;
   background: var(--context-adeux); color: #FBF6EE; font-size: 12px; font-weight: 700; line-height: 20px;
 }
+
+/* ═══ Partie en direct : bouton fixe en bas, arrêt loin des doigts ═ */
+.live-stop { align-self: flex-end; margin: -52px 0 0; }
+.live-end { display: flex; align-items: center; gap: 6px; font-size: 14px; background: var(--paper2); border-radius: var(--radius-md); padding: 6px 12px; }
+.live-end span { flex: 1; }
+.live-bar {
+  position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 2; background: var(--paper);
+  margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 8px 20px calc(20px + env(safe-area-inset-bottom));
+}
+.live-bar p { margin: 0 0 6px; }
+.segmented button:disabled:not(.on) { opacity: 0.5; cursor: default; }
