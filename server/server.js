@@ -42,7 +42,13 @@ const TABLES = {
 // ─── Base de données (fichier JSON, écriture atomique) ────────
 function loadDb() {
   let db = {};
-  try { db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); } catch { /* premier lancement */ }
+  try {
+    db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+  } catch (e) {
+    // Fichier absent : premier lancement. Fichier abîmé ou illisible : le serveur
+    // s'arrête, plutôt que de repartir de zéro et d'écraser les données.
+    if (e.code !== 'ENOENT') throw e;
+  }
   for (const t of Object.keys(TABLES)) if (!Array.isArray(db[t])) db[t] = [];
   return db;
 }
@@ -50,7 +56,8 @@ let db = loadDb();
 
 function saveDb() {
   const tmp = DB_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(db, null, 1));
+  // flush : vraiment écrit sur le disque avant de remplacer l'ancien fichier (coupure de courant).
+  fs.writeFileSync(tmp, JSON.stringify(db, null, 1), { flush: true });
   fs.renameSync(tmp, DB_FILE);
 }
 
