@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Check, Trash2, Pencil, MoreHorizontal, ChevronDown, Moon, CalendarDays, BellRing } from 'lucide-react';
+import { Plus, Check, Trash2, Pencil, MoreHorizontal, ChevronDown, Moon, CalendarDays, BellRing, Heart, Dices } from 'lucide-react';
 import { useBucketStore } from '../stores/bucketStore';
 import { useMemoryStore } from '../stores/memoryStore';
 import { Card, Button, Modal, ErrorBanner, Spinner, ActionSheet } from '../components/UI';
@@ -9,6 +9,7 @@ import { showUndo } from '../stores/undoStore';
 import { BucketItem, Memory } from '../types';
 import { formatDate, todayKey } from '../services/time';
 import { CONTEXT } from '../theme';
+import { duo, isShared, setWants, useBulleData, wants } from '../services/bulle';
 
 interface EnviesPageProps {
   onCreateMemoryFor?: (item: BucketItem) => void;
@@ -20,6 +21,9 @@ const TIMING_LABEL = { ce_soir: 'Bientôt', plus_tard: 'Un jour' } as const;
 export const EnviesPage: React.FC<EnviesPageProps> = ({ onCreateMemoryFor }) => {
   const { items, loading, error, loadItems, addItem, toggleComplete, updateTitle, deleteItem, restoreItem } = useBucketStore();
   const memories = useMemoryStore((s) => s.memories);
+  useBulleData();
+  const { me, other } = duo();
+  const [picking, setPicking] = useState(false);
   const [filter, setFilter] = useState<Filter>('tout');
   const [newTitle, setNewTitle] = useState('');
   const [newTiming, setNewTiming] = useState<'ce_soir' | 'plus_tard'>('plus_tard');
@@ -64,6 +68,9 @@ export const EnviesPage: React.FC<EnviesPageProps> = ({ onCreateMemoryFor }) => 
   const pending = items
     .filter((i) => !i.completed && (filter === 'tout' || i.timing === filter))
     .sort((a, b) => (a.due_date ? 0 : 1) - (b.due_date ? 0 : 1) || (a.due_date || '').localeCompare(b.due_date || ''));
+  // Celles dont vous avez envie tous les deux sont mises en avant, le reste suit.
+  const shared = pending.filter(isShared);
+  const others = pending.filter((i) => !isShared(i));
   const done = items
     .filter((i) => i.completed)
     .sort((a, b) => (b.completed_at || '').localeCompare(a.completed_at || ''));
@@ -104,6 +111,13 @@ export const EnviesPage: React.FC<EnviesPageProps> = ({ onCreateMemoryFor }) => 
         </button>
       )}
 
+      {counts.tout > 1 && (
+        <button className="big-action pick" style={{ background: CONTEXT.envies }} onClick={() => setPicking(true)}>
+          <span><span className="big-action-title">On fait quoi ?</span><span className="big-action-sub">Bulle choisit une envie pour vous</span></span>
+          <Dices size={28} />
+        </button>
+      )}
+
       {counts.tout > 0 && (
         <div className="filters" role="tablist">
           {(['tout', 'ce_soir', 'plus_tard'] as Filter[]).map((f) => (
@@ -119,8 +133,11 @@ export const EnviesPage: React.FC<EnviesPageProps> = ({ onCreateMemoryFor }) => 
       ) : (
         <>
           <section className="stack-sm">
-            {pending.map((item) => (
-              <SwipeRow key={item.id} onSwipeRight={() => toggle(item)} rightLabel="Fait !" rightColor={CONTEXT.envies} onSwipeLeft={() => setActionItem(item)}>
+            {[...shared, ...others].map((item, idx) => (
+              <React.Fragment key={item.id}>
+              {shared.length > 0 && idx === 0 && <h2 className="section-title">Vous en avez envie tous les deux</h2>}
+              {shared.length > 0 && idx === shared.length && <h2 className="section-title" style={{ marginTop: 14 }}>Les autres idées</h2>}
+              <SwipeRow onSwipeRight={() => toggle(item)} rightLabel="Fait !" rightColor={CONTEXT.envies} onSwipeLeft={() => setActionItem(item)}>
                 <div className="item">
                   <button className="check" style={{ borderColor: CONTEXT.envies }} onClick={() => toggle(item)} aria-label="Marquer comme réalisée" />
                   <div className="item-body">
@@ -131,9 +148,14 @@ export const EnviesPage: React.FC<EnviesPageProps> = ({ onCreateMemoryFor }) => 
                       <AuthorTag author={item.author} inline />
                     </p>
                   </div>
+                  <button className={`envie-heart${wants(item, me) ? ' on' : ''}`} aria-pressed={!!wants(item, me)} aria-label={wants(item, me) ? "J'en ai envie" : "Dire que j'en ai envie aussi"}
+                    onClick={() => { const yes = !wants(item, me); setWants(item, yes); if (yes && wants(item, other)) showUndo('Vous en avez envie tous les deux !'); }}>
+                    <Heart size={20} fill={wants(item, me) ? 'currentColor' : 'none'} />
+                  </button>
                   <button className="icon-btn" onClick={() => setActionItem(item)} aria-label="Options"><MoreHorizontal size={18} /></button>
                 </div>
               </SwipeRow>
+              </React.Fragment>
             ))}
             {pending.length === 0 && counts.tout > 0 && <p className="empty">Rien dans cette catégorie pour l'instant.</p>}
           </section>
@@ -184,6 +206,8 @@ export const EnviesPage: React.FC<EnviesPageProps> = ({ onCreateMemoryFor }) => 
         </>
       )}
 
+      {picking && <PickEnvie items={shared.length > 1 ? shared : pending} onClose={() => setPicking(false)} />}
+
       <ActionSheet
         isOpen={!!actionItem}
         onClose={() => setActionItem(null)}
@@ -217,6 +241,38 @@ export const EnviesPage: React.FC<EnviesPageProps> = ({ onCreateMemoryFor }) => 
         )}
       </Modal>
     </div>
+  );
+};
+
+/** Les envies défilent, puis l'une d'elles s'arrête. */
+const PickEnvie: React.FC<{ items: BucketItem[]; onClose: () => void }> = ({ items, onClose }) => {
+  const [pool] = useState(items);
+  const [n, setN] = useState(0);
+  const [spin, setSpin] = useState(0);
+  const [stopped, setStopped] = useState(false);
+  useEffect(() => {
+    let turns = 14 + Math.floor(Math.random() * pool.length);
+    let timer: ReturnType<typeof setTimeout>;
+    setStopped(false);
+    const roll = () => {
+      setN((x) => x + 1);
+      turns--;
+      if (turns > 0) timer = setTimeout(roll, 60 + Math.max(0, 9 - turns) * 32);
+      else setStopped(true);
+    };
+    timer = setTimeout(roll, 60);
+    return () => clearTimeout(timer);
+  }, [spin, pool.length]);
+  return (
+    <Modal isOpen onClose={onClose} title="On fait quoi ?">
+      <div className="stack">
+        <p className={`pick-name${stopped ? ' stopped' : ''}`} aria-live="polite">{pool[n % pool.length]?.title}</p>
+        <div className="row">
+          <Button full variant="secondary" disabled={!stopped} onClick={() => setSpin((x) => x + 1)}>Relancer</Button>
+          <Button full disabled={!stopped} style={stopped ? { background: CONTEXT.envies, color: '#FBF6EE' } : undefined} onClick={() => { showUndo('Allez, on le fait !'); onClose(); }}>On le fait !</Button>
+        </div>
+      </div>
+    </Modal>
   );
 };
 

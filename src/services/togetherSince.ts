@@ -22,7 +22,7 @@ export function setTogetherSince(isoDate: string) {
 type Unit = 'annees' | 'jours' | 'minutes' | 'secondes';
 
 const UNIT_LABELS: Record<Unit, (n: number) => string> = {
-  annees: (n) => `${n} an${n > 1 ? 's' : ''}`,
+  annees: (n) => `${n.toLocaleString('fr-FR')} an${n > 1 ? 's' : ''}`,
   jours: (n) => `${n.toLocaleString('fr-FR')} jour${n > 1 ? 's' : ''}`,
   minutes: (n) => `${n.toLocaleString('fr-FR')} minutes`,
   secondes: (n) => `${n.toLocaleString('fr-FR')} secondes`,

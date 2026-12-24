@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import {
-  Plus, Search, Clock, CalendarDays, Star, Sparkles as DiscoverIcon,
+  CalendarHeart, Plus, Search, Clock, CalendarDays, Star, Sparkles as DiscoverIcon,
   Library, History, ChevronLeft, ChevronRight, Trash2, FolderPlus, Copy, Pencil, Undo2, SlidersHorizontal, PencilLine, ArrowUp,
 } from 'lucide-react';
 import { useMemoryStore } from '../stores/memoryStore';
@@ -18,6 +18,8 @@ type SourceFilter = 'tous' | 'photos' | 'adeux' | 'envies' | 'priere' | 'libres'
 
 interface InstantsPageProps {
   onCreateClick: () => void;
+  /** Ouvre le calendrier « Nos jours ». */
+  onJours?: () => void;
   onEditClick?: (memory: Memory) => void;
   /** Ouvre directement la liste des brouillons (depuis l'accueil). */
   showDrafts?: boolean;
@@ -28,7 +30,7 @@ interface InstantsPageProps {
   onOpened?: () => void;
 }
 
-export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEditClick, showDrafts, openId, onOpened, onRaconter }) => {
+export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEditClick, showDrafts, onJours, openId, onOpened, onRaconter }) => {
   const memories = useMemoryStore((state) => state.memories);
   const drafts = useMemoryStore((state) => state.drafts);
   const trashed = useMemoryStore((state) => state.trashed);
@@ -216,6 +218,7 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
           <ModeButton active={topMode === 'decouvrir'} icon={<DiscoverIcon size={14} />} label="Découvrir" onClick={openDiscover} />
           {tellCount > 0 && <ModeButton active={topMode === 'raconter'} icon={<PencilLine size={14} />} label={`À raconter (${tellCount})`} onClick={() => setTopMode('raconter')} />}
         </div>
+        <button className="icon-btn" onClick={onJours} aria-label="Nos jours, le calendrier" title="Nos jours" style={{ marginLeft: 'auto', color: CONTEXT.instants }}><CalendarHeart size={22} /></button>
         <button
           onClick={onCreateClick}
           title="Créer un instant"

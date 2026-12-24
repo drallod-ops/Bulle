@@ -32,6 +32,13 @@ import { todayKey } from './services/time';
 import { LiveInvite } from './components/LiveInvite';
 import { OfflineBanner } from './components/OfflineBanner';
 import { liveGet, liveJoin, type LiveGame } from './services/live';
+import { Moment } from './components/Moment';
+import { JoursModal } from './components/Jours';
+import { MotsModal, MotReader } from './components/Mots';
+import { Retro } from './components/Retro';
+import { readLocal, unreadMots, useBulleData, writeLocal, type Mot } from './services/bulle';
+import { waitingForMe, dailyAnswers } from './services/daily';
+import { quizPending } from './services/quiz';
 
 type Source = 'manual' | 'game' | 'bucket' | 'prayer' | 'thecouple';
 type Tab = 'sofa' | 'instants' | 'adeux' | 'envies' | 'priere';
@@ -75,6 +82,15 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
   const [joinedLive, setJoinedLive] = useState<LiveGame | null>(null);
   const [openMemoryId, setOpenMemoryId] = useState<string | null>(null); // ouvert depuis une notification
   const [draftsView, setDraftsView] = useState(0); // >0 : Instants s'ouvre sur les brouillons
+  const [fromHome, setFromHome] = useState(false); // jeu ouvert depuis l'accueil : on y revient en le fermant
+  const [moment, setMoment] = useState<{ only: 'meteo' | null } | null>(null);
+  const [jours, setJours] = useState<string | null>(null);
+  const [showMots, setShowMots] = useState(false);
+  const [readingMot, setReadingMot] = useState<Mot | null>(null);
+  const [retro, setRetro] = useState<string | null>(null);
+  const dots = useNavDots(tab);
+  /** Ouvre un instant depuis n'importe où (accueil, calendrier, moment du jour). */
+  const openMemory = (id: string) => { setMoment(null); setJours(null); setOpenMemoryId(id); setTab('instants'); };
   const mainRef = useRef<HTMLElement>(null);
   /** Toucher l'onglet où l'on est déjà fait remonter la page. */
   const goTab = (t: Tab) => {
@@ -83,7 +99,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
   };
   const joinLive = (g: LiveGame) => { setJoinedLive(g); setInitialGame(g.game); setTab('adeux'); };
   // En quittant « À deux », la partie rejointe est oubliée (elle ne se rouvre pas au retour).
-  useEffect(() => { if (tab !== 'adeux') setJoinedLive(null); }, [tab]);
+  useEffect(() => { if (tab !== 'adeux') { setJoinedLive(null); setFromHome(false); } }, [tab]);
 
   useEffect(() => {
     applyTheme(theme);
@@ -152,6 +168,11 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
           .then((g) => (g && g.status === 'waiting' && g.guest === config.me() ? liveJoin(g.id) : null))
           .then((g) => g && g.status === 'playing' && joinLive(g))
           .catch(() => undefined);
+      }
+      else if (target === 'mots') {
+        // Un mot reçu : on ouvre l'enveloppe dès qu'elle est arrivée sur ce téléphone.
+        setTab('sofa');
+        refresh().catch(() => undefined).then(() => { const [m] = unreadMots(); if (m) setReadingMot(m); });
       }
       else if (target === 'instants') setTab('instants');
       else if (target.startsWith('instant:')) { setOpenMemoryId(target.slice('instant:'.length)); setTab('instants'); }
@@ -330,6 +351,11 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
         <h1 className="app-title">{TAB_TITLES[tab]}</h1>
         <div className="row">
           <SyncBadge />
+          {tab === 'sofa' && (
+            <button onClick={() => setShowQuickAdd(true)} className="icon-btn" aria-label="Ajouter un mot, une envie, une prière ou un instant">
+              <Plus size={24} />
+            </button>
+          )}
           <button onClick={() => setShowAccount(true)} className="icon-btn" aria-label="Vous deux">
             <UserRound size={20} />
           </button>
@@ -339,26 +365,32 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
       <OfflineBanner />
 
       {/* Content */}
-      <main className="app-content" ref={mainRef}>
+      <main className="app-content" ref={mainRef} key={tab}>
         {tab === 'sofa' && (
           <HomePage
-            onNavigate={(t, game) => { setInitialGame(game || null); setTab(t as Tab); }}
+            onNavigate={(t, game) => { setInitialGame(game || null); setTab(t as Tab); setFromHome(!!game); }}
             theme={theme}
             onCycleTheme={cycleTheme}
             onOpenColorEditor={() => setShowColorEditor(true)}
             onRaconter={(day) => openCreateMemory({ source: 'manual', day })}
             onOpenDrafts={() => { setDraftsView((n) => n + 1); setTab('instants'); }}
+            onOpenMemory={openMemory}
+            onMoment={(only) => setMoment({ only: only || null })}
+            onJours={setJours}
+            onMots={() => setShowMots(true)}
+            onReadMot={setReadingMot}
+            onRetro={setRetro}
           />
         )}
-        {tab === 'instants' && <InstantsPage key={draftsView} showDrafts={draftsView > 0} onRaconter={(day) => openCreateMemory({ source: 'manual', day })} openId={openMemoryId} onOpened={() => setOpenMemoryId(null)} onCreateClick={() => openCreateMemory()} onEditClick={openEditMemory} />}
-        {tab === 'adeux' && <AdeuxPage onCreateMemoryFor={handleCreateMemoryForAdeux} initialGame={initialGame} joined={joinedLive} />}
+        {tab === 'instants' && <InstantsPage key={draftsView} onJours={() => setJours(todayKey().slice(0, 7))} showDrafts={draftsView > 0} onRaconter={(day) => openCreateMemory({ source: 'manual', day })} openId={openMemoryId} onOpened={() => setOpenMemoryId(null)} onCreateClick={() => openCreateMemory()} onEditClick={openEditMemory} />}
+        {tab === 'adeux' && <AdeuxPage onCreateMemoryFor={handleCreateMemoryForAdeux} initialGame={initialGame} joined={joinedLive} onExit={fromHome ? () => setTab('sofa') : undefined} />}
         {tab === 'envies' && <EnviesPage onCreateMemoryFor={handleCreateMemoryForBucket} />}
         {tab === 'priere' && <PrayerPage onCreateMemoryFor={handleCreateMemoryForPrayer} />}
       </main>
 
-      {/* Dans Instants, le petit « + » en haut suffit. */}
-      {tab !== 'instants' && (
-        <button className="fab" onClick={() => setShowQuickAdd(true)} aria-label="Ajouter un instant, une envie ou une prière">
+      {/* Accueil et Instants ont leur « + » en haut : rien ne recouvre la bulle. */}
+      {tab !== 'instants' && tab !== 'sofa' && (
+        <button className="fab" onClick={() => setShowQuickAdd(true)} aria-label="Ajouter un mot, une envie, une prière ou un instant">
           <Plus size={26} />
         </button>
       )}
@@ -373,12 +405,19 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
 
       {/* Navigation : le « parquet », en lames de bois rayé */}
       <nav className="app-nav" aria-label="Sections">
-        <NavButton icon={<Sofa size={21} />} label="Accueil" active={tab === 'sofa'} onClick={() => goTab('sofa')} />
-        <NavButton icon={<Image size={21} />} label="Instants" active={tab === 'instants'} onClick={() => { if (draftsView) setDraftsView(0); goTab('instants'); }} />
-        <NavButton icon={<Users size={21} />} label="À deux" active={tab === 'adeux'} onClick={() => { setInitialGame(null); goTab('adeux'); }} />
-        <NavButton icon={<Sparkles size={21} />} label="Envies" active={tab === 'envies'} onClick={() => goTab('envies')} />
-        <NavButton icon={<HandHeart size={21} />} label="Prière" active={tab === 'priere'} onClick={() => goTab('priere')} />
+        <NavButton icon={<Sofa size={21} />} label="Accueil" active={tab === 'sofa'} dot={dots.sofa} onClick={() => goTab('sofa')} />
+        <NavButton icon={<Image size={21} />} label="Instants" active={tab === 'instants'} dot={dots.instants} onClick={() => { if (draftsView) setDraftsView(0); goTab('instants'); }} />
+        <NavButton icon={<Users size={21} />} label="À deux" active={tab === 'adeux'} dot={dots.adeux} onClick={() => { setInitialGame(null); setFromHome(false); goTab('adeux'); }} />
+        <NavButton icon={<Sparkles size={21} />} label="Envies" active={tab === 'envies'} dot={dots.envies} onClick={() => goTab('envies')} />
+        <NavButton icon={<HandHeart size={21} />} label="Prière" active={tab === 'priere'} dot={dots.priere} onClick={() => goTab('priere')} />
       </nav>
+
+      {moment && <Moment only={moment.only} onClose={() => setMoment(null)} onOpenMemory={openMemory} onRaconter={(day) => { setMoment(null); openCreateMemory({ source: 'manual', day }); }} />}
+      <JoursModal start={jours} onClose={() => setJours(null)} onOpenMemory={openMemory} onRetro={setRetro}
+        onRaconter={(day) => { setJours(null); openCreateMemory({ source: 'manual', day }); }} />
+      <MotsModal isOpen={showMots} onClose={() => setShowMots(false)} onRead={setReadingMot} />
+      <MotReader mot={readingMot} onClose={() => setReadingMot(null)} onReply={() => { setReadingMot(null); setShowMots(true); }} />
+      {retro && <Retro prefix={retro} onClose={() => setRetro(null)} />}
 
       {/* Create Memory (Instant) Modal */}
       <Modal isOpen={showCreateMemory} onClose={() => setShowCreateMemory(false)} title={editingDraft ? 'Brouillon' : editingId ? 'Modifier' : draftImmich.length || draftTitle ? 'Raconter' : 'Garder un instant'}>
@@ -563,9 +602,37 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
 
 const TAB_TITLES: Record<string, string> = { sofa: 'Bulle', instants: 'Instants', adeux: 'À deux', envies: 'Envies', priere: 'Prière' };
 
-const NavButton: React.FC<{ icon: React.ReactNode; label: string; active: boolean; onClick: () => void }> = ({ icon, label, active, onClick }) => (
+/** Un point sur un onglet quand l'autre y a laissé du nouveau, ou que quelque chose t'y attend. */
+function useNavDots(tab: Tab): Partial<Record<Tab, boolean>> {
+  useBulleData();
+  const memories = useMemoryStore((s) => s.memories);
+  const envies = useBucketStore((s) => s.items);
+  const prayers = usePrayerStore((s) => s.topics);
+  const [, bump] = useState(0);
+  useEffect(() => {
+    writeLocal(`bulle_vu_${tab}`, new Date().toISOString());
+    bump((n) => n + 1);
+    return () => writeLocal(`bulle_vu_${tab}`, new Date().toISOString());
+  }, [tab]);
+  const me = config.me();
+  const fresh = (t: Tab, rows: { author?: string; created_at: string }[]) => {
+    let since = readLocal(`bulle_vu_${t}`);
+    if (!since) { since = new Date().toISOString(); writeLocal(`bulle_vu_${t}`, since); } // première fois : rien n'est « nouveau »
+    return t !== tab && rows.some((r) => r.author && r.author !== me && r.created_at > since!);
+  };
+  const answers = dailyAnswers();
+  return {
+    sofa: tab !== 'sofa' && unreadMots().length > 0,
+    instants: fresh('instants', memories),
+    adeux: tab !== 'adeux' && (quizPending().length > 0 || waitingForMe().length > 0 || (!answers[me] && Object.keys(answers).length > 0)),
+    envies: fresh('envies', envies),
+    priere: fresh('priere', prayers),
+  };
+}
+
+const NavButton: React.FC<{ icon: React.ReactNode; label: string; active: boolean; dot?: boolean; onClick: () => void }> = ({ icon, label, active, dot, onClick }) => (
   <button className={`nav-btn${active ? ' on' : ''}`} onClick={onClick} aria-current={active ? 'page' : undefined}>
-    <span className="nav-pill">{icon}</span>
+    <span className="nav-pill">{icon}{dot && <i className="nav-dot" aria-label="du nouveau" />}</span>
     {label}
   </button>
 );

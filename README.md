@@ -65,6 +65,18 @@ Les questions à trier sont collées dans le jeu (À deux → Sélectionne tes q
 
 Les défis de la semaine se trient de la même façon (onglet « Défis » du jeu) : à trier = `custom_defis` avec `status` à `tri` ; gardé = sans statut. À partir de 10 défis gardés, le défi de la semaine ne pioche plus que dans les vôtres.
 
+## La bulle du jour
+
+Au centre de l'accueil, une bulle se remplit à deux : la météo de chacun et la réponse de chacun à la question du jour. « Commencer notre moment » enchaîne tout, un écran à la fois (météo, question, une envie de l'autre, un souvenir, un petit mot) ; chaque étape se passe, et ce qui est déjà fait n'est pas redemandé.
+
+- **Petits mots** : remis tout de suite, le soir (20 h) ou au réveil (7 h), dans une enveloppe à ouvrir. Un mot programmé n'est pas affiché chez l'autre avant l'heure, mais il est déjà dans la copie des données de son téléphone, comme les brouillons.
+- **Je pense à toi** : un signe en un geste, au plus toutes les 10 minutes.
+- **Nos jours** : le calendrier, calculé à partir de tout ce qui existe déjà (instants, réponses, envies réalisées, prières exaucées, photos de l'album). Les journées d'avant y sont donc aussi.
+- **Rétrospectives** : le mois écoulé (proposé du 1er au 4) et l'année (du 15 décembre au 31 janvier), et à tout moment depuis le calendrier.
+- **Envies** : un cœur dit « moi aussi ». Celui qui ajoute une envie en a envie d'office ; celles que vous voulez tous les deux passent en tête. « On fait quoi ? » en tire une au hasard.
+
+Tout est rangé dans `settings`, sans nouvelle colonne (`meteo:…`, `mot:…`, `motlu:…`, `pense:…`, `coeur:…`) : rien à recoller dans l'Apps Script.
+
 ## Brouillons
 
 « Garder en brouillon » enregistre un instant visible seulement par son auteur (colonne `draft` des moments), sans notification. L'accueil rappelle les brouillons pas finis ; « Publier » le rend visible et prévient l'autre si c'est un récit. Le brouillon est filtré dans l'app : il part quand même dans la copie des données de l'autre téléphone, sans y être affiché. Version de test : recoller `apps-script/Code.gs` pour avoir la colonne.
@@ -91,6 +103,8 @@ Le serveur envoie lui-même les notifications (Web Push, sans dépendance) :
 - date clé : la veille, vers 19 h ;
 - l'autre a répondu à la question du jour, a raconté une journée ou a ajouté sa version : tout de suite.
 - l'autre a ajouté une envie ou un sujet de prière : tout de suite, sans en dévoiler le contenu.
+- l'autre t'a écrit un petit mot : tout de suite, ou à l'heure choisie, sans dévoiler le texte ;
+- l'autre pense à toi : tout de suite.
 - l'autre t'invite à une partie à distance : tout de suite (et si personne ne rejoint, l'invité est prévenu de l'annulation).
 
 Seul celui qui n'a pas encore écrit est prévenu. Sur la question du jour, « Relancer » envoie une notification à l'autre (une fois toutes les 3 heures au plus).

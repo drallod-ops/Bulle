@@ -126,6 +126,7 @@ const Sheet: React.FC<{ onClose: () => void; title?: string; locked?: boolean; c
 
   return (
     <div
+      className="sheet-back"
       style={{
         position: 'fixed',
         top: 0,
@@ -142,6 +143,7 @@ const Sheet: React.FC<{ onClose: () => void; title?: string; locked?: boolean; c
     >
       <div
         ref={box}
+        className="sheet"
         onClick={(e) => e.stopPropagation()}
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}

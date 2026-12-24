@@ -4,8 +4,9 @@ import { useBucketStore } from '../stores/bucketStore';
 import { usePrayerStore } from '../stores/prayerStore';
 import { showUndo } from '../stores/undoStore';
 import { CONTEXT } from '../theme';
+import { MotComposer } from './Mots';
 
-type Kind = 'instant' | 'envie' | 'priere';
+type Kind = 'instant' | 'envie' | 'priere' | 'mot';
 
 /** Le bouton + : noter une idée au vol, depuis n'importe quel onglet. */
 export const QuickAdd: React.FC<{ isOpen: boolean; onClose: () => void; onInstant: () => void; defaultKind: Kind }> = ({
@@ -37,11 +38,13 @@ export const QuickAdd: React.FC<{ isOpen: boolean; onClose: () => void; onInstan
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Ajouter">
       <div className="stack">
-        <div className="segmented">
+        <div className="segmented four">
+          <button className={kind === 'mot' ? 'on' : ''} onClick={() => setKind('mot')}>Un mot</button>
           <button className={kind === 'envie' ? 'on' : ''} onClick={() => setKind('envie')}>Une envie</button>
           <button className={kind === 'priere' ? 'on' : ''} onClick={() => setKind('priere')}>Une prière</button>
           <button onClick={onInstant}>Un instant</button>
         </div>
+        {kind === 'mot' ? <MotComposer autoFocus onSent={onClose} /> : <>
         <input
           className="field"
           type="text"
@@ -58,6 +61,7 @@ export const QuickAdd: React.FC<{ isOpen: boolean; onClose: () => void; onInstan
           </div>
         )}
         <Button full disabled={!text.trim()} onClick={save} style={{ background: color, color: '#FBF6EE' }}>Ajouter</Button>
+        </>}
       </div>
     </Modal>
   );

@@ -11,15 +11,7 @@ import { pickRandom } from './random';
 type SettingRow = { id: string; value?: string };
 
 const rows = () => api.list<SettingRow>('settings');
-const read = (id: string): unknown => {
-  const r = rows().find((x) => x.id === id);
-  if (!r?.value) return undefined;
-  try {
-    return JSON.parse(r.value);
-  } catch {
-    return undefined;
-  }
-};
+const read = (id: string): unknown => api.setting(id);
 const write = (id: string, value: unknown) =>
   api.upsert('settings', { id, value: JSON.stringify(value), updated_by: api.config.me() || undefined });
 

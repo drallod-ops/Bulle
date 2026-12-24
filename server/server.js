@@ -212,7 +212,7 @@ const players = () => {
 };
 const otherOf = (name) => players().find((p) => p !== name);
 // Titre de la notification : le sujet (l'iPhone affiche déjà le nom de l'app).
-const TITLES = { qdj: 'Question du jour', envies: 'Envies', priere: 'Prière', instants: 'Histoire' };
+const TITLES = { qdj: 'Question du jour', envies: 'Envies', priere: 'Prière', instants: 'Histoire', mots: 'Un petit mot', sofa: 'Bulle' };
 const titleFor = (go) => (/^(raconter|instant):/.test(String(go || '')) ? 'Histoire' : TITLES[go] || 'Bulle');
 const notify = (name, body, go, title) => {
   if (!name) return;
@@ -248,6 +248,33 @@ function phrase(table, who) {
   return list[i](who);
 }
 
+// ─── Petits mots ──────────────────────────────────────────────
+const lastPense = {};
+const motPhrase = (who) => `${who} t'a glissé un petit mot. Viens ouvrir l'enveloppe.`;
+function parseMot(row) {
+  try {
+    const m = JSON.parse(row.value);
+    return m && m.from && m.text && m.open ? { ...m, id: String(row.id) } : null;
+  } catch { return null; }
+}
+/** Mots programmés (ce soir, au réveil) : la notification part quand l'enveloppe peut s'ouvrir. */
+function motsTick() {
+  const st = push.state;
+  const now = new Date().toISOString();
+  const yesterday = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  for (const row of db.settings) {
+    if (!String(row.id).startsWith('mot:') || !row.value) continue;
+    const m = parseMot(row);
+    // open différent de at : mot programmé (les autres ont déjà été annoncés à l'envoi).
+    if (!m || m.open === m.at || m.open > now || m.open < yesterday) continue;
+    if ((st.motsNotified || []).includes(m.id) || settingValue(`motlu:${m.id.slice(4)}`) !== undefined) continue;
+    st.motsNotified = [...(st.motsNotified || []), m.id].slice(-200);
+    push.saveState();
+    notify(otherOf(m.from), motPhrase(m.from), 'mots');
+  }
+}
+setInterval(() => { try { motsTick(); } catch (e) { console.error('[push] mots', e.message); } }, 60 * 1000);
+
 /** Avant d'appliquer une écriture : repère ce qui mérite une notification. */
 function eventsFor(op) {
   const out = [];
@@ -264,6 +291,17 @@ function eventsFor(op) {
       if (other && settingValue(`qdj:${day}:${other}`) === undefined) {
         out.push([other, `${who} a répondu à la question du jour. À ton tour pour découvrir sa réponse.`, 'qdj']);
       }
+    }
+    // Petit mot : prévenu tout de suite, sans dévoiler le texte (les mots programmés partent à l'heure dite, voir motsTick).
+    if (/^mot:/.test(op.row.id || '') && op.row.value && !already) {
+      const mot = parseMot(op.row);
+      if (mot && mot.open <= new Date().toISOString()) out.push([otherOf(mot.from), motPhrase(mot.from), 'mots']);
+    }
+    // « Je pense à toi » : au plus une notification toutes les 10 minutes.
+    const p = /^pense:(.+)$/.exec(op.row.id || '');
+    if (p && op.row.value && Date.now() - (lastPense[p[1]] || 0) > 10 * 60 * 1000) {
+      lastPense[p[1]] = Date.now();
+      out.push([otherOf(p[1]), `${p[1]} pense à toi, là, maintenant.`, 'sofa']);
     }
   }
   if (op.table === 'moments' && (op.action === 'insert' || op.action === 'upsert') && op.row && op.row.source !== 'thecouple' && !op.row.draft) {

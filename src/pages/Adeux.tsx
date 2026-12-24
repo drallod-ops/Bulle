@@ -57,7 +57,7 @@ function useRefreshTick() {
 }
 
 // ─── Page ─────────────────────────────────────────────────────
-export const AdeuxPage: React.FC<{ onCreateMemoryFor?: (prefill: Prefill) => void; initialGame?: string | null; joined?: LiveGame | null }> = ({ onCreateMemoryFor, initialGame, joined }) => {
+export const AdeuxPage: React.FC<{ onCreateMemoryFor?: (prefill: Prefill) => void; initialGame?: string | null; joined?: LiveGame | null; /** Jeu ouvert depuis l'accueil : le fermer y ramène. */ onExit?: () => void }> = ({ onCreateMemoryFor, initialGame, joined, onExit }) => {
   const [activeId, setActiveId] = useState<string | null>(joined?.game || initialGame?.split(':')[0] || null);
   // « tu-preferes:<thème>:… » ouvre directement ce thème.
   const [quizTheme, setQuizTheme] = useState<string | null>(initialGame?.split(':')[1] || null);
@@ -132,11 +132,11 @@ export const AdeuxPage: React.FC<{ onCreateMemoryFor?: (prefill: Prefill) => voi
         </p>
       )}
 
-      {activeId === 'tu-preferes' && <TuPreferes key={`tp-${quizTheme}`} initialTheme={quizTheme} onClose={() => { setActiveId(null); setQuizTheme(null); }} />}
+      {activeId === 'tu-preferes' && <TuPreferes key={`tp-${quizTheme}`} initialTheme={quizTheme} onClose={() => { setActiveId(null); setQuizTheme(null); onExit?.(); }} />}
 
       <ExperienceModal
         activeId={activeId === 'tu-preferes' ? null : activeId}
-        onClose={() => { setActiveId(null); setLive(null); }}
+        onClose={() => { setActiveId(null); setLive(null); onExit?.(); }}
         onDone={(summary, result) => activeId && logSession(activeId, summary, result)}
         onCreateMemoryFor={onCreateMemoryFor}
         joined={live && live.game === activeId ? live : null}

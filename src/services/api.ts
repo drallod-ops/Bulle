@@ -270,6 +270,15 @@ if (typeof window !== 'undefined') {
   window.addEventListener('offline', () => setSync({ status: 'offline' }));
 }
 
+const writeListeners = new Set<() => void>();
+/** Prévient après chaque écriture faite sur ce téléphone. */
+export function onLocalWrite(fn: () => void) {
+  writeListeners.add(fn);
+  return () => {
+    writeListeners.delete(fn);
+  };
+}
+
 function enqueue(op: Op) {
   applyLocal(op);
   saveCache();
@@ -277,6 +286,7 @@ function enqueue(op: Op) {
   saveOutbox();
   setSync({});
   flush();
+  writeListeners.forEach((fn) => fn());
 }
 
 // ─── Lecture ──────────────────────────────────────────────────
@@ -312,6 +322,23 @@ export async function ready(): Promise<void> {
 
 export function list<T = Row>(table: Table): T[] {
   return cache[table] as unknown as T[];
+}
+
+// Accès direct à une ligne de « settings » (elle en contient beaucoup : une par réponse, par météo, par mot…).
+let settingsIndex = new Map<string, string | undefined>();
+let indexedRows: Row[] | null = null;
+export function setting<T>(id: string): T | undefined {
+  if (indexedRows !== cache.settings) {
+    indexedRows = cache.settings;
+    settingsIndex = new Map(cache.settings.map((r) => [r.id, r.value]));
+  }
+  const value = settingsIndex.get(id);
+  if (!value) return undefined;
+  try {
+    return JSON.parse(value) as T;
+  } catch {
+    return undefined;
+  }
 }
 
 // ─── Écriture ─────────────────────────────────────────────────

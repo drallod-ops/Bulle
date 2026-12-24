@@ -43,3 +43,25 @@ export function upcomingKeyDate(): { when: 'demain' | "aujourd'hui"; date: KeyDa
   }
   return null;
 }
+
+const countdownText = (d: KeyDate, year: number) => {
+  const n = year - Number(d.date.slice(0, 4));
+  const years = `${n} an${n > 1 ? 's' : ''}`;
+  return d.label === 'Ensemble' ? `${years} ensemble` : n > 0 ? `${d.label} : ${years}` : d.label;
+};
+
+/** Prochaine date clé dans les 60 jours (à partir d'après-demain : la veille et le jour même ont déjà leur carte). */
+export function nextKeyDate(): { days: number; text: string } | null {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12).getTime();
+  const found = keyDates()
+    .map((d) => {
+      const [, m, j] = d.date.split('-').map(Number);
+      let next = new Date(now.getFullYear(), m - 1, j, 12);
+      if (next.getTime() < today) next = new Date(now.getFullYear() + 1, m - 1, j, 12);
+      return { days: Math.round((next.getTime() - today) / 86400000), text: countdownText(d, next.getFullYear()), future: d.date > todayKey(next) };
+    })
+    .filter((d) => d.days >= 2 && d.days <= 60 && !d.future)
+    .sort((a, b) => a.days - b.days)[0];
+  return found ? { days: found.days, text: found.text } : null;
+}
