@@ -60,7 +60,7 @@ export const QuickAdd: React.FC<{ isOpen: boolean; onClose: () => void; onInstan
             <button className={timing === 'plus_tard' ? 'on' : ''} onClick={() => setTiming('plus_tard')}>Un jour</button>
           </div>
         )}
-        <Button full disabled={!text.trim()} onClick={save} style={{ background: color, color: '#FBF6EE' }}>Ajouter</Button>
+        <Button full disabled={!text.trim()} onClick={save} style={{ background: color, color: 'var(--on-tone)' }}>Ajouter</Button>
         </>}
       </div>
     </Modal>

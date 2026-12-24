@@ -1,13 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Plus, Trash2, Archive, Pencil, MoreHorizontal, Check, BookHeart } from 'lucide-react';
+import { Plus, Check, BookHeart, MessageSquareText } from 'lucide-react';
 import { usePrayerStore } from '../stores/prayerStore';
-import { Card, Button, Modal, ErrorBanner, Spinner, ActionSheet } from '../components/UI';
+import { Card, Button, Modal, ErrorBanner, Spinner } from '../components/UI';
 import { SwipeRow } from '../components/Feedback';
 import { AuthorTag } from '../components/AuthorTag';
 import { showUndo } from '../stores/undoStore';
 import { PrayerTopic } from '../types';
 import { isPrayerTopicArchived } from '../services/prayerService';
-import { shuffle } from '../services/random';
+import { nouvellesOf } from '../services/ensemble';
+import { useBulleData } from '../services/bulle';
+import { PrieBtn, PrieSigne, SujetSheet, TempsDePriere, VersetCard } from '../components/Priere';
 import { durationBetween, formatDate, monthLabel } from '../services/time';
 import { CONTEXT } from '../theme';
 
@@ -16,9 +18,10 @@ interface PrayerPageProps {
 }
 
 export const PrayerPage: React.FC<PrayerPageProps> = ({ onCreateMemoryFor }) => {
-  const { topics, loading, error, loadTopics, addToPortTopic, addRecognitionTopic, markAnswered, updateTitle, archiveNow, deleteTopic, restoreTopic } =
+  const { topics, loading, error, loadTopics, addToPortTopic, addRecognitionTopic, markAnswered, archiveNow, deleteTopic, restoreTopic } =
     usePrayerStore();
 
+  useBulleData();
   useEffect(() => {
     loadTopics();
   }, [loadTopics]);
@@ -32,9 +35,8 @@ export const PrayerPage: React.FC<PrayerPageProps> = ({ onCreateMemoryFor }) => 
   const [showAdd, setShowAdd] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [praying, setPraying] = useState(false);
-  const [actionTopic, setActionTopic] = useState<PrayerTopic | null>(null);
-  const [editTopic, setEditTopic] = useState<PrayerTopic | null>(null);
-  const [editTitle, setEditTitle] = useState('');
+  const [openId, setOpenId] = useState<string | null>(null);
+  const opened = topics.find((t) => t.id === openId);
 
   const handleAdd = async () => {
     if (!newTitle.trim()) return;
@@ -57,20 +59,16 @@ export const PrayerPage: React.FC<PrayerPageProps> = ({ onCreateMemoryFor }) => 
     showUndo('Sujet supprimé.', () => restoreTopic(topic));
   };
 
-  const saveEdit = async () => {
-    if (!editTopic || !editTitle.trim()) return;
-    await updateTitle(editTopic.id, editTitle.trim());
-    setEditTopic(null);
-  };
-
   return (
     <div className="stack page">
       {error && <ErrorBanner message={error} />}
 
+      <VersetCard />
+
       {enCours.length + recognition.length > 0 && (
         <button className="big-action" style={{ background: CONTEXT.priere }} onClick={() => setPraying(true)}>
-          <span className="big-action-title">Prier ensemble</span>
-          <span className="big-action-sub">Un sujet à la fois, en grand</span>
+          <span className="big-action-title">Un temps de prière</span>
+          <span className="big-action-sub">Une parole, vos mercis, vos sujets. À deux ou de ton côté.</span>
         </button>
       )}
 
@@ -91,7 +89,7 @@ export const PrayerPage: React.FC<PrayerPageProps> = ({ onCreateMemoryFor }) => 
           />
           <div className="row">
             <Button variant="secondary" full onClick={() => setShowAdd(false)}>Annuler</Button>
-            <Button full onClick={handleAdd} style={{ background: CONTEXT.priere, color: '#FBF6EE' }}>Ajouter</Button>
+            <Button full onClick={handleAdd} style={{ background: CONTEXT.priere, color: 'var(--on-tone)' }}>Ajouter</Button>
           </div>
         </Card>
       ) : (
@@ -108,17 +106,19 @@ export const PrayerPage: React.FC<PrayerPageProps> = ({ onCreateMemoryFor }) => 
             <section className="stack-sm">
               <h2 className="section-title">Entre ses mains</h2>
               {enCours.map((topic) => (
-                <SwipeRow key={topic.id} onSwipeRight={() => answer(topic)} rightLabel="Exaucé" rightColor={CONTEXT.priere} onSwipeLeft={() => setActionTopic(topic)}>
+                <SwipeRow key={topic.id} onSwipeRight={() => answer(topic)} rightLabel="Exaucé" rightColor={CONTEXT.priere} onSwipeLeft={() => setOpenId(topic.id)} leftLabel="Ouvrir">
                   <div className="item">
                     <button className="check" style={{ borderColor: CONTEXT.priere }} onClick={() => answer(topic)} aria-label="Marquer comme exaucé" />
-                    <div className="item-body">
+                    <div className="item-body" role="button" tabIndex={0} onClick={() => setOpenId(topic.id)} onKeyDown={(e) => e.key === 'Enter' && setOpenId(topic.id)}>
                       <p className="item-title">{topic.title}</p>
                       <p className="item-meta">
                         Porté depuis {durationBetween(topic.created_at, new Date().toISOString())}
                         <AuthorTag author={topic.author} inline />
                       </p>
+                      {nouvellesOf(topic.id)[0] && <p className="item-meta"><MessageSquareText size={12} /> {nouvellesOf(topic.id)[0].t}</p>}
+                      <PrieSigne topic={topic} />
                     </div>
-                    <button className="icon-btn" onClick={() => setActionTopic(topic)} aria-label="Options"><MoreHorizontal size={18} /></button>
+                    <PrieBtn topic={topic} />
                   </div>
                 </SwipeRow>
               ))}
@@ -129,22 +129,21 @@ export const PrayerPage: React.FC<PrayerPageProps> = ({ onCreateMemoryFor }) => 
             <section className="stack-sm">
               <h2 className="section-title">Reconnaissance</h2>
               {recognition.map((topic) => (
-                <SwipeRow key={topic.id} onSwipeRight={() => archive(topic)} rightLabel="Ranger" rightColor={CONTEXT.libre} onSwipeLeft={() => setActionTopic(topic)}>
+                <SwipeRow key={topic.id} onSwipeRight={() => archive(topic)} rightLabel="Ranger" rightColor={CONTEXT.libre} onSwipeLeft={() => setOpenId(topic.id)} leftLabel="Ouvrir">
                   <div className="item">
                     <span className="check done" style={{ background: CONTEXT.priere, borderColor: CONTEXT.priere }}><Check size={13} /></span>
-                    <div className="item-body">
+                    <div className="item-body" role="button" tabIndex={0} onClick={() => setOpenId(topic.id)} onKeyDown={(e) => e.key === 'Enter' && setOpenId(topic.id)}>
                       <p className="item-title">{topic.title}</p>
                       <p className="item-meta">
                         {topic.answered_at ? `Exaucé le ${formatDate(topic.answered_at, false)}` : 'Merci'}
                         {topic.answered_at && topic.created_at < topic.answered_at && `, après ${durationBetween(topic.created_at, topic.answered_at)}`}
                       </p>
                       {onCreateMemoryFor && (
-                        <button className="link-btn" style={{ color: CONTEXT.priere, padding: '4px 0', textAlign: 'left' }} onClick={() => onCreateMemoryFor(topic)}>
+                        <button className="link-btn" style={{ color: CONTEXT.priere, padding: '4px 0', textAlign: 'left' }} onClick={(e) => { e.stopPropagation(); onCreateMemoryFor(topic); }}>
                           + Garder un instant
                         </button>
                       )}
                     </div>
-                    <button className="icon-btn" onClick={() => setActionTopic(topic)} aria-label="Options"><MoreHorizontal size={18} /></button>
                   </div>
                 </SwipeRow>
               ))}
@@ -152,7 +151,7 @@ export const PrayerPage: React.FC<PrayerPageProps> = ({ onCreateMemoryFor }) => 
           )}
 
           {topics.length === 0 && (
-            <p className="empty">Déposez ici ce que vous portez ensemble. Glissez un sujet vers la droite quand la prière est exaucée.</p>
+            <p className="empty">Déposez ici ce que vous portez ensemble. Cochez un sujet quand la prière est exaucée.</p>
           )}
         </>
       )}
@@ -163,34 +162,13 @@ export const PrayerPage: React.FC<PrayerPageProps> = ({ onCreateMemoryFor }) => 
         </button>
       )}
 
-      <ActionSheet
-        isOpen={!!actionTopic}
-        onClose={() => setActionTopic(null)}
-        items={
-          actionTopic
-            ? [
-                { key: 'edit', icon: <Pencil size={16} />, label: 'Modifier', onClick: () => { setEditTopic(actionTopic); setEditTitle(actionTopic.title); } },
-                ...(actionTopic.category === 'toport'
-                  ? [{ key: 'answer', icon: <Check size={16} />, label: 'Exaucé', onClick: () => answer(actionTopic) }]
-                  : [{ key: 'archive', icon: <Archive size={16} />, label: "Ranger dans l'historique", onClick: () => archive(actionTopic) }]),
-                { key: 'delete', icon: <Trash2 size={16} color="var(--rust)" />, label: 'Supprimer', danger: true, onClick: () => remove(actionTopic) },
-              ]
-            : []
-        }
-      />
-
-      <Modal isOpen={!!editTopic} onClose={() => setEditTopic(null)} title="Modifier le sujet">
-        <div className="stack">
-          <input className="field" type="text" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} autoFocus />
-          <Button full onClick={saveEdit} style={{ background: CONTEXT.priere, color: '#FBF6EE' }}>Enregistrer</Button>
-        </div>
-      </Modal>
+      {opened && <SujetSheet key={opened.id} topic={opened} onClose={() => setOpenId(null)} onAnswer={answer} onRemove={remove} onArchive={archive} onKeep={onCreateMemoryFor} />}
 
       <Modal isOpen={showHistory} onClose={() => setShowHistory(false)} title="Journal de reconnaissance">
         <GratitudeJournal topics={answeredAll} />
       </Modal>
 
-      {praying && <PrayTogether topics={[...enCours, ...recognition]} onAnswer={answer} onClose={() => setPraying(false)} />}
+      {praying && <TempsDePriere topics={[...enCours, ...recognition]} onAnswer={answer} onClose={() => setPraying(false)} />}
     </div>
   );
 };
@@ -221,54 +199,11 @@ const GratitudeJournal: React.FC<{ topics: PrayerTopic[] }> = ({ topics }) => {
                 {t.answered_at && t.created_at < t.answered_at ? `, porté pendant ${durationBetween(t.created_at, t.answered_at)}` : ''}
                 {t.answered_by ? `. Coché par ${t.answered_by}.` : ''}
               </p>
+              {nouvellesOf(t.id).reverse().map((n) => <p key={n.id} className="item-meta">Le {formatDate(n.at, false)} : {n.t}</p>)}
             </div>
           ))}
         </section>
       ))}
-    </div>
-  );
-};
-
-// ─── Prier ensemble : plein écran, un sujet à la fois ────────
-const PrayTogether: React.FC<{ topics: PrayerTopic[]; onAnswer: (t: PrayerTopic) => void; onClose: () => void }> = ({ topics, onAnswer, onClose }) => {
-  const [order] = useState(() => [...shuffle(topics.filter((t) => t.category === 'toport')), ...shuffle(topics.filter((t) => t.category !== 'toport'))]);
-  const [i, setI] = useState(0);
-  const done = i >= order.length;
-  const topic = order[i];
-
-  return (
-    <div className="pray-screen" role="dialog" aria-modal="true">
-      <div className="pray-top">
-        <span className="muted">{done ? '' : `${i + 1} sur ${order.length}`}</span>
-        <button className="link-btn" style={{ color: 'inherit' }} onClick={onClose}>Fermer</button>
-      </div>
-      <div className="pray-center">
-        {done ? (
-          <>
-            <p className="pray-title">Amen.</p>
-            <p className="pray-sub">Merci d'avoir pris ce temps ensemble.</p>
-          </>
-        ) : (
-          <>
-            <p className="pray-kind">{topic.category === 'toport' ? 'Nous te confions' : 'Merci pour'}</p>
-            <p className="pray-title">{topic.title}</p>
-            {topic.description && <p className="pray-sub">{topic.description}</p>}
-            {topic.category === 'toport' && <p className="pray-sub">Porté depuis {durationBetween(topic.created_at, new Date().toISOString())}</p>}
-          </>
-        )}
-      </div>
-      <div className="pray-actions">
-        {done ? (
-          <Button full onClick={onClose}>Terminer</Button>
-        ) : (
-          <>
-            {topic.category === 'toport' && (
-              <Button variant="secondary" full onClick={() => { onAnswer(topic); setI(i + 1); }}>Exaucé</Button>
-            )}
-            <Button full onClick={() => setI(i + 1)}>{i + 1 === order.length ? 'Conclure' : 'Suivant'}</Button>
-          </>
-        )}
-      </div>
     </div>
   );
 };

@@ -54,6 +54,7 @@ body[data-theme='soiree'] {
   --wood-ink: #F2E7D8;
   --rug1: #3A2C22;
   --rug2: #8A6446;
+  --on-tone: #211813; /* les couleurs de rubrique sont claires dans ce thème */
   --context-adeux: #E0724C;
   --context-envies: #D39A4A;
   --context-priere: #B98597;
@@ -94,6 +95,7 @@ body {
   --radius: 18px;
   --radius-md: 14px;
   --radius-sm: 999px;
+  --on-tone: #FBF6EE; /* texte posé sur une couleur de rubrique */
   --context-adeux: #C4532F;    /* rouge orangé */
   --context-envies: #B37A2C;   /* miel, comme le bois */
   --context-priere: #85596A;   /* vieux rose brun */

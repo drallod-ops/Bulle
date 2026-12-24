@@ -78,7 +78,7 @@ button.bub:active { scale: 0.96; }
 .gestes svg { color: var(--context-adeux); }
 .geste-dots { display: flex; gap: 5px; margin-top: 2px; }
 .geste-dots i { width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid var(--border); display: flex; align-items: center; justify-content: center; }
-.geste-dots i.on svg { color: #FBF6EE; }
+.geste-dots i.on svg { color: var(--on-tone); }
 .geste-dots .me.on { background: var(--context-adeux); border-color: var(--context-adeux); }
 .geste-dots .them.on { background: var(--accent); border-color: var(--accent); }
 .geste-dots .them.on svg { color: var(--accent-ink); }
@@ -168,7 +168,7 @@ button.bub:active { scale: 0.96; }
 .mot-bubble { position: relative; max-width: 86%; padding: 10px 14px; border-radius: 18px 18px 18px 5px; border: none; font: inherit; font-size: 15.5px; line-height: 1.4; text-align: left; color: var(--ink); background: var(--paper2); white-space: pre-line; overflow-wrap: anywhere; }
 .mine .mot-bubble { border-radius: 18px 18px 5px 18px; background: color-mix(in srgb, var(--context-adeux) 17%, var(--surface)); }
 .mot-bubble.sealed { cursor: pointer; font-weight: 700; color: var(--context-adeux); border: 1.5px dashed var(--context-adeux); background: none; }
-.mot-react { position: absolute; right: -8px; bottom: -8px; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--context-adeux); color: #FBF6EE; border: 2px solid var(--paper); }
+.mot-react { position: absolute; right: -8px; bottom: -8px; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--context-adeux); color: var(--on-tone); border: 2px solid var(--paper); }
 .mot-meta { display: flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--muted); padding: 0 4px; }
 .mot-meta .link-btn { padding: 4px 6px; font-size: 12.5px; text-decoration: underline; }
 
@@ -184,7 +184,7 @@ button.bub:active { scale: 0.96; }
 .mot-sign { align-self: flex-end; font-weight: 700; color: var(--context-adeux); }
 .mot-reacts { display: flex; gap: 8px; margin-top: 8px; }
 .mot-reacts button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border-radius: var(--radius-md); border: none; background: var(--paper2); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-.mot-reacts .on { background: var(--context-adeux); color: #FBF6EE; }
+.mot-reacts .on { background: var(--context-adeux); color: var(--on-tone); }
 .mot-reacts .on svg { animation: pop 0.35s ease-out; }
 
 /* ═══ Nos jours ════════════════════════════════════════════════ */

@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { Palette, HandHeart, MessageCircleHeart, Target, Sparkles, Image as ImageIcon, ChevronRight, Heart, PencilLine, Split, Check, PlayCircle, CloudSun, Mail } from 'lucide-react';
+import { Palette, HandHeart, MessageCircleHeart, Target, Sparkles, Image as ImageIcon, ChevronRight, Heart, PencilLine, Split, Check, PlayCircle, CloudSun, Mail, Brush } from 'lucide-react';
 import { useMemoryStore } from '../stores/memoryStore';
 import { useBucketStore } from '../stores/bucketStore';
 import { usePrayerStore } from '../stores/prayerStore';
 import { useCustomContentStore } from '../stores/customContentStore';
 import { Button, Modal } from '../components/UI';
+import { dessinsToGuess } from '../services/ensemble';
 import { CONTEXT, ThemeName, THEME_LABELS } from '../theme';
 import { getTogetherSince, setTogetherSince, getFunDurationSince } from '../services/togetherSince';
 import { config } from '../services/api';
@@ -55,7 +56,7 @@ const LAST_SEEN_KEY = 'bulle_last_seen';
 const PENSEE_KEY = 'bulle_pensee_vue';
 const RETRO_KEY = 'bulle_retro_vue';
 const NEW_KEY = 'bulle_nouveautes_vues';
-const NEW_VERSION = 'bulle-du-jour';
+const NEW_VERSION = 'chaque-rubrique';
 
 // « Du nouveau » reste affiché le temps d'une visite, même en passant d'un onglet à l'autre.
 // Au-delà d'une demi-heure, c'est une nouvelle visite.
@@ -148,6 +149,7 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
   const keyDateDay = keyDate ? (keyDate.when === 'demain' ? todayKey(new Date(Date.now() + 86400000)) : day) : null;
 
   const quiz = quizPending();
+  const dessins = dessinsToGuess();
 
   const answers = dailyAnswers();
   const qdjStatus = answers[me]
@@ -275,7 +277,7 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
       {!newSeen && (
         <section className="news">
           <h2 className="section-title">Nouveau dans Bulle</h2>
-          <p className="muted ink">Chaque jour, la bulle se remplit à deux : ta météo, ta réponse, un petit mot. Elle rejoint ensuite « Nos jours », où chaque journée passée se relit.</p>
+          <p className="muted ink">Toutes les rubriques ont changé. À deux : des dessins à deviner et des soirées en cartes. Envies : des idées à piocher chacun de son côté. Instants : des albums à feuilleter. Prière : un temps guidé et des nouvelles de vos sujets.</p>
           <button className="link-btn" style={{ alignSelf: 'flex-start', padding: '6px 0' }} onClick={() => { writeLocal(NEW_KEY, NEW_VERSION); setNewSeen(true); }}>Compris</button>
         </section>
       )}
@@ -344,6 +346,9 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
           onClick={() => onNavigate('adeux', 'question-du-jour')} />}
         <TodayCard icon={<Target size={18} />} color={CONTEXT.adeux} label="Le défi de la semaine" status={defiStatus}
           text={defiOfWeek(undefined, customDefis.map((d) => d.text))} onClick={() => onNavigate('adeux', 'defi-semaine')} />
+        {dessins.length > 0 && (
+          <TodayCard icon={<Brush size={18} />} color={CONTEXT.adeux} label="Dessine, je devine" text={`${dessins[0].from} t'a fait un dessin. Tu devines ?`} onClick={() => onNavigate('adeux', 'dessine')} />
+        )}
         {quiz.length > 0 && (
           <TodayCard icon={<Split size={18} />} color={CONTEXT.adeux} label="Tu préfères"
             text={quiz[0].kind === 'play' ? `${other} a joué à « ${quiz[0].theme.title} ». À toi !` : `« ${quiz[0].theme.title} » : les résultats sont là`}

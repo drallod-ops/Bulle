@@ -61,7 +61,7 @@ export const Moment: React.FC<{ only?: 'meteo' | null; onClose: () => void; onOp
 
   const jour = useMemo(() => buildJours(day, { memories, envies, prieres, album }).get(day), [day, memories, envies, prieres, album, step]); // eslint-disable-line react-hooks/exhaustive-deps
   const full = fillOf(jour) === 1;
-  const primary = { background: CONTEXT.adeux, color: '#FBF6EE' };
+  const primary = { background: CONTEXT.adeux, color: 'var(--on-tone)' };
 
   return (
     <div className="moment" role="dialog" aria-modal="true" aria-label="Le moment du jour" style={{ ['--tint' as string]: step === 'meteo' && ciel ? cielOf(ciel)!.color : step === 'souvenir' ? CONTEXT.instants : step === 'envie' ? CONTEXT.envies : CONTEXT.adeux }}>
@@ -165,7 +165,7 @@ export const Moment: React.FC<{ only?: 'meteo' | null; onClose: () => void; onOp
         {step === 'envie' && envie && (voted === null ? (
           <div className="row">
             <Button full size="lg" variant="secondary" onClick={() => { setWants(envie, false); setVoted(false); }}>Pas trop</Button>
-            <Button full size="lg" style={{ background: CONTEXT.envies, color: '#FBF6EE' }} onClick={() => { setWants(envie, true); setVoted(true); }}>Oh oui</Button>
+            <Button full size="lg" style={{ background: CONTEXT.envies, color: 'var(--on-tone)' }} onClick={() => { setWants(envie, true); setVoted(true); }}>Oh oui</Button>
           </div>
         ) : <Button full size="lg" style={primary} onClick={next}>Continuer</Button>)}
         {step === 'souvenir' && <Button full size="lg" style={primary} onClick={next}>Continuer</Button>}

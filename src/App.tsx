@@ -39,6 +39,7 @@ import { Retro } from './components/Retro';
 import { readLocal, unreadMots, useBulleData, writeLocal, type Mot } from './services/bulle';
 import { waitingForMe, dailyAnswers } from './services/daily';
 import { quizPending } from './services/quiz';
+import { dessinsToGuess, ideesCommunes } from './services/ensemble';
 
 type Source = 'manual' | 'game' | 'bucket' | 'prayer' | 'thecouple';
 type Tab = 'sofa' | 'instants' | 'adeux' | 'envies' | 'priere';
@@ -49,6 +50,8 @@ interface MemoryPrefill {
   source_id?: string;
   /** Raconter une journée de l'album : date du jour et ses photos proposées. */
   day?: string;
+  /** Photo déjà choisie (un dessin gardé, par exemple). */
+  photo?: File;
 }
 
 function App() {
@@ -161,6 +164,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
   useEffect(() => {
     const go = (target: string) => {
       if (target === 'qdj') { setInitialGame('question-du-jour'); setTab('adeux'); }
+      else if (target === 'dessin') { setInitialGame('dessine'); setTab('adeux'); refresh().catch(() => undefined); }
       else if (target === 'live') {
         // Invitation à une partie à distance : on rejoint directement.
         setTab('adeux');
@@ -207,7 +211,9 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
     setDraftPhotoPreview(null);
     setRemovePhoto(false);
     setSaveError(null);
+    setShowDetails(false);
     setShowCreateMemory(true);
+    if (prefill?.photo) handlePhotoSelect(prefill.photo);
   };
 
   const openEditMemory = (memory: Memory) => {
@@ -224,9 +230,12 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
     setDraftPhotoPreview(memory.photo_url || null);
     setRemovePhoto(false);
     setSaveError(null);
+    setShowDetails(true);
     setShowCreateMemory(true);
   };
 
+  const [showDetails, setShowDetails] = useState(false);
+  const draftBox = useRef<HTMLTextAreaElement>(null);
   const [locatingPhoto, setLocatingPhoto] = useState(false);
 
   const handlePhotoSelect = (file: File | null) => {
@@ -330,8 +339,8 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
     openCreateMemory({ text: topic.title, source: 'prayer', source_id: topic.id });
   };
 
-  const handleCreateMemoryForAdeux = (prefill: { text: string; source_id: string }) => {
-    openCreateMemory({ text: prefill.text, source: 'game', source_id: prefill.source_id });
+  const handleCreateMemoryForAdeux = (prefill: { text: string; source_id: string; photo?: File }) => {
+    openCreateMemory({ photo: prefill.photo, text: prefill.text, source: 'game', source_id: prefill.source_id });
   };
 
   return (
@@ -351,7 +360,8 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
         <h1 className="app-title">{TAB_TITLES[tab]}</h1>
         <div className="row">
           <SyncBadge />
-          {tab === 'sofa' && (
+          {/* Le « + » est toujours en haut (Instants a le sien) : rien ne recouvre la page. */}
+          {tab !== 'instants' && (
             <button onClick={() => setShowQuickAdd(true)} className="icon-btn" aria-label="Ajouter un mot, une envie, une prière ou un instant">
               <Plus size={24} />
             </button>
@@ -388,12 +398,6 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
         {tab === 'priere' && <PrayerPage onCreateMemoryFor={handleCreateMemoryForPrayer} />}
       </main>
 
-      {/* Accueil et Instants ont leur « + » en haut : rien ne recouvre la bulle. */}
-      {tab !== 'instants' && tab !== 'sofa' && (
-        <button className="fab" onClick={() => setShowQuickAdd(true)} aria-label="Ajouter un mot, une envie, une prière ou un instant">
-          <Plus size={26} />
-        </button>
-      )}
       <UndoToast />
       <LiveInvite onJoin={joinLive} onJoinQuiz={(theme) => { setInitialGame(`tu-preferes:${theme}:${Date.now()}`); setTab('adeux'); }} hiddenId={joinedLive?.id} />
       <QuickAdd
@@ -423,33 +427,6 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
       <Modal isOpen={showCreateMemory} onClose={() => setShowCreateMemory(false)} title={editingDraft ? 'Brouillon' : editingId ? 'Modifier' : draftImmich.length || draftTitle ? 'Raconter' : 'Garder un instant'}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {saveError && <ErrorBanner message={saveError} />}
-          <div>
-            <label style={{ fontSize: 13, color: T.muted, display: 'block', marginBottom: 8 }}>
-              Lié à...
-            </label>
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {(Object.keys(SOURCE_LABELS) as (keyof typeof SOURCE_LABELS)[]).map((s) => (
-                <button
-                  key={s}
-                  onClick={() => setDraftSource(s)}
-                  style={{
-                    padding: '6px 12px',
-                    borderRadius: 20,
-                    border: draftSource === s ? `1px solid ${SOURCE_COLORS[s]}` : `1px solid ${T.border}`,
-                    background: draftSource === s ? SOURCE_COLORS[s] : 'transparent',
-                    color: draftSource === s ? '#fff' : T.muted,
-                    fontSize: 13,
-                    fontFamily: T.font,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {SOURCE_LABELS[s]}
-                </button>
-              ))}
-            </div>
-          </div>
-
           <input
             className="field"
             placeholder="Un titre, si tu veux"
@@ -459,6 +436,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
           />
 
           <textarea
+            ref={draftBox}
             placeholder="Raconte ce moment..."
             value={draftText}
             onChange={(e) => setDraftText(e.target.value)}
@@ -476,6 +454,12 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
               background: T.surface,
             }}
           />
+
+          {!draftText.trim() && !editingId && (
+            <div className="amorces" aria-label="Pour commencer">
+              {AMORCES.map((a) => <button key={a} type="button" onClick={() => { setDraftText(`${a} `); draftBox.current?.focus(); }}>{a}…</button>)}
+            </div>
+          )}
 
           <ImmichPicker day={draftDate} selected={draftImmich} onChange={(ids, city) => { setDraftImmich(ids); if (city && !draftLocation.trim()) setDraftLocation(city); }} />
 
@@ -537,6 +521,12 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
             )}
           </div>
 
+          {/* La date, le lieu et le lien sont déjà remplis au mieux : on les ouvre pour les changer. */}
+          <button className="details-toggle" type="button" aria-expanded={showDetails} onClick={() => setShowDetails((v) => !v)}>
+            <span>{draftDate === todayKey() ? "Aujourd'hui" : draftDate ? new Date(`${draftDate}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Sans date'}{locatingPhoto ? ' · lieu en cours…' : draftLocation ? ` · ${draftLocation}` : ''}{draftSource !== 'manual' && SOURCE_LABELS[draftSource as keyof typeof SOURCE_LABELS] ? ` · ${SOURCE_LABELS[draftSource as keyof typeof SOURCE_LABELS]}` : ''}</span>
+            <b>{showDetails ? 'Masquer' : 'Date, lieu…'}</b>
+          </button>
+          {showDetails && <>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <input
               type="date"
@@ -579,6 +569,34 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
             </datalist>
           </div>
 
+          <div>
+            <label style={{ fontSize: 13, color: T.muted, display: 'block', marginBottom: 8 }}>
+              Lié à...
+            </label>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {(Object.keys(SOURCE_LABELS) as (keyof typeof SOURCE_LABELS)[]).map((s) => (
+                <button
+                  key={s}
+                  onClick={() => setDraftSource(s)}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: 20,
+                    border: draftSource === s ? `1px solid ${SOURCE_COLORS[s]}` : `1px solid ${T.border}`,
+                    background: draftSource === s ? SOURCE_COLORS[s] : 'transparent',
+                    color: draftSource === s ? '#fff' : T.muted,
+                    fontSize: 13,
+                    fontFamily: T.font,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {SOURCE_LABELS[s]}
+                </button>
+              ))}
+            </div>
+          </div>
+          </>}
+
           <div style={{ display: 'flex', gap: 8 }}>
             <Button full variant="secondary" onClick={() => setShowCreateMemory(false)}>
               Annuler
@@ -599,6 +617,9 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
     </div>
   );
 }
+
+/** Débuts de phrase, pour ne jamais rester devant une page blanche. */
+const AMORCES = ['Ce que je veux retenir, c’est', 'On a bien ri quand', 'Ce jour-là, tu', 'Je ne m’attendais pas à'];
 
 const TAB_TITLES: Record<string, string> = { sofa: 'Bulle', instants: 'Instants', adeux: 'À deux', envies: 'Envies', priere: 'Prière' };
 
@@ -624,8 +645,8 @@ function useNavDots(tab: Tab): Partial<Record<Tab, boolean>> {
   return {
     sofa: tab !== 'sofa' && unreadMots().length > 0,
     instants: fresh('instants', memories),
-    adeux: tab !== 'adeux' && (quizPending().length > 0 || waitingForMe().length > 0 || (!answers[me] && Object.keys(answers).length > 0)),
-    envies: fresh('envies', envies),
+    adeux: tab !== 'adeux' && (quizPending().length > 0 || dessinsToGuess().length > 0 || waitingForMe().length > 0 || (!answers[me] && Object.keys(answers).length > 0)),
+    envies: fresh('envies', envies) || (tab !== 'envies' && ideesCommunes().length > 0),
     priere: fresh('priere', prayers),
   };
 }

@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { Emotions } from './Emotions';
 import { Star, MapPin } from 'lucide-react';
 import { Button } from './UI';
 import type { Memory, Voice } from '../types';
@@ -141,6 +142,8 @@ export const RecitView: React.FC<{ memory: Memory; onToggleFavorite: () => void;
           ))}
         </>
       )}
+
+      {!memory.draft && <Emotions memoryId={memory.id} />}
 
       {editing ? (
         <div className="stack-sm divider">

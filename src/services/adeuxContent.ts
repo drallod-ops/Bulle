@@ -5,6 +5,9 @@ import { getGameSessionsRemote, createGameSessionRemote } from './db';
 // /content à la racine du projet (un fichier par banque de contenu).
 // Éditer ces .txt, pousser sur GitHub, puis redéployer : le contenu se
 // met à jour automatiquement au prochain build, sans toucher au code.
+import ideesRaw from '../../content/idees.txt?raw';
+import soireeRaw from '../../content/soiree.txt?raw';
+import gagesRaw from '../../content/gages.txt?raw';
 import jePenseRaw from '../../content/jepense.txt?raw';
 import questionsRaw from '../../content/questions.txt?raw';
 import etSiRaw from '../../content/etsi.txt?raw';
@@ -89,6 +92,15 @@ export const DEFAULT_GAMES: (Game & { duree: Duree[]; distance?: boolean; scored
     scored: 'versus',
   },
   {
+    id: 'dessine',
+    name: 'Dessine, je devine',
+    description: 'Tu dessines un mot, et l’autre voit ton dessin se faire sous ses yeux pour le deviner. Chacun joue quand il veut.',
+    icon: 'Brush',
+    enabled: true,
+    duree: ['rapide'],
+    distance: true,
+  },
+  {
     id: 'verset',
     name: 'Verset à compléter',
     description: 'Retrouvez ensemble le mot manquant ou la référence.',
@@ -163,6 +175,27 @@ export const CHRONO_CATEGORIES: Record<string, string[]> = (() => {
   return out;
 })();
 export const CHRONO_MOTS = Object.values(CHRONO_CATEGORIES).flat();
+
+// Idées à essayer (Envies), classées par catégorie.
+export interface Idee { text: string; cat: string }
+export const IDEES: Idee[] = (() => {
+  let cat = 'Idée';
+  return parseLines(ideesRaw).flatMap((line) => {
+    if (line.startsWith('#')) { cat = line.slice(1).trim(); return []; }
+    return [{ text: line, cat }];
+  });
+})();
+
+// « Une soirée à deux » : des cartes par chapitre, du plus léger au plus profond.
+export type CarteKind = 'question' | 'geste' | 'jeu' | 'merci';
+export interface Carte { kind: CarteKind; text: string; chapter: string }
+export const SOIREE: Carte[] = Object.entries(parseThemedBlocks(soireeRaw)).flatMap(([chapter, lines]) =>
+  lines.filter((l) => l.includes('|')).map((l) => {
+    const [kind, text] = l.split('|').map((x) => x.trim());
+    return { kind: kind as CarteKind, text, chapter };
+  }));
+
+export const GAGES = parseLines(gagesRaw);
 
 export interface Verset {
   ref: string;

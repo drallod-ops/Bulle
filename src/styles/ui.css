@@ -159,16 +159,6 @@ textarea.field { resize: vertical; line-height: 1.45; }
 .nav-btn.on .nav-pill { background: var(--accent); color: var(--accent-ink); }
 .nav-btn.on { font-weight: 700; }
 
-/* Bouton + : un coussin rouge orangé posé sur le canapé */
-.fab {
-  position: fixed; z-index: 21; right: 18px;
-  bottom: calc(84px + env(safe-area-inset-bottom));
-  width: 56px; height: 56px; border-radius: 50%; border: none; cursor: pointer;
-  background: var(--rust); color: #FBF6EE;
-  display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 6px 16px rgba(110, 40, 15, 0.3);
-}
-.fab:active { transform: scale(0.95); }
 
 .undo-toast {
   position: fixed; z-index: 990; left: 16px; right: 16px; max-width: 520px; margin: 0 auto;
@@ -210,7 +200,7 @@ textarea.field { resize: vertical; line-height: 1.45; }
 .check {
   width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; cursor: pointer;
   border: 2px solid var(--accent); background: transparent; padding: 0;
-  display: flex; align-items: center; justify-content: center; color: #FBF6EE;
+  display: flex; align-items: center; justify-content: center; color: var(--on-tone);
 }
 
 .add-line {
@@ -221,7 +211,7 @@ textarea.field { resize: vertical; line-height: 1.45; }
 .add-line.quiet { border-style: solid; color: var(--muted); font-weight: 500; }
 
 .big-action {
-  border: none; border-radius: var(--radius); padding: 18px 20px; cursor: pointer; color: #FBF6EE;
+  border: none; border-radius: var(--radius); padding: 18px 20px; cursor: pointer; color: var(--on-tone);
   display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; font: inherit;
 }
 .big-action-title { font-family: 'Bricolage Grotesque', 'Figtree', sans-serif; font-size: 21px; font-weight: 700; }
@@ -378,7 +368,7 @@ img.img-missing { background: var(--paper2); visibility: visible !important; }
 }
 .quiz-checks { display: flex; gap: 5px; }
 .quiz-checks i { width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--paper2); color: transparent; }
-.quiz-checks .me { background: var(--me); color: #FBF6EE; }
+.quiz-checks .me { background: var(--me); color: var(--on-tone); }
 .quiz-checks .them { background: var(--them); color: var(--accent-ink); }
 .quiz-hint { font-size: 13px; font-weight: 700; color: var(--me); }
 .quiz-join {
@@ -430,7 +420,7 @@ img.img-missing { background: var(--paper2); visibility: visible !important; }
 .quiz-line { padding: 4px 0 14px; border-bottom: 1px solid var(--border); --tone: var(--me); }
 .quiz-line.them { --tone: var(--them); }
 .quiz-line p { display: flex; gap: 10px; margin: 0 0 10px; font-size: 15px; line-height: 1.4; }
-.quiz-line p i { flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; font: 700 12px/22px 'Figtree', sans-serif; text-align: center; color: #FBF6EE; background: var(--tone); }
+.quiz-line p i { flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; font: 700 12px/22px 'Figtree', sans-serif; text-align: center; color: var(--on-tone); background: var(--tone); }
 .quiz-line.them p i { color: var(--accent-ink); }
 .quiz-line > div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .quiz-line > div > span { background: var(--paper2); border-radius: 12px; padding: 10px 12px; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
@@ -446,7 +436,7 @@ img.img-missing { background: var(--paper2); visibility: visible !important; }
 @keyframes confetti { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(300px) rotate(400deg); } }
 .game-tile .turn-badge {
   position: absolute; top: 5px; left: 5px; min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 10px;
-  background: var(--context-adeux); color: #FBF6EE; font-size: 12px; font-weight: 700; line-height: 20px;
+  background: var(--context-adeux); color: var(--on-tone); font-size: 12px; font-weight: 700; line-height: 20px;
 }
 
 /* ═══ Partie en direct : bouton fixe en bas, arrêt loin des doigts ═ */

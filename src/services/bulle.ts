@@ -33,9 +33,10 @@ export function duo(): { me: string; other: string } {
   return { me, other: p.find((x) => x !== me) || p[1] };
 }
 
-const save = (id: string, value: unknown) =>
+/** Range une valeur dans les données partagées (table `settings`). */
+export const save = (id: string, value: unknown) =>
   api.upsert('settings', { id, value: JSON.stringify(value), updated_by: api.config.me() || undefined });
-const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+export const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
 // Propre à ce téléphone.
 export const readLocal = (key: string): string | null => {

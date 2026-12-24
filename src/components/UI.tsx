@@ -22,7 +22,7 @@ export const Button: React.FC<ButtonProps> = ({
   const variants = {
     primary: {
       background: disabled ? T.paper2 : 'var(--section, var(--accent))',
-      color: disabled ? T.muted : '#FBF6EE',
+      color: disabled ? T.muted : 'var(--on-tone)',
     },
     secondary: {
       background: T.paper2,

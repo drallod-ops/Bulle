@@ -1,0 +1,61 @@
+# Cartes de « Une soirée à deux ». « ## Chapitre », puis une carte par ligne = type | texte.
+# Types : question, geste, jeu, merci. {A} commence la carte, {B} est l'autre.
+## Pour s'échauffer
+question | Quel a été le petit bonheur de ta semaine ?
+question | Si aujourd'hui était un plat, ce serait lequel ?
+question | Qu'est-ce qui t'a fait rire dernièrement ?
+question | Quelle chanson te met toujours de bonne humeur ?
+question | De quoi avais-tu envie de me parler et que tu as oublié ?
+question | Qu'est-ce que tu as hâte de vivre dans les prochains jours ?
+geste | {A}, imite une habitude de {B}. {B} doit deviner laquelle.
+geste | Tenez-vous la main jusqu'à la carte suivante.
+geste | {A}, choisis une chanson. Vous l'écoutez en entier, sans rien faire d'autre.
+geste | Trinquez à quelque chose. {A} choisit à quoi.
+jeu | Chacun dit trois choses sur sa journée, dont une fausse. L'autre trouve laquelle.
+jeu | À tour de rôle, citez des endroits où vous êtes allés ensemble. Le premier à sécher prépare le café demain.
+jeu | {A} fredonne une chanson. {B} a trente secondes pour la reconnaître.
+jeu | Pierre-feuille-ciseaux en trois manches. Le perdant raconte une honte d'enfance.
+## Complices
+question | Quel est ton souvenir de nous que tu te repasses le plus souvent ?
+question | Qu'est-ce que tu as pensé de moi la toute première fois ?
+question | Quelle manie de l'autre te fait craquer ?
+question | Quel moment de nous deux mériterait un film ?
+question | Dans quoi est-ce qu'on fait une bonne équipe ?
+question | Qu'est-ce que je fais sans m'en rendre compte et que tu aimes bien ?
+question | Si on partait demain matin, tu nous emmènerais où ?
+question | Quel fou rire à deux aimerais-tu revivre ?
+geste | {A}, raconte votre rencontre comme si {B} n'y était pas.
+geste | Regardez-vous dans les yeux pendant trente secondes, sans parler.
+geste | {A}, masse les épaules de {B} pendant deux minutes. Puis échangez.
+geste | Prenez une photo de vous deux, là, tout de suite. La première sera la bonne.
+geste | Dansez un slow, même sans musique.
+jeu | Chacun écrit en secret le plat préféré de l'autre. Comparez.
+jeu | {A} décrit un souvenir commun sans dire le lieu ni la date. {B} devine.
+jeu | Dites en même temps, à trois : lequel est le plus têtu ? Le plus rêveur ? Le plus gourmand ?
+jeu | Inventez une histoire à deux, une phrase chacun, dix phrases en tout. Elle commence par « Ce matin-là ».
+jeu | {A} dessine un objet dans le dos de {B} avec un doigt. {B} devine.
+## Plus profond
+question | À quoi est-ce que tu sens que je t'aime ?
+question | Quand as-tu ressenti de la fierté pour nous deux ?
+question | Qu'est-ce qui te pèse en ce moment, et que je pourrais alléger ?
+question | Qu'est-ce que tu n'oses pas toujours me demander ?
+question | De quoi as-tu besoin quand tu te tais ?
+question | Qu'est-ce qu'on a traversé qui nous a rendus plus solides ?
+question | Quel rêve as-tu mis de côté et qu'on pourrait ressortir ?
+question | À quoi veux-tu que notre vie ressemble dans cinq ans ?
+question | Qu'est-ce que tu aimerais qu'on fasse plus souvent ?
+question | Quelle parole de moi t'a fait du bien et t'est restée ?
+question | Qu'est-ce que tu as appris de moi ?
+question | Pour quoi aimerais-tu qu'on prie ensemble en ce moment ?
+geste | {A}, pose la question que tu veux. {B} répond pour de vrai, puis inversez.
+geste | Chacun complète à voix haute : « Je me sens bien avec toi quand… »
+geste | Restez une minute dans les bras l'un de l'autre, sans parler.
+geste | Chacun dit une chose qu'il aimerait mieux faire pour l'autre.
+## Pour finir
+merci | {A}, dis merci à {B} pour une chose précise de cette semaine. Puis inversez.
+merci | Chacun dit une qualité de l'autre que les gens ne voient pas toujours.
+merci | Dites chacun une chose qui rend la vie plus douce depuis que vous êtes deux.
+merci | {A}, termine cette phrase : « Ce que je veux garder de ce soir, c'est… » Puis {B}.
+geste | Choisissez ensemble une chose à faire d'ici dimanche, rien que pour vous.
+geste | Un long câlin pour finir. Le premier qui lâche éteint la lumière.
+geste | Prenez une minute pour confier la semaine qui vient, chacun une phrase.

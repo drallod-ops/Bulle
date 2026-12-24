@@ -4,6 +4,7 @@ import App from './App.tsx'
 import './index.css'
 import './styles/ui.css'
 import './styles/bulle.css'
+import './styles/modules.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

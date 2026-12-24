@@ -51,6 +51,9 @@ src/
 - `chronomots.txt` : une ligne = un mot ; `# Catégorie` commence une nouvelle catégorie.
 - `versets.txt` : une ligne = `référence | texte | mot caché | 3 mots leurres | 3 références leurres` (Louis Segond 1910). Le mot doit apparaître une seule fois dans le texte, et les leurres doivent être crédibles.
 - `jepense.txt` : idées pour « Je pense à… », une par ligne ; `# Catégorie` commence une nouvelle catégorie.
+- `soiree.txt` : cartes de « Une soirée à deux » ; `## Chapitre`, puis `type | texte` (types : question, geste, jeu, merci ; `{A}` commence, `{B}` est l'autre).
+- `idees.txt` : idées d'envies ; `# Catégorie`, puis une idée par ligne.
+- `gages.txt` : gages de fin de partie, un par ligne.
 - `questions.txt` : `## Thème` commence un thème, puis une question par ligne.
 
 La question du jour et le défi de la semaine sont rangés dans l'onglet `settings` du Sheets (lignes `qdj:…` et `defi:…`). La question du jour peut changer tant que personne n'a répondu ; la ligne `qdj:<jour>` la fige ensuite.
@@ -76,6 +79,15 @@ Au centre de l'accueil, une bulle se remplit à deux : la météo de chacun et l
 - **Envies** : un cœur dit « moi aussi ». Celui qui ajoute une envie en a envie d'office ; celles que vous voulez tous les deux passent en tête. « On fait quoi ? » en tire une au hasard.
 
 Tout est rangé dans `settings`, sans nouvelle colonne (`meteo:…`, `mot:…`, `motlu:…`, `pense:…`, `coeur:…`) : rien à recoller dans l'Apps Script.
+
+## Dans chaque rubrique
+
+- **Instants** : des albums se font tout seuls (coups de cœur, fous rires, collections, années, lieux) et se feuillettent en plein écran. Trois réactions possibles sur un souvenir. Un souvenir raconté par l'autre sans ta version est proposé chaque jour. À l'écriture, date, lieu et lien sont repliés.
+- **À deux** : ce qui t'attend passe en premier. « Dessine, je devine » se joue chacun quand il veut (l'autre voit le dessin se refaire, indice au bout de deux essais). « Une soirée à deux » enchaîne des cartes selon le temps et l'humeur, avec vos questions gardées ; elle se reprend pendant 12 h. Les parties à points finissent sur un résultat et un gage facultatif, jamais enregistrés.
+- **Envies** : « Des idées ? » se trie chacun de son côté ; seules celles qui tentent les deux deviennent des envies. Une envie s'ouvre pour lui donner une date et des petites étapes.
+- **Prière** : verset du jour (envoyable en petit mot), geste « j'ai prié pour ça » (visible chez l'autre aujourd'hui et hier seulement), nouvelles d'un sujet, et un temps guidé : parole, mercis, sujets, silence.
+
+Rangé dans `settings` : `emu:…`, `idees:…`, `ideesok`, `etapes:…`, `prie:…`, `nouv:…`, `dessin:…`, `dessinvu:…` (détail en tête de `src/services/ensemble.ts`). Comme pour les mots programmés, le mot d'un dessin et les choix de l'autre sont dans la copie des données du téléphone, sans y être affichés.
 
 ## Brouillons
 
@@ -104,6 +116,7 @@ Le serveur envoie lui-même les notifications (Web Push, sans dépendance) :
 - l'autre a répondu à la question du jour, a raconté une journée ou a ajouté sa version : tout de suite.
 - l'autre a ajouté une envie ou un sujet de prière : tout de suite, sans en dévoiler le contenu.
 - l'autre t'a écrit un petit mot : tout de suite, ou à l'heure choisie, sans dévoiler le texte ;
+- l'autre t'a fait un dessin : tout de suite, sans dévoiler le mot ;
 - l'autre pense à toi : tout de suite.
 - l'autre t'invite à une partie à distance : tout de suite (et si personne ne rejoint, l'invité est prévenu de l'annulation).
 

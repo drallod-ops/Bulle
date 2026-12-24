@@ -212,7 +212,7 @@ const players = () => {
 };
 const otherOf = (name) => players().find((p) => p !== name);
 // Titre de la notification : le sujet (l'iPhone affiche déjà le nom de l'app).
-const TITLES = { qdj: 'Question du jour', envies: 'Envies', priere: 'Prière', instants: 'Histoire', mots: 'Un petit mot', sofa: 'Bulle' };
+const TITLES = { qdj: 'Question du jour', envies: 'Envies', priere: 'Prière', instants: 'Histoire', mots: 'Un petit mot', dessin: 'Dessine, je devine', sofa: 'Bulle' };
 const titleFor = (go) => (/^(raconter|instant):/.test(String(go || '')) ? 'Histoire' : TITLES[go] || 'Bulle');
 const notify = (name, body, go, title) => {
   if (!name) return;
@@ -296,6 +296,12 @@ function eventsFor(op) {
     if (/^mot:/.test(op.row.id || '') && op.row.value && !already) {
       const mot = parseMot(op.row);
       if (mot && mot.open <= new Date().toISOString()) out.push([otherOf(mot.from), motPhrase(mot.from), 'mots']);
+    }
+    // Un dessin à deviner : annoncé sans dévoiler le mot.
+    if (/^dessin:/.test(op.row.id || '') && op.row.value && !already) {
+      let from = '';
+      try { from = JSON.parse(op.row.value).from; } catch { /* ignore */ }
+      if (from) out.push([otherOf(from), `${from} t'a fait un dessin. Devineras-tu ce que c'est ?`, 'dessin']);
     }
     // « Je pense à toi » : au plus une notification toutes les 10 minutes.
     const p = /^pense:(.+)$/.exec(op.row.id || '');

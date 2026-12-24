@@ -1,18 +1,23 @@
-import React, { useEffect, useMemo, useState, useRef } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  CalendarHeart, Plus, Search, Clock, CalendarDays, Star, Sparkles as DiscoverIcon,
-  Library, History, ChevronLeft, ChevronRight, Trash2, FolderPlus, Copy, Pencil, Undo2, SlidersHorizontal, PencilLine, ArrowUp,
+  CalendarHeart, Plus, Search, Clock, CalendarDays, Star,
+  Library, History, ChevronRight, Trash2, FolderPlus, Copy, Pencil, Undo2, SlidersHorizontal, PencilLine, ArrowUp,
 } from 'lucide-react';
 import { useMemoryStore } from '../stores/memoryStore';
 import { useCollectionStore } from '../stores/collectionStore';
 import { Card, Button, Modal, Divider, ErrorBanner, Spinner, LongPressWrapper, Toast } from '../components/UI';
 import { Memory } from '../types';
 import { memoryPhotos, isRecit, useMemoryPlace, useAlbum, daysToTell, albumPhotoUrl } from '../services/album';
+import { AlbumStrip } from '../components/Albums';
+import { EmoIcon } from '../components/Emotions';
+import { emotionOf } from '../services/ensemble';
+import { duo, useBulleData } from '../services/bulle';
+import { stablePick } from '../services/time';
 import { RecitView, NameChip } from '../components/RecitView';
 import { todayKey } from '../services/time';
 import { T, CONTEXT, SOURCE_COLORS, SOURCE_LINK_LABELS } from '../theme';
 
-type TopMode = 'decouvrir' | 'bibliotheque' | 'raconter';
+type TopMode = 'bibliotheque' | 'raconter';
 type ViewMode = 'recents' | 'chrono';
 type SourceFilter = 'tous' | 'photos' | 'adeux' | 'envies' | 'priere' | 'libres' | 'favoris' | 'brouillons';
 
@@ -76,35 +81,6 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openId, memories]);
   const [copiedFlash, setCopiedFlash] = useState(false);
-
-  const [shuffleKey, setShuffleKey] = useState(0);
-  const discoverOrder = useMemo(
-    () => [...memories].sort(() => Math.random() - 0.5),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [memories.length, shuffleKey]
-  );
-  const [discoverIndex, setDiscoverIndex] = useState(0);
-  const touchStartX = useRef<number | null>(null);
-
-  const goNext = () => setDiscoverIndex((i) => (i + 1) % Math.max(discoverOrder.length, 1));
-  const goPrev = () => setDiscoverIndex((i) => (i - 1 + discoverOrder.length) % Math.max(discoverOrder.length, 1));
-
-  const openDiscover = () => {
-    setShuffleKey((k) => k + 1);
-    setDiscoverIndex(0);
-    setTopMode('decouvrir');
-  };
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    touchStartX.current = e.touches[0].clientX;
-  };
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (touchStartX.current === null) return;
-    const diff = e.changedTouches[0].clientX - touchStartX.current;
-    if (diff > 60) goPrev();
-    else if (diff < -60) goNext();
-    touchStartX.current = null;
-  };
 
   // Lieux : ceux saisis, et ceux des photos de l'album pour les récits sans lieu.
   const placeOf = useMemoryPlace();
@@ -185,7 +161,6 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
     setShowTrash(true);
   };
 
-  const current = discoverOrder[discoverIndex] || null;
   // Version à jour du moment ouvert (après l'ajout d'une version, par exemple).
   const liveSelected = selectedMemory ? [...memories, ...drafts].find((m) => m.id === selectedMemory.id) || selectedMemory : null;
 
@@ -201,6 +176,14 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
       });
   }, [memories]);
 
+  // Un souvenir raconté par l'autre, sans ta version : un par jour, le même toute la journée.
+  useBulleData();
+  const { me, other } = duo();
+  const yourTurn = useMemo(
+    () => stablePick(memories.filter((m) => m.author === other && isRecit(m) && !(m.voices || []).some((v) => v.author === me)), `version-${todayKey()}`),
+    [memories, me, other]
+  );
+
   const activeFilterCount =
     (sourceFilter !== 'tous' ? 1 : 0) +
     (collectionFilter ? 1 : 0) +
@@ -212,76 +195,38 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
       {storeError && <ErrorBanner message={storeError} />}
       {loading && memories.length === 0 && <Spinner label="Chargement des instants..." />}
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-        <div style={{ display: 'flex', gap: 6 }}>
-          <ModeButton active={topMode === 'bibliotheque'} icon={<Library size={14} />} label="Histoire" onClick={() => setTopMode('bibliotheque')} />
-          <ModeButton active={topMode === 'decouvrir'} icon={<DiscoverIcon size={14} />} label="Découvrir" onClick={openDiscover} />
-          {tellCount > 0 && <ModeButton active={topMode === 'raconter'} icon={<PencilLine size={14} />} label={`À raconter (${tellCount})`} onClick={() => setTopMode('raconter')} />}
-        </div>
-        <button className="icon-btn" onClick={onJours} aria-label="Nos jours, le calendrier" title="Nos jours" style={{ marginLeft: 'auto', color: CONTEXT.instants }}><CalendarHeart size={22} /></button>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <label className="chercher">
+          <Search size={16} />
+          <input type="search" placeholder="Un mot, un lieu, un prénom…" value={searchTerm} onChange={(e) => { setSearchTerm(e.target.value); setTopMode('bibliotheque'); }} />
+        </label>
+        <button className="icon-btn" onClick={onJours} aria-label="Nos jours, le calendrier" title="Nos jours" style={{ color: CONTEXT.instants }}><CalendarHeart size={23} /></button>
         <button
           onClick={onCreateClick}
           title="Créer un instant"
+          aria-label="Créer un instant"
           style={{
-            width: 32, height: 32, borderRadius: '50%', border: 'none',
+            width: 36, height: 36, borderRadius: '50%', border: 'none',
             background: CONTEXT.instants, color: '#fff', cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
           }}
         >
-          <Plus size={18} />
+          <Plus size={20} />
         </button>
       </div>
 
+      {tellCount > 0 && (
+        <div style={{ display: 'flex', gap: 6 }}>
+          <ModeButton active={topMode === 'bibliotheque'} icon={<Library size={14} />} label="Histoire" onClick={() => setTopMode('bibliotheque')} />
+          <ModeButton active={topMode === 'raconter'} icon={<PencilLine size={14} />} label={`À raconter (${tellCount})`} onClick={() => setTopMode('raconter')} />
+        </div>
+      )}
+
       {topMode === 'raconter' ? (
         <ToTellList days={toTell} onRaconter={(d) => onRaconter?.(d)} />
-      ) : topMode === 'decouvrir' ? (
-        memories.length === 0 ? (
-          <Card style={{ textAlign: 'center', padding: 40, color: T.muted }}>
-            Les plus belles histoires commencent souvent par un premier instant.
-          </Card>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }} onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
-            {current && (
-              <Card onClick={() => setSelectedMemory(current)} onContextMenu={(e) => { e.preventDefault(); setActionMemory(current); }} style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column' }}>
-                {memoryPhotos(current)[0] && (
-                  <img src={memoryPhotos(current)[0]} alt="" style={{ width: '100%', height: 150, objectFit: 'cover', borderRadius: T.radiusMd, marginBottom: 10 }} />
-                )}
-                <p style={{ fontSize: 13, color: T.muted, margin: '0 0 4px 0' }}>
-                  {current.poetic || new Date(current.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
-                </p>
-                {current.title && <p style={{ fontFamily: T.display, fontSize: 18, fontWeight: 700, margin: '0 0 4px 0', lineHeight: 1.2 }}>{current.title}</p>}
-                {/* Aperçu court : le texte entier s'ouvre en touchant la carte. */}
-                <p style={{ fontSize: 15, lineHeight: 1.45, margin: 0, display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{current.text}</p>
-                {current.source !== 'manual' && current.source !== 'thecouple' && (
-                  <p style={{ fontSize: 13, color: SOURCE_COLORS[current.source], fontWeight: 600, margin: '8px 0 0 0' }}>{SOURCE_LINK_LABELS[current.source]}</p>
-                )}
-              </Card>
-            )}
-            {current && (
-              <div className="row">
-                <Button full variant="secondary" onClick={goNext}>Un autre</Button>
-                <Button full onClick={() => setSelectedMemory(current)} style={{ background: CONTEXT.instants, color: '#FBF6EE' }}>Ouvrir ce souvenir</Button>
-              </div>
-            )}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <button onClick={goPrev} style={navBtnStyle}><ChevronLeft size={20} color={T.muted} /></button>
-              <p style={{ fontSize: 13, color: T.muted, margin: 0 }}>{discoverIndex + 1} / {discoverOrder.length}</p>
-              <button onClick={goNext} style={navBtnStyle}><ChevronRight size={20} color={T.muted} /></button>
-            </div>
-          </div>
-        )
       ) : (
         <>
-          <div style={{ display: 'flex', gap: 8, background: T.paper2, borderRadius: T.radius, padding: '12px 16px', alignItems: 'center' }}>
-            <Search size={16} color={T.muted} />
-            <input
-              type="text"
-              placeholder="Un mot, un lieu, un prénom…"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              style={{ flex: 1, border: 'none', background: 'transparent', fontFamily: T.font, fontSize: 14, outline: 'none', color: T.ink }}
-            />
-          </div>
+          {!searchTerm && activeFilterCount === 0 && <AlbumStrip memories={memories} collections={collections} onOpen={setSelectedMemory} />}
 
           {anniversary.length > 0 && !searchTerm && (
             <button
@@ -298,6 +243,18 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
                 {anniversary.length > 1 && <span style={{ fontSize: 13, color: T.muted }}>Et {anniversary.length - 1} autre{anniversary.length > 2 ? 's' : ''} ce jour-là</span>}
               </span>
               {memoryPhotos(anniversary[0].m)[0] && <img src={memoryPhotos(anniversary[0].m)[0]} alt="" style={{ width: 52, height: 52, borderRadius: 10, objectFit: 'cover', flexShrink: 0 }} />}
+            </button>
+          )}
+
+          {anniversary.length === 0 && yourTurn && !searchTerm && activeFilterCount === 0 && (
+            <button className="today-card" style={{ ['--tone' as string]: CONTEXT.instants }} onClick={() => setSelectedMemory(yourTurn)}>
+              <span className="today-icon"><PencilLine size={18} /></span>
+              <span className="today-body">
+                <span className="today-label">Et toi, tu t'en souviens comment ?</span>
+                <span className="today-text">{yourTurn.title || clip(yourTurn.text, 80)}</span>
+                <span className="today-status">Raconté par {other}. Ajoute ta version.</span>
+              </span>
+              {memoryPhotos(yourTurn)[0] && <img className="today-photo" src={memoryPhotos(yourTurn)[0]} alt="" />}
             </button>
           )}
 
@@ -380,7 +337,7 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
 
           {filtered.length === 0 && (
             <Card style={{ textAlign: 'center', padding: 40 }}>
-              <p style={{ color: T.muted, fontSize: 14 }}>Aucun instant trouvé</p>
+              <p style={{ color: T.muted, fontSize: 15, margin: 0 }}>{memories.length ? 'Aucun instant trouvé.' : 'Les plus belles histoires commencent souvent par un premier instant.'}</p>
             </Card>
           )}
         </>
@@ -621,11 +578,6 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
   );
 };
 
-const navBtnStyle: React.CSSProperties = {
-  background: T.paper2, border: 'none', borderRadius: '50%', width: 40, height: 40,
-  display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
-};
-
 const ModeButton: React.FC<{ active: boolean; icon: React.ReactNode; label: string; onClick: () => void }> = ({ active, icon, label, onClick }) => (
   <button
     onClick={onClick}
@@ -664,6 +616,13 @@ const clip = (t: string, n: number) => (t.length > n ? `${t.slice(0, n).trimEnd(
 const searchable = (m: Memory) =>
   [m.title, m.text, m.location, m.author, ...(m.voices || []).flatMap((v) => [v.text, v.author])].filter(Boolean).join(' ').toLowerCase();
 
+/** Les petites réactions laissées sur un souvenir. */
+const EmoSigns: React.FC<{ id: string }> = ({ id }) => {
+  const { me, other } = duo();
+  const seen = [...new Set([emotionOf(id, me), emotionOf(id, other)].filter(Boolean))];
+  return <>{seen.map((e) => <span key={e} style={{ marginLeft: 6, color: CONTEXT.adeux, verticalAlign: -2, display: 'inline-block' }}><EmoIcon e={e!} on size={12} /></span>)}</>;
+};
+
 /** Carte d'un récit dans le fil : photos, titre, début du texte, qui a écrit. */
 const RecitCard: React.FC<{ memory: Memory; onOpen: () => void; onActions: () => void }> = ({ memory, onOpen, onActions }) => {
   const photos = memoryPhotos(memory);
@@ -687,6 +646,7 @@ const RecitCard: React.FC<{ memory: Memory; onOpen: () => void; onActions: () =>
             {new Date(memory.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
             {memory.location ? ` · ${memory.location}` : ''}
             {memory.favorite && <Star size={12} fill={CONTEXT.envies} color={CONTEXT.envies} style={{ verticalAlign: -1, marginLeft: 6 }} />}
+            <EmoSigns id={memory.id} />
           </p>
           {memory.title && <p style={{ fontFamily: T.display, fontSize: 16, fontWeight: 700, margin: 0, lineHeight: 1.2 }}>{memory.title}</p>}
           <p style={{

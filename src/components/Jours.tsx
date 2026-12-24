@@ -137,7 +137,7 @@ const JourSheet: React.FC<{ day: string; onBack: () => void; onClose: () => void
         )}
         <div className="row">
           <Button full variant="secondary" onClick={onBack}>Tous nos jours</Button>
-          {!j?.memories.length && <Button full onClick={() => onRaconter(day)} style={{ background: CONTEXT.instants, color: '#FBF6EE' }}>Raconter ce jour</Button>}
+          {!j?.memories.length && <Button full onClick={() => onRaconter(day)} style={{ background: CONTEXT.instants, color: 'var(--on-tone)' }}>Raconter ce jour</Button>}
         </div>
       </div>
     </Modal>

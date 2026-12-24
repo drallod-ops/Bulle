@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Shuffle, Dices, Users, Split, Timer, Brain, Target, MessageCircleHeart, BookOpen, Images, RefreshCw, Check, Lock, ListChecks, X, Undo2, BellRing } from 'lucide-react';
+import { Shuffle, Dices, Users, Split, Timer, Brain, Target, MessageCircleHeart, BookOpen, Images, RefreshCw, Check, Lock, ListChecks, X, ChevronRight, Undo2, BellRing, Flame, Brush } from 'lucide-react';
 import { Button, Modal } from '../components/UI';
 import { useMemoryStore } from '../stores/memoryStore';
 import { useGameStore } from '../stores/gameStore';
@@ -14,6 +14,7 @@ import {
   DEFIS,
   CHRONO_CATEGORIES,
   VERSETS,
+  DUREE_LABELS,
   type Duree,
   type SessionResult,
 } from '../services/adeuxContent';
@@ -35,15 +36,20 @@ import { CONTEXT } from '../theme';
 import { useLiveAvailable, useLiveGame, liveStart, liveAnswer, liveNext, liveEnd, type LiveGame } from '../services/live';
 import { TuPreferes } from './TuPreferes';
 import { quizPending } from '../services/quiz';
+import { DessineJeDevine } from '../components/Dessin';
+import { Soiree } from '../components/Soiree';
+import { Confetti, FinDePartie } from '../components/Fete';
+import { dessinsToGuess } from '../services/ensemble';
+import { useBulleData } from '../services/bulle';
 
-type Prefill = { text: string; source_id: string };
+type Prefill = { text: string; source_id: string; photo?: File };
 type FinishFn = (summary?: string, result?: SessionResult) => void;
 interface ExperienceProps {
   onFinish: FinishFn;
   onCreateMemoryFor?: (prefill: Prefill) => void;
 }
 
-const ICONS: Record<string, LucideIcon> = { Users, Split, Timer, Brain, Target, MessageCircleHeart, BookOpen, Images, ListChecks };
+const ICONS: Record<string, LucideIcon> = { Users, Split, Timer, Brain, Target, MessageCircleHeart, BookOpen, Images, ListChecks, Brush };
 const gameName = (id: string) =>
   DEFAULT_GAMES.find((g) => g.id === id)?.name ||
   ({ 'photo-mystere': 'Photo mystère', chronologie: 'Chronologie', 'et-si': 'Et si…', defis: 'Défis', 'le-hasard': 'Le hasard' } as Record<string, string>)[id] ||
@@ -61,15 +67,15 @@ export const AdeuxPage: React.FC<{ onCreateMemoryFor?: (prefill: Prefill) => voi
   const [activeId, setActiveId] = useState<string | null>(joined?.game || initialGame?.split(':')[0] || null);
   // « tu-preferes:<thème>:… » ouvre directement ce thème.
   const [quizTheme, setQuizTheme] = useState<string | null>(initialGame?.split(':')[1] || null);
-  useRefreshTick();
-  const turns = quizPending().length;
+  useBulleData();
   // Invitation acceptée : la partie à distance s'ouvre directement (une seule fois).
   const [live, setLive] = useState<LiveGame | null>(joined || null);
   useEffect(() => {
     if (joined) { setLive(joined); setActiveId(joined.game); }
   }, [joined]);
+  const [soiree, setSoiree] = useState(false);
   const [duree, setDuree] = useState<Duree | 'tout'>('tout');
-  // Premier appui : la petite explication du jeu (une seule à la fois). Deuxième appui ou « Jouer » : on lance.
+  // Toucher un jeu ouvre sa petite fiche (les règles en une phrase), avec « Jouer ».
   const [peek, setPeek] = useState<string | null>(null);
   const peeked = DEFAULT_GAMES.find((g) => g.id === peek);
   const logSession = useGameStore((s) => s.logSession);
@@ -82,10 +88,55 @@ export const AdeuxPage: React.FC<{ onCreateMemoryFor?: (prefill: Prefill) => voi
     setActiveId(id);
   }, [initialGame]);
 
+  // ─── Ce qui t'attend ───────────────────────────────────────
+  const me = config.me();
+  const other = playersOrDefault().find((p) => p !== me) || '';
+  const answers = dailyAnswers();
+  const late = waitingForMe().length;
+  const quiz = quizPending();
+  const dessins = dessinsToGuess().length;
+  const defis = defiDone();
+  const customDefis = useCustomContentStore((s) => s.defis).map((d) => d.text);
+  const customQuestions = useCustomContentStore((s) => s.questions).filter((q) => isQuestionTheme(q.theme)).map((q) => q.question);
+  const todo: { id: string; icon: LucideIcon; label: string; text: string; open: () => void }[] = [];
+  if (dessins) todo.push({ id: 'dessin', icon: Brush, label: `${other} t'a fait ${dessins > 1 ? `${dessins} dessins` : 'un dessin'}`, text: "Devine ce que c'est", open: () => setActiveId('dessine') });
+  if (!answers[me]) todo.push({ id: 'qdj', icon: MessageCircleHeart, label: answers[other] ? `${other} a répondu, à toi !` : 'La question du jour', text: questionOfDay(undefined, customQuestions), open: () => setActiveId('question-du-jour') });
+  else if (late) todo.push({ id: 'qdj', icon: MessageCircleHeart, label: `${other} t'attend`, text: late > 1 ? `${late} questions des jours passés` : "Une question d'un jour passé", open: () => setActiveId('question-du-jour') });
+  if (quiz[0]) todo.push({ id: 'tp', icon: Split, label: quiz[0].kind === 'result' ? 'Vos résultats sont là' : `${other} a joué, à toi !`, text: `Tu préfères : ${quiz[0].theme.title}`, open: () => { setQuizTheme(quiz[0].theme.id); setActiveId('tu-preferes'); } });
+  const badge = (id: string) => (id === 'tu-preferes' ? quiz.length : id === 'dessine' ? dessins : id === 'question-du-jour' && !answers[me] && answers[other] ? 1 : 0);
+  const groups = [
+    { title: 'Chacun sur son téléphone', list: games.filter((g) => g.distance), cls: 'game-grid' },
+    { title: 'Ensemble, sur le canapé', list: games.filter((g) => !g.distance), cls: 'game-grid duo' },
+  ];
+  const PeekIcon = peeked ? ICONS[peeked.icon] || Users : Users;
+
   return (
     <div className="stack page">
+      {todo.length > 0 && (
+        <section className="stack-sm">
+          <h2 className="section-title" style={{ marginTop: 0 }}>À toi de jouer</h2>
+          {todo.map((t) => (
+            <button key={t.id} className="today-card" style={{ ['--tone' as string]: CONTEXT.adeux }} onClick={t.open}>
+              <span className="today-icon"><t.icon size={18} /></span>
+              <span className="today-body"><span className="today-label">{t.label}</span><span className="today-text">{t.text}</span></span>
+              <ChevronRight size={18} className="today-chevron" />
+            </button>
+          ))}
+        </section>
+      )}
+
+      <button className="big-action pick" style={{ background: CONTEXT.adeux }} onClick={() => setSoiree(true)}>
+        <span><span className="big-action-title">Une soirée à deux</span><span className="big-action-sub">Un téléphone entre vous, des cartes à piocher</span></span>
+        <Flame size={30} />
+      </button>
+
+      <button className="defi" onClick={() => setActiveId('defi-semaine')}>
+        <span className="today-body"><span className="today-label">Le défi de la semaine</span><span className="today-text">{defiOfWeek(undefined, customDefis)}</span><span className="today-status">{Object.values(defis).every(Boolean) ? 'Relevé tous les deux !' : defis[me] ? `Fait pour toi, et ${other} ?` : defis[other] ? `${other} l'a relevé. Et toi ?` : joursRestants()}</span></span>
+        <span className="defi-dots" aria-hidden="true"><i className={defis[me] ? 'me' : ''}><Check size={14} strokeWidth={3} /></i><i className={defis[other] ? 'them' : ''}><Check size={14} strokeWidth={3} /></i></span>
+      </button>
+
       {/* Une seule ligne : le temps qu'on a, et un dé pour tirer un jeu au hasard. */}
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 4 }}>
         <div className="filters scroll" style={{ flex: 1, minWidth: 0 }} aria-label="Vous avez combien de temps ?">
           {(['tout', 'rapide', 'moyen', 'soiree'] as const).map((d) => (
             <button key={d} className={duree === d ? 'on' : ''} onClick={() => setDuree(d)} style={{ whiteSpace: 'nowrap', padding: '6px 12px', fontSize: 13 }}>
@@ -94,48 +145,49 @@ export const AdeuxPage: React.FC<{ onCreateMemoryFor?: (prefill: Prefill) => voi
           ))}
         </div>
         <button className="icon-btn" aria-label="Un jeu au hasard" title="Au hasard"
-          onClick={() => setActiveId(pickRandom(games.map((g) => g.id)))}
-          style={{ flexShrink: 0, width: 38, height: 38, borderRadius: 12, border: 'none', cursor: 'pointer', background: CONTEXT.adeux, color: '#FBF6EE', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          onClick={() => setPeek(pickRandom(games.filter((g) => g.id !== 'tri-questions' && g.id !== peek).map((g) => g.id)))}
+          style={{ flexShrink: 0, width: 38, height: 38, borderRadius: 12, border: 'none', cursor: 'pointer', background: CONTEXT.adeux, color: 'var(--on-tone)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Dices size={18} />
         </button>
       </div>
 
-      <div className="game-grid">
-        {games.map((game) => {
-          const Icon = ICONS[game.icon] || Users;
-          return (
-            <button key={game.id} className="game-tile" onClick={() => (peek === game.id ? setActiveId(game.id) : setPeek(game.id))}
-              style={peek === game.id ? { borderColor: 'var(--context-adeux)', boxShadow: '0 0 0 1px var(--context-adeux)' } : undefined}
-              aria-label={`${game.name}${game.distance ? ', aussi à distance' : ''}`}>
-              {game.distance && <span className="remote-dot" aria-hidden="true" />}
-              {game.id === 'tu-preferes' && turns > 0 && <span className="turn-badge" aria-label={`${turns} en attente`}>{turns}</span>}
-              <span className="game-icon"><Icon size={20} /></span>
-              <span className="game-name">{game.name}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {peeked ? (
-        <div className="stack-sm" style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: 14 }}>
-          <p className="ink" style={{ margin: 0, fontWeight: 700 }}>{peeked.name}</p>
-          <p className="muted" style={{ margin: 0, fontSize: 14, lineHeight: 1.4 }}>{peeked.description}</p>
-          {peeked.distance && <p className="muted small" style={{ margin: 0 }}>{peeked.id === 'souvenirs' ? 'Se joue en direct, chacun sur son téléphone.' : 'Se joue ensemble ou à distance.'}</p>}
-          <div className="row">
-            <Button variant="secondary" full onClick={() => setPeek(null)}>Fermer</Button>
-            <PrimaryBtn onClick={() => setActiveId(peeked.id)}>Jouer</PrimaryBtn>
+      {groups.map((g) => g.list.length > 0 && (
+        <section key={g.title} className="stack-sm">
+          <h2 className="section-title">{g.title}</h2>
+          <div className={g.cls}>
+            {g.list.map((game) => {
+              const Icon = ICONS[game.icon] || Users;
+              const n = badge(game.id);
+              return (
+                <button key={game.id} className="game-tile" onClick={() => setPeek(game.id)}>
+                  {n > 0 && <span className="turn-badge" aria-label={`${n} en attente`}>{n}</span>}
+                  <span className="game-icon"><Icon size={20} /></span>
+                  <span className="game-name">{game.name}</span>
+                </button>
+              );
+            })}
           </div>
-        </div>
-      ) : (
-        <p className="muted small" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--accent)', display: 'inline-block' }} /> Se joue aussi à distance · touche un jeu pour voir les règles
-        </p>
-      )}
+        </section>
+      ))}
 
+      <Modal isOpen={!!peeked && !activeId} onClose={() => setPeek(null)}>
+        {peeked && (
+          <div className="stack fiche">
+            <span className="game-icon"><PeekIcon size={34} /></span>
+            <p className="fin-title">{peeked.name}</p>
+            <p className="moment-text">{peeked.description}</p>
+            <p className="muted small center">{peeked.duree.map((d) => DUREE_LABELS[d]).join(' ou ').toLowerCase()} · {peeked.id === 'souvenirs' ? 'en direct, chacun son téléphone' : peeked.distance ? 'chacun quand il veut' : 'un téléphone pour deux'}</p>
+            <PrimaryBtn size="lg" onClick={() => { setActiveId(peeked.id); setPeek(null); }}>Jouer</PrimaryBtn>
+          </div>
+        )}
+      </Modal>
+
+      {soiree && <Soiree onClose={() => setSoiree(false)} onKeep={onCreateMemoryFor && ((p) => { setSoiree(false); onCreateMemoryFor(p); })} />}
+      {activeId === 'dessine' && <DessineJeDevine onClose={() => { setActiveId(null); onExit?.(); }} onKeep={onCreateMemoryFor && ((p) => { setActiveId(null); onCreateMemoryFor(p); })} />}
       {activeId === 'tu-preferes' && <TuPreferes key={`tp-${quizTheme}`} initialTheme={quizTheme} onClose={() => { setActiveId(null); setQuizTheme(null); onExit?.(); }} />}
 
       <ExperienceModal
-        activeId={activeId === 'tu-preferes' ? null : activeId}
+        activeId={activeId === 'tu-preferes' || activeId === 'dessine' ? null : activeId}
         onClose={() => { setActiveId(null); setLive(null); onExit?.(); }}
         onDone={(summary, result) => activeId && logSession(activeId, summary, result)}
         onCreateMemoryFor={onCreateMemoryFor}
@@ -146,19 +198,33 @@ export const AdeuxPage: React.FC<{ onCreateMemoryFor?: (prefill: Prefill) => voi
   );
 };
 
+/** « Encore 3 jours », jusqu'à dimanche soir. */
+function joursRestants(): string {
+  const n = (7 - new Date().getDay()) % 7;
+  return n === 0 ? "C'est le dernier jour" : `Encore ${n + 1} jours pour le relever`;
+}
+
 // ─── Briques communes ────────────────────────────────────────
 const ExperienceModal: React.FC<{ activeId: string | null; onClose: () => void; onDone: FinishFn; onCreateMemoryFor?: (p: Prefill) => void; joined?: LiveGame | null }> = ({
   activeId, onClose, onDone, onCreateMemoryFor, joined,
 }) => {
   const game = DEFAULT_GAMES.find((g) => g.id === activeId) || null;
+  const [fin, setFin] = useState<{ summary?: string; result: SessionResult } | null>(null);
+  const [round, setRound] = useState(0);
+  useEffect(() => setFin(null), [activeId]);
   const finish: FinishFn = (summary, result) => {
     if (summary || result) onDone(summary, result);
-    onClose();
+    if (result?.scores && Object.values(result.scores).some((v) => v > 0)) setFin({ summary, result });
+    else onClose();
   };
   const props = { onFinish: finish, onCreateMemoryFor };
   const [locked, setLocked] = useState(false);
   return (
-    <Modal isOpen={!!game} onClose={onClose} title={game?.name} locked={locked}>
+    <Modal isOpen={!!game} onClose={onClose} title={fin ? undefined : game?.name} locked={locked}>
+      {fin && game ? (
+        <FinDePartie scores={fin.result.scores!} coop={fin.result.mode === 'coop'} onReplay={() => { setFin(null); setRound((n) => n + 1); }} onClose={onClose}
+          onKeep={onCreateMemoryFor && (() => { onClose(); onCreateMemoryFor({ text: `Une partie de « ${game.name} »`, source_id: game.id }); })} />
+      ) : <React.Fragment key={round}>
       {activeId === 'question-du-jour' && <QuestionDuJour {...props} />}
       {activeId === 'defi-semaine' && <DefiSemaine {...props} />}
       {activeId === 'tri-questions' && <TriQuestions />}
@@ -167,6 +233,7 @@ const ExperienceModal: React.FC<{ activeId: string | null; onClose: () => void; 
       {activeId === 'souvenirs' && <NosSouvenirs key={joined?.id || 'souv'} {...props} joined={joined} onLock={setLocked} />}
       {activeId === 'je-pense' && <JePense {...props} />}
       {activeId === 'chrono-mots' && <ChronoMots {...props} />}
+      </React.Fragment>}
     </Modal>
   );
 };
@@ -193,7 +260,7 @@ const KeepMoment: React.FC<{ onCreateMemoryFor?: (p: Prefill) => void; prefill: 
   onCreateMemoryFor ? <button className="link-btn" onClick={() => onCreateMemoryFor(prefill)}>Garder cet instant</button> : null;
 
 const PrimaryBtn: React.FC<React.ComponentProps<typeof Button>> = ({ style, ...rest }) => (
-  <Button full {...rest} style={{ background: CONTEXT.adeux, color: '#FBF6EE', ...style }} />
+  <Button full {...rest} style={{ background: CONTEXT.adeux, color: 'var(--on-tone)', ...style }} />
 );
 
 /**
@@ -289,7 +356,7 @@ const NudgeButton: React.FC<{ other: string }> = ({ other }) => {
   const at = next ? new Date(next).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
   const label = { idle: `Relancer ${other}`, sending: 'Envoi…', sent: 'Relance envoyée', later: `Déjà relancé, à nouveau dès ${at}`, done: `${other} a répondu` }[state];
   return (
-    <Button full onClick={send} disabled={state !== 'idle'} style={{ background: CONTEXT.adeux, color: '#FBF6EE', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+    <Button full onClick={send} disabled={state !== 'idle'} style={{ background: CONTEXT.adeux, color: 'var(--on-tone)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
       <BellRing size={15} /> {label}
     </Button>
   );
@@ -550,8 +617,10 @@ const DefiSemaine: React.FC<ExperienceProps> = ({ onCreateMemoryFor }) => {
   const both = Object.values(done).every(Boolean);
 
   return (
-    <div className="stack">
+    <div className="stack" style={{ position: 'relative' }}>
+      {both && <Confetti />}
       <p className="prompt-box">{defi}</p>
+      <p className="muted small center" style={{ margin: 0 }}>{both ? 'Bravo à vous deux !' : `${joursRestants()}.`}</p>
       <div className="row">
         {Object.entries(done).map(([name, ok]) => (
           <button key={name} className={`choice${ok ? ' good' : ''}`} disabled={name !== me} onClick={() => { setDefiDone(!ok); bump(); }}
@@ -561,7 +630,6 @@ const DefiSemaine: React.FC<ExperienceProps> = ({ onCreateMemoryFor }) => {
           </button>
         ))}
       </div>
-      {both && <p className="ink center" style={{ margin: 0 }}>Défi relevé tous les deux cette semaine.</p>}
       {streak >= 2 && <p className="muted center">{streak} semaines d'affilée.</p>}
       <KeepMoment onCreateMemoryFor={onCreateMemoryFor} prefill={{ text: defi, source_id: 'defi-semaine' }} />
       <div className="row">
@@ -1014,7 +1082,7 @@ const SouvenirsRemote: React.FC<LiveCtx & { items: Memory[] }> = ({ game, me, ot
       <div className="live-bar">
         <p className="muted small center">{status || '\u00a0'}</p>
         <Button full disabled={!game.revealed || iAmReady} onClick={() => goTo(otherReady && proposed ? proposed : r.mode)}
-          style={game.revealed && !iAmReady ? { background: CONTEXT.adeux, color: '#FBF6EE' } : undefined}>
+          style={game.revealed && !iAmReady ? { background: CONTEXT.adeux, color: 'var(--on-tone)' } : undefined}>
           {iAmReady ? `On attend ${other}…` : 'Manche suivante'}
         </Button>
       </div>

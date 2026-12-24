@@ -39,7 +39,7 @@ export const MotComposer: React.FC<{ onSent: () => void; autoFocus?: boolean; se
       <div className="segmented" role="group" aria-label="Quand le remettre">
         {choices.map(([id, label]) => <button key={id} className={when === id ? 'on' : ''} aria-pressed={when === id} onClick={() => setWhen(id)}>{label}</button>)}
       </div>
-      <Button full disabled={!text.trim()} onClick={send} style={text.trim() ? { background: CONTEXT.adeux, color: '#FBF6EE' } : undefined}>
+      <Button full disabled={!text.trim()} onClick={send} style={text.trim() ? { background: CONTEXT.adeux, color: 'var(--on-tone)' } : undefined}>
         <Send size={15} style={{ verticalAlign: -2, marginRight: 8 }} />{sendLabel}
       </Button>
     </div>
@@ -115,7 +115,7 @@ export const MotReader: React.FC<{ mot: Mot | null; onClose: () => void; onReply
           </div>
           <div className="row">
             <Button full variant="secondary" onClick={onClose}>Fermer</Button>
-            <Button full style={{ background: CONTEXT.adeux, color: '#FBF6EE' }} onClick={onReply}>Répondre</Button>
+            <Button full style={{ background: CONTEXT.adeux, color: 'var(--on-tone)' }} onClick={onReply}>Répondre</Button>
           </div>
         </div>
       )}
