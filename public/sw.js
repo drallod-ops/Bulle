@@ -1,22 +1,30 @@
 // Service worker de Bulle.
-// - Pages : réseau d'abord, copie en cache si hors ligne.
-// - Fichiers de l'app (JS, CSS, icônes) : cache d'abord, mis à jour en arrière-plan.
+// - Page : copie du téléphone d'abord (ouverture immédiate), mise à jour en arrière-plan ;
+//   une nouvelle version de l'app apparaît donc au lancement suivant.
+// - Fichiers de l'app (JS, CSS, polices) : copie du téléphone d'abord.
 // - Appels à l'API (POST) : jamais mis en cache (l'app garde sa propre copie).
 // - Photos : jamais gardées par l'app (elles sont déjà dans la pellicule) ; hors ligne, seul le texte reste.
 // - Notifications : affichées, et un appui ouvre Bulle au bon endroit.
-const CACHE = 'bulle-v4';
+const CACHE = 'bulle-v5';
 
-// À l'installation : la page et tous les fichiers qu'elle charge (JS, CSS),
-// pour que l'app s'ouvre même sans connexion juste après une mise à jour.
+const FONTS = ['./fonts/figtree.woff2', './fonts/bricolage.woff2'];
+
+// Copie la page et tous les fichiers qu'elle charge. La page est enregistrée en
+// dernier : si le réseau coupe en route, l'ancienne version complète reste en place.
+async function saveApp() {
+  const c = await caches.open(CACHE);
+  const res = await fetch('./', { cache: 'no-store' });
+  if (!res.ok) throw new Error(`Page : ${res.status}`);
+  const html = await res.text();
+  if (!html.includes('id="root"')) throw new Error("Ce n'est pas la page de Bulle.");
+  const assets = [...html.matchAll(/(?:src|href)="(\.\/assets\/[^"]+)"/g)].map((m) => m[1]);
+  for (const f of [...assets, ...FONTS]) if (!(await c.match(f))) await c.add(f);
+  await c.put('./index.html', new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
-    const c = await caches.open(CACHE);
-    await c.addAll(['./', './index.html', './manifest.webmanifest']);
-    try {
-      const html = await (await fetch('./index.html', { cache: 'no-store' })).text();
-      const assets = [...html.matchAll(/(?:src|href)="(\.\/assets\/[^"]+)"/g)].map((m) => m[1]);
-      if (assets.length) await c.addAll(assets);
-    } catch { /* hors ligne : ce sera pour la prochaine fois */ }
+    await saveApp();
     await self.skipWaiting();
   })());
 });
@@ -41,26 +49,16 @@ self.addEventListener('fetch', (event) => {
   if (/\/(souvenirs|photos)\//.test(url.pathname)) return;
 
   if (req.mode === 'navigate') {
-    // Réseau d'abord, mais au bout de 3 s sans réponse (Tailscale coupé, pas de réseau),
-    // on ouvre la copie en cache : l'app s'ouvre quoi qu'il arrive.
-    event.respondWith((async () => {
-      const cached = await caches.match('./index.html');
-      const network = fetch(req).then((res) => {
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./index.html', copy));
-        }
-        return res;
-      });
-      if (!cached) return network;
-      const timeout = new Promise((resolve) => setTimeout(() => resolve(cached), 3000));
-      return Promise.race([network.catch(() => cached), timeout]);
-    })());
+    // La copie du téléphone s'affiche tout de suite, sans attendre le serveur.
+    event.respondWith(caches.match('./index.html').then((cached) => cached || fetch(req)));
+    event.waitUntil(saveApp().catch(() => undefined));
     return;
   }
 
   event.respondWith(
     caches.match(req).then((cached) => {
+      // Ces fichiers changent de nom à chaque version (ou jamais) : inutile de les redemander.
+      if (cached && /\/(assets|fonts)\//.test(url.pathname)) return cached;
       const network = fetch(req)
         .then((res) => {
           if (res.ok) {
