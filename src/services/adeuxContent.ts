@@ -58,7 +58,7 @@ export const DEFAULT_GAMES: (Game & { duree: Duree[]; distance?: boolean; scored
   {
     id: 'tri-questions',
     name: 'Sélectionne tes questions',
-    description: 'Garde ou écarte les questions et les défis proposés. Gardés par l’un de vous, ils rejoignent la question du jour, les jeux et le défi de la semaine.',
+    description: 'Garde ou écarte les questions, les défis et les cartes de soirée. Seul ce que l’un de vous garde ressort ensuite dans vos jeux.',
     icon: 'ListChecks',
     enabled: true,
     duree: ['rapide', 'moyen'],
@@ -187,8 +187,9 @@ export const IDEES: Idee[] = (() => {
 })();
 
 // « Une soirée à deux » : des cartes par chapitre, du plus léger au plus profond.
-export type CarteKind = 'question' | 'geste' | 'jeu' | 'merci';
-export interface Carte { kind: CarteKind; text: string; chapter: string }
+export type CarteKind = 'question' | 'geste' | 'jeu' | 'merci' | 'choix' | 'photo' | 'secret';
+export interface Carte { kind: CarteKind; text: string; chapter: string; /** Carte « photo » : l'image tirée pour cette soirée. */ photo?: string }
+export const CHAPITRES = ["Pour s'échauffer", 'Complices', 'Plus profond', 'Pour finir'];
 export const SOIREE: Carte[] = Object.entries(parseThemedBlocks(soireeRaw)).flatMap(([chapter, lines]) =>
   lines.filter((l) => l.includes('|')).map((l) => {
     const [kind, text] = l.split('|').map((x) => x.trim());

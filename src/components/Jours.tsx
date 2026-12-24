@@ -8,7 +8,7 @@ import { usePrayerStore } from '../stores/prayerStore';
 import { useAlbum, memoryPhotos, useMemoryPlace } from '../services/album';
 import { questionOfDay } from '../services/daily';
 import { todayKey } from '../services/time';
-import { buildJours, cielOf, dayLabel, duo, fillOf, thumb, useBulleData, type Jour } from '../services/bulle';
+import { buildJours, cielOf, dayLabel, duo, thumb, useBulleData, type Jour } from '../services/bulle';
 import { buildRetro, periodLabel } from '../services/retro';
 import { CONTEXT } from '../theme';
 
@@ -46,7 +46,6 @@ const Jours: React.FC<JoursProps & { start: string }> = ({ start, onClose, onOpe
   const shift = (n: number) => setMonth(todayKey(new Date(y, m - 1 + n, 15)).slice(0, 7));
   const blanks = (new Date(y, m - 1, 1).getDay() + 6) % 7;
   const count = new Date(y, m, 0).getDate();
-  const fulls = [...jours.values()].filter((j) => fillOf(j) === 1).length;
 
   const memories = useMemoryStore((s) => s.memories);
   const envies = useBucketStore((s) => s.items);
@@ -74,15 +73,13 @@ const Jours: React.FC<JoursProps & { start: string }> = ({ start, onClose, onOpe
           {Array.from({ length: count }, (_, i) => {
             const d = `${month}-${String(i + 1).padStart(2, '0')}`;
             return (
-              <button key={d} className={`cal-cell${d === today ? ' today' : ''}`} disabled={d > today} onClick={() => setDay(d)} aria-label={`${dayLabel(d)}${jours.has(d) ? '' : ', rien de noté'}`}>
+              <button key={d} className={`cal-cell${d === today ? ' today' : ''}`} disabled={d > today} onClick={() => setDay(d)} aria-label={`${dayLabel(d)}${jours.has(d) ? '' : ''}`}>
                 <MiniBubble jour={jours.get(d)}>{i + 1}</MiniBubble>
               </button>
             );
           })}
         </div>
-        <p className="muted small center">
-          {fulls ? `${fulls} bulle${fulls > 1 ? 's' : ''} complète${fulls > 1 ? 's' : ''} ce mois-ci.` : 'Touche un jour pour le relire.'}
-        </p>
+        <p className="muted small center">Touche un jour pour le relire.</p>
         {retros.map((p) => (
           <button key={p} className="add-line quiet" onClick={() => onRetro(p)}><PlayCircle size={18} /> Revivre {p.length === 4 ? `l'année ${p}` : periodLabel(p).toLowerCase()}</button>
         ))}

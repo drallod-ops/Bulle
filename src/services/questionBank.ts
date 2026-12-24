@@ -32,7 +32,7 @@ const skipKey = (id: string, name: string) => `tri:${id}:${name}`;
 const skippedByAnyone = (id: string) => api.list<{ id: string }>('settings').some((r) => r.id.startsWith(`tri:${id}:`));
 
 /** Ordre de la liste : le 2e prénom la parcourt à l'envers. */
-function ordered<T extends { id: string }>(items: T[], name: string): T[] {
+export function ordered<T extends { id: string }>(items: T[], name: string): T[] {
   const sorted = items.sort((a, b) => mix(a.id) - mix(b.id));
   const players = api.list<{ id: string; value?: string }>('settings').find((r) => r.id === 'players')?.value;
   let second = false;
@@ -53,7 +53,7 @@ export function toSort(name: string): CustomQuestion[] {
 }
 
 // Ordre mélangé mais stable : légères et profondes s'alternent au fil du tri.
-function mix(id: string): number {
+export function mix(id: string): number {
   let h = 2166136261;
   for (let i = 0; i < id.length; i++) {
     h ^= id.charCodeAt(i);
@@ -117,7 +117,7 @@ export function importCandidates(raw: string): number {
   return added;
 }
 
-const normalize = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+export const normalize = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 
 // ─── Défis de la semaine à trier ─────────────────────────────
 // Même principe : un défi à trier a le statut « tri » ; gardé, il perd ce

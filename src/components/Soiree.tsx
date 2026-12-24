@@ -1,21 +1,31 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Heart, HandHeart, MessageCircleHeart, Dices, Sparkles, Timer, X, type LucideIcon } from 'lucide-react';
+import { Heart, HandHeart, MessageCircleHeart, Dices, Sparkles, Timer, X, Split, Image as ImageIcon, EyeOff, ListChecks, type LucideIcon } from 'lucide-react';
 import { Button } from './UI';
 import { Confetti } from './Fete';
-import { SOIREE, type Carte, type CarteKind } from '../services/adeuxContent';
+import { CHAPITRES, type Carte, type CarteKind } from '../services/adeuxContent';
+import { CARTE_LABELS, cartesToSort, keptCartes } from '../services/cartes';
+import { memoryPhotos } from '../services/album';
+import { useMemoryStore } from '../stores/memoryStore';
+import { showNotice } from '../stores/undoStore';
 import { keptQuestions, tonOf } from '../services/questionBank';
 import { playersOrDefault } from '../services/settings';
 import { pickFresh, shuffle } from '../services/random';
-import { readLocal, writeLocal } from '../services/bulle';
+import { readLocal, thumb, writeLocal } from '../services/bulle';
+import { config } from '../services/api';
 import { CONTEXT } from '../theme';
 
-const KINDS: Record<CarteKind, { label: string; icon: LucideIcon; tone: string }> = {
-  question: { label: 'Question', icon: MessageCircleHeart, tone: CONTEXT.adeux },
-  geste: { label: 'Geste', icon: Sparkles, tone: CONTEXT.priere },
-  jeu: { label: 'Petit jeu', icon: Dices, tone: CONTEXT.instants },
-  merci: { label: 'Merci', icon: HandHeart, tone: CONTEXT.envies },
+const KINDS: Record<CarteKind, { icon: LucideIcon; tone: string }> = {
+  question: { icon: MessageCircleHeart, tone: CONTEXT.adeux },
+  geste: { icon: Sparkles, tone: CONTEXT.priere },
+  jeu: { icon: Dices, tone: CONTEXT.instants },
+  merci: { icon: HandHeart, tone: CONTEXT.envies },
+  choix: { icon: Split, tone: CONTEXT.envies },
+  photo: { icon: ImageIcon, tone: CONTEXT.instants },
+  secret: { icon: EyeOff, tone: CONTEXT.priere },
 };
-const [WARM, ALLIES, DEEP, END] = ["Pour s'échauffer", 'Complices', 'Plus profond', 'Pour finir'];
+const [, ALLIES, DEEP, END] = CHAPITRES;
+/** En dessous, une soirée serait trop courte : on propose d'abord de trier. */
+const MIN = 6;
 type Mood = 'leger' | 'melange' | 'profond';
 type Length = 'court' | 'moyen' | 'long';
 // Nombre de cartes par chapitre : échauffement, complices, profond, fin.
@@ -25,7 +35,7 @@ const PLAN: Record<Length, Record<Mood, number[]>> = {
   long: { leger: [7, 9, 0, 2], melange: [4, 6, 6, 2], profond: [2, 5, 9, 2] },
 };
 
-interface Partie { cards: Carte[]; i: number; kept: string[]; first: number; at: number }
+interface Partie { cards: Carte[]; i: number; kept: string[]; first: number; at: number; /** Missions secrètes données pendant la soirée. */ missions?: { who: string; text: string }[] }
 const KEY = 'bulle_soiree';
 const saved = (): Partie | null => {
   try {
@@ -34,32 +44,48 @@ const saved = (): Partie | null => {
   } catch { return null; }
 };
 
-/** Les cartes d'un chapitre : celles de Bulle, et vos questions gardées au tri. */
+const photos = () => useMemoryStore.getState().memories.flatMap((m) => memoryPhotos(m).slice(0, 3));
+
+/** Les cartes d'un chapitre : seulement ce que vous avez gardé au tri (cartes et questions). */
 function poolOf(chapter: string): Carte[] {
   const own = chapter === ALLIES || chapter === DEEP
     ? keptQuestions().filter((q) => (tonOf(q) === 'Profonde') === (chapter === DEEP)).map((q): Carte => ({ kind: 'question', text: q.question, chapter }))
     : [];
-  return [...SOIREE.filter((c) => c.chapter === chapter), ...shuffle(own).slice(0, 12)];
+  const withPhoto = photos().length > 0;
+  return [...keptCartes().filter((c) => c.chapter === chapter && (c.kind !== 'photo' || withPhoto)).map(({ kind, text }) => ({ kind, text, chapter })), ...shuffle(own).slice(0, 12)];
 }
-function draw(chapter: string, n: number, used: string[] = []): Carte[] {
+function draw(chapter: string, n: number, used: Carte[] = []): Carte[] {
   const out: Carte[] = [];
   for (let k = 0; k < n; k++) {
-    const left = poolOf(chapter).filter((c) => ![...used, ...out.map((x) => x.text)].includes(c.text));
+    const seen = [...used, ...out];
+    // Deux missions secrètes par soirée au plus : une chacun.
+    const left = poolOf(chapter).filter((c) => !seen.some((x) => x.text === c.text) && (c.kind !== 'secret' || seen.filter((x) => x.kind === 'secret').length < 2));
     // On varie : pas deux cartes du même type à la suite quand on peut l'éviter.
     const varied = left.filter((c) => c.kind !== out[out.length - 1]?.kind);
     const from = varied.length ? varied : left;
     const text = pickFresh(`soiree-${chapter}`, from.map((c) => c.text));
     const card = from.find((c) => c.text === text);
-    if (card) out.push(card);
+    if (!card) break;
+    out.push(card.kind === 'photo' ? { ...card, photo: shuffle(photos().filter((p) => !seen.some((x) => x.photo === p)))[0] || shuffle(photos())[0] } : card);
   }
   return out;
+}
+/** Une soirée : le plan prévu ; s'il manque des cartes dans un chapitre, les autres complètent. */
+function compose(plan: number[]): Carte[] {
+  const cards: Carte[] = [];
+  CHAPITRES.forEach((c, k) => cards.push(...draw(c, plan[k], cards)));
+  const total = plan.reduce((a, b) => a + b, 0);
+  // La fin reste une fin, et « Rire » n'ajoute rien de profond tant qu'il reste autre chose.
+  const order = CHAPITRES.filter((c) => c !== END).sort((a, b) => plan[CHAPITRES.indexOf(b)] - plan[CHAPITRES.indexOf(a)]);
+  for (const c of order) if (cards.length < total) cards.push(...draw(c, total - cards.length, cards));
+  return CHAPITRES.flatMap((c) => cards.filter((x) => x.chapter === c));
 }
 
 /** Durée écrite dans la carte (« trente secondes ») : un minuteur est proposé. */
 const secondsIn = (t: string) => (/trente secondes/.test(t) ? 30 : /deux minutes/.test(t) ? 120 : /une minute/.test(t) ? 60 : 0);
 
 /** Une soirée à deux : un seul téléphone entre vous, une carte à la fois. */
-export const Soiree: React.FC<{ onClose: () => void; onKeep?: (p: { text: string; source_id: string }) => void }> = ({ onClose, onKeep }) => {
+export const Soiree: React.FC<{ onClose: () => void; onKeep?: (p: { text: string; source_id: string }) => void; /** Ouvre le tri des cartes. */ onTrier: () => void }> = ({ onClose, onKeep, onTrier }) => {
   const [p, setP] = useState<Partie | null>(null);
   const [resume] = useState(saved);
   const [length, setLength] = useState<Length>('moyen');
@@ -67,18 +93,33 @@ export const Soiree: React.FC<{ onClose: () => void; onKeep?: (p: { text: string
   const players = playersOrDefault();
   useEffect(() => { if (p) writeLocal(KEY, JSON.stringify({ ...p, at: Date.now() })); }, [p]);
   const x0 = useRef<number | null>(null);
+  const [shown, setShown] = useState(-1); // mission secrète découverte (numéro de carte)
 
   const start = () => {
     const plan = PLAN[length][mood];
-    setP({ cards: [WARM, ALLIES, DEEP, END].flatMap((c, k) => draw(c, plan[k])), i: 0, kept: [], first: Math.random() < 0.5 ? 0 : 1, at: Date.now() });
+    setP({ cards: compose(plan), i: 0, kept: [], first: Math.random() < 0.5 ? 0 : 1, at: Date.now() });
   };
 
   if (!p) {
+    const ready = CHAPITRES.reduce((n, c) => n + poolOf(c).length, 0);
+    const left = cartesToSort(config.me()).length;
+    if (ready < MIN) {
+      return (
+        <Screen tone={CONTEXT.adeux} onClose={onClose}>
+          <div className="soiree-body">
+            <h2>Une soirée à deux</h2>
+            <p className="moment-text">Des questions, des gestes, des petits jeux, des missions secrètes… Vous choisissez d'abord les cartes qui vous plaisent, et vos soirées ne piochent que dedans.</p>
+            <p className="moment-text">{left ? `${left} cartes vous attendent. Dès que vous en avez gardé une dizaine, c'est parti.` : 'Ajoutez quelques cartes à votre goût pour commencer.'}</p>
+          </div>
+          <div className="moment-foot"><Button full size="lg" style={{ background: CONTEXT.adeux, color: 'var(--on-tone)' }} onClick={onTrier}>Choisir nos cartes</Button></div>
+        </Screen>
+      );
+    }
     return (
       <Screen tone={CONTEXT.adeux} onClose={onClose}>
         <div className="soiree-body">
           <h2>Une soirée à deux</h2>
-          <p className="moment-text">Posez un seul téléphone entre vous. Bulle sort les cartes une à une : des questions, des gestes, des petits jeux.</p>
+          <p className="moment-text">Posez un seul téléphone entre vous. Bulle sort une à une les cartes que vous avez gardées.</p>
           <p className="soiree-label">Vous avez combien de temps ?</p>
           <div className="segmented">
             {([['court', '15 min'], ['moyen', '45 min'], ['long', 'La soirée']] as const).map(([k, l]) => <button key={k} className={length === k ? 'on' : ''} onClick={() => setLength(k)}>{l}</button>)}
@@ -91,13 +132,16 @@ export const Soiree: React.FC<{ onClose: () => void; onKeep?: (p: { text: string
         <div className="moment-foot">
           <Button full size="lg" style={{ background: CONTEXT.adeux, color: 'var(--on-tone)' }} onClick={start}>Commencer la soirée</Button>
           {resume && <button className="link-btn" onClick={() => setP(resume)}>Reprendre là où vous en étiez (carte {resume.i + 1} sur {resume.cards.length})</button>}
+          <button className="link-btn quiet" onClick={onTrier}><ListChecks size={16} style={{ verticalAlign: -3, marginRight: 6 }} />{left ? `Choisir d'autres cartes (${left} à trier)` : 'Voir et ajouter des cartes'}</button>
         </div>
       </Screen>
     );
   }
 
   const done = p.i >= p.cards.length;
-  const next = () => setP({ ...p, i: p.i + 1 });
+  const missions = p.missions || [];
+  const next = () => { setShown(-1); setP({ ...p, i: p.i + 1 }); };
+  const back = () => { setShown(-1); setP({ ...p, i: p.i - 1 }); };
   if (done) {
     const keep = () => {
       const lines = p.kept.map((t) => `« ${t} »`);
@@ -111,6 +155,10 @@ export const Soiree: React.FC<{ onClose: () => void; onKeep?: (p: { text: string
           {p.kept.length > 0 ? (
             <><p className="moment-text">Vos cartes préférées de ce soir :</p><ul className="soiree-kept">{p.kept.map((t) => <li key={t}>{t}</li>)}</ul></>
           ) : <p className="moment-text">{p.cards.length} cartes, et un peu plus de vous deux.</p>}
+          {missions.length > 0 && (
+            <><p className="moment-text">Au fait, il y avait {missions.length > 1 ? 'des missions secrètes' : 'une mission secrète'} :</p>
+              <ul className="soiree-kept">{missions.map((m) => <li key={m.text}><strong>{m.who}</strong> : {m.text}</li>)}</ul></>
+          )}
         </div>
         <div className="moment-foot">
           {onKeep && <Button full size="lg" style={{ background: CONTEXT.envies, color: 'var(--on-tone)' }} onClick={keep}>Garder cette soirée</Button>}
@@ -128,7 +176,10 @@ export const Soiree: React.FC<{ onClose: () => void; onKeep?: (p: { text: string
   // Jamais un « ? » tout seul au début d'une ligne.
   const text = card.text.replace(/ ([?!:;»])/g, '\u00a0$1').split('{A}').join(a).split('{B}').join(b);
   const liked = p.kept.includes(text);
-  const swap = () => { const [c] = draw(card.chapter, 1, p.cards.map((x) => x.text)); if (c) setP({ ...p, cards: p.cards.map((x, n) => (n === p.i ? c : x)) }); };
+  const secret = card.kind === 'secret';
+  const hidden = secret && shown !== p.i;
+  const reveal = () => { setShown(p.i); if (!missions.some((m) => m.text === text)) setP({ ...p, missions: [...missions, { who: a, text }] }); };
+  const swap = () => { const [c] = draw(card.chapter, 1, p.cards); if (!c) showNotice('Plus d\'autre carte ici. Gardez-en de nouvelles dans le tri.'); else setP({ ...p, cards: p.cards.map((x, n) => (n === p.i ? c : x)) }); };
   const secs = secondsIn(card.text);
   return (
     <Screen tone={k.tone} onClose={onClose} at={p.i} n={p.cards.length}>
@@ -138,19 +189,24 @@ export const Soiree: React.FC<{ onClose: () => void; onKeep?: (p: { text: string
           const d = x0.current === null ? 0 : e.changedTouches[0].clientX - x0.current;
           x0.current = null;
           if (d < -60) next();
-          else if (d > 60 && p.i > 0) setP({ ...p, i: p.i - 1 });
+          else if (d > 60 && p.i > 0) back();
         }}>
         <p className="soiree-chapter">{card.chapter}</p>
         <article className="soiree-card" key={card.text}>
-          <span className="soiree-kind"><Icon size={18} /> {k.label}</span>
-          <p>{text}</p>
+          <span className="soiree-kind"><Icon size={18} /> {CARTE_LABELS[card.kind] || 'Question'}</span>
+          {card.photo && <img className="soiree-photo" src={thumb(card.photo)} alt="" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
+          {hidden ? (
+            <><p>Une mission pour {a}</p><small>{b}, ferme les yeux !</small><button className="minuteur" onClick={reveal}>Voir ma mission</button></>
+          ) : <p>{text}</p>}
+          {secret && !hidden && <small>N'en dis rien. {b} la découvrira à la fin.</small>}
+          {card.kind === 'choix' && <small>À trois, répondez en même temps. Puis dites pourquoi.</small>}
           {!card.text.includes('{A}') && card.kind === 'question' && <small>{a} répond en premier</small>}
-          {secs > 0 && <Minuteur key={card.text} seconds={secs} />}
-          <button className={`soiree-heart${liked ? ' on' : ''}`} aria-pressed={liked} aria-label="Garder cette carte" onClick={() => setP({ ...p, kept: liked ? p.kept.filter((t) => t !== text) : [...p.kept, text] })}><Heart size={24} fill={liked ? 'currentColor' : 'none'} /></button>
+          {secs > 0 && !hidden && <Minuteur key={card.text} seconds={secs} />}
+          {!secret && <button className={`soiree-heart${liked ? ' on' : ''}`} aria-pressed={liked} aria-label="Garder cette carte" onClick={() => setP({ ...p, kept: liked ? p.kept.filter((t) => t !== text) : [...p.kept, text] })}><Heart size={24} fill={liked ? 'currentColor' : 'none'} /></button>}
         </article>
       </div>
       <div className="moment-foot">
-        <Button full size="lg" style={{ background: k.tone, color: 'var(--on-tone)' }} onClick={next}>{p.i + 1 === p.cards.length ? 'Terminer' : 'Carte suivante'}</Button>
+        <Button full size="lg" style={{ background: k.tone, color: 'var(--on-tone)' }} onClick={next}>{secret && !hidden ? "C'est lu, je cache" : p.i + 1 === p.cards.length ? 'Terminer' : 'Carte suivante'}</Button>
         <button className="link-btn quiet" onClick={swap}>Changer cette carte</button>
       </div>
     </Screen>

@@ -56,7 +56,7 @@ const LAST_SEEN_KEY = 'bulle_last_seen';
 const PENSEE_KEY = 'bulle_pensee_vue';
 const RETRO_KEY = 'bulle_retro_vue';
 const NEW_KEY = 'bulle_nouveautes_vues';
-const NEW_VERSION = 'chaque-rubrique';
+const NEW_VERSION = 'soiree-a-trier';
 
 // « Du nouveau » reste affiché le temps d'une visite, même en passant d'un onglet à l'autre.
 // Au-delà d'une demi-heure, c'est une nouvelle visite.
@@ -153,14 +153,15 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
 
   const answers = dailyAnswers();
   const qdjStatus = answers[me]
-    ? other && answers[other] ? 'Vos deux réponses sont là' : `En attente de ${other}`
-    : other && answers[other] ? `${other} a répondu, à toi !` : 'Pas encore répondu';
+    ? other && answers[other] ? 'Vos deux réponses sont là' : 'Ta réponse est posée'
+    : other && answers[other] ? `${other} a répondu, à toi !` : 'Quand tu veux';
   const done = defiDone();
-  const defiStatus = Object.values(done).every(Boolean) ? 'Relevé tous les deux' : done[me] ? `Fait pour toi, et ${other} ?` : 'À relever avant dimanche';
+  const defiStatus = Object.values(done).every(Boolean) ? 'Relevé tous les deux' : done[me] ? `Fait pour toi, et ${other} ?` : 'Si ça vous tente';
 
   // ─── La bulle du jour ─────────────────────────────────────
-  const thisWeek = useMemo(() => Array.from({ length: 7 }, (_, i) => todayKey(new Date(Date.now() - (6 - i) * 86400000))), [day]); // eslint-disable-line react-hooks/exhaustive-deps
-  const jours = useJours(''); // la semaine peut être à cheval sur deux mois
+  const jours = useJours('');
+  // Seulement les journées vécues, sans date ni case vide : rien ne montre celles sans Bulle.
+  const bulles = useMemo(() => [...jours.keys()].filter((d) => d < day).sort().slice(-6).reverse(), [jours, day]);
   const jour = jours.get(day);
   const mineDone = { meteo: !!jour?.meteo[me], question: !!answers[me] };
   const theirsDone = { meteo: !!jour?.meteo[other], question: !!answers[other] };
@@ -171,8 +172,8 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
   const hero = full
     ? { title: 'Votre bulle est complète', cta: 'Relire notre journée', run: () => onJours(day) }
     : mySide
-      ? { title: `Ta part est faite, on attend ${other}`, cta: 'Voir notre journée', run: () => onJours(day) }
-      : { title: theirSide ? `${other} t'attend dans la bulle` : theirsDone.meteo || theirsDone.question ? `${other} a commencé la bulle` : 'Une minute pour vous deux ?', cta: mineDone.meteo || mineDone.question ? 'Continuer notre moment' : 'Commencer notre moment', run: () => onMoment() };
+      ? { title: `C'est posé. La suite quand ${other} voudra`, cta: 'Voir notre journée', run: () => onJours(day) }
+      : { title: theirSide ? `${other} a mis sa part dans la bulle` : theirsDone.meteo || theirsDone.question ? `${other} a commencé la bulle` : 'Une minute pour vous deux ?', cta: mineDone.meteo || mineDone.question ? 'Continuer notre moment' : 'Commencer notre moment', run: () => onMoment() };
 
   const unread = unreadMots();
   const pensee = lastPensee(other);
@@ -250,21 +251,19 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
         </div>
       </section>
 
-      <section className="stack-sm">
-        <div className="semaine-head">
-          <h2 className="section-title">Nos jours</h2>
-          <button className="link-btn" onClick={() => onJours(day.slice(0, 7))}>Voir le calendrier</button>
-        </div>
-        <div className="semaine">
-          {thisWeek.map((d) => (
-            <button key={d} className={d === day ? 'today' : ''} onClick={() => onJours(d)} aria-label={dayLabel(d)}>
-              <MiniBubble jour={jours.get(d)}>{Number(d.slice(8))}</MiniBubble>
-              <small>{new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</small>
-            </button>
-          ))}
-        </div>
+      {(bulles.length > 0 || countdown) && <section className="stack-sm">
+        {bulles.length > 0 && (
+          <>
+            <h2 className="section-title">Nos dernières bulles</h2>
+            <div className="bulles">
+              {bulles.map((d) => (
+                <button key={d} onClick={() => onJours(d)} aria-label={dayLabel(d)}><MiniBubble jour={jours.get(d)} /></button>
+              ))}
+            </div>
+          </>
+        )}
         {countdown && <p className="muted small"><Heart size={13} style={{ verticalAlign: -2, marginRight: 6 }} />{countdown.text} dans {countdown.days} jours</p>}
-      </section>
+      </section>}
 
       {retro && (
         <button className="retro-card" onClick={() => { writeLocal(RETRO_KEY, retro.key); setRetroSeen(retro.key); onRetro(retro.prefix); }}>
@@ -277,7 +276,7 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
       {!newSeen && (
         <section className="news">
           <h2 className="section-title">Nouveau dans Bulle</h2>
-          <p className="muted ink">Toutes les rubriques ont changé. À deux : des dessins à deviner et des soirées en cartes. Envies : des idées à piocher chacun de son côté. Instants : des albums à feuilleter. Prière : un temps guidé et des nouvelles de vos sujets.</p>
+          <p className="muted ink">Toutes les rubriques ont changé. À deux : des dessins à deviner, et des soirées avec les cartes que vous gardez dans « Sélectionne tes questions ». Envies : des idées à piocher chacun de son côté. Instants : des albums à feuilleter. Prière : un temps guidé et des nouvelles de vos sujets.</p>
           <button className="link-btn" style={{ alignSelf: 'flex-start', padding: '6px 0' }} onClick={() => { writeLocal(NEW_KEY, NEW_VERSION); setNewSeen(true); }}>Compris</button>
         </section>
       )}

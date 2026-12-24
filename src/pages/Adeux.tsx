@@ -24,7 +24,7 @@ import { config, refresh, onRefresh, call } from '../services/api';
 import { useAlbum, albumPhotoUrl } from '../services/album';
 import {
   questionOfDay, dailyAnswers, answerDay, dailyHistory, canChangeQuestion, changeQuestion, waitingForMe,
-  defiOfWeek, defiPool, defiDone, setDefiDone, defiStreak, changeDefi,
+  defiOfWeek, defiPool, defiDone, setDefiDone, changeDefi,
 } from '../services/daily';
 import { formatDate, todayKey } from '../services/time';
 import { persoJePense, isQuestionTheme } from '../services/perso';
@@ -36,6 +36,7 @@ import { CONTEXT } from '../theme';
 import { useLiveAvailable, useLiveGame, liveStart, liveAnswer, liveNext, liveEnd, type LiveGame } from '../services/live';
 import { TuPreferes } from './TuPreferes';
 import { quizPending } from '../services/quiz';
+import { CARTE_LABELS, bilanCartes, cartesToSort, importCartes, keepCarte, keptCartes, skipCarte, undoCarte, type CarteTri } from '../services/cartes';
 import { DessineJeDevine } from '../components/Dessin';
 import { Soiree } from '../components/Soiree';
 import { Confetti, FinDePartie } from '../components/Fete';
@@ -74,6 +75,7 @@ export const AdeuxPage: React.FC<{ onCreateMemoryFor?: (prefill: Prefill) => voi
     if (joined) { setLive(joined); setActiveId(joined.game); }
   }, [joined]);
   const [soiree, setSoiree] = useState(false);
+  const [triKind, setTriKind] = useState<TriKind>('questions');
   const [duree, setDuree] = useState<Duree | 'tout'>('tout');
   // Toucher un jeu ouvre sa petite fiche (les règles en une phrase), avec « Jouer ».
   const [peek, setPeek] = useState<string | null>(null);
@@ -182,13 +184,14 @@ export const AdeuxPage: React.FC<{ onCreateMemoryFor?: (prefill: Prefill) => voi
         )}
       </Modal>
 
-      {soiree && <Soiree onClose={() => setSoiree(false)} onKeep={onCreateMemoryFor && ((p) => { setSoiree(false); onCreateMemoryFor(p); })} />}
+      {soiree && <Soiree onClose={() => setSoiree(false)} onTrier={() => { setSoiree(false); setTriKind('soiree'); setActiveId('tri-questions'); }} onKeep={onCreateMemoryFor && ((p) => { setSoiree(false); onCreateMemoryFor(p); })} />}
       {activeId === 'dessine' && <DessineJeDevine onClose={() => { setActiveId(null); onExit?.(); }} onKeep={onCreateMemoryFor && ((p) => { setActiveId(null); onCreateMemoryFor(p); })} />}
       {activeId === 'tu-preferes' && <TuPreferes key={`tp-${quizTheme}`} initialTheme={quizTheme} onClose={() => { setActiveId(null); setQuizTheme(null); onExit?.(); }} />}
 
       <ExperienceModal
         activeId={activeId === 'tu-preferes' || activeId === 'dessine' ? null : activeId}
-        onClose={() => { setActiveId(null); setLive(null); onExit?.(); }}
+        triKind={triKind}
+        onClose={() => { setActiveId(null); setLive(null); setTriKind('questions'); onExit?.(); }}
         onDone={(summary, result) => activeId && logSession(activeId, summary, result)}
         onCreateMemoryFor={onCreateMemoryFor}
         joined={live && live.game === activeId ? live : null}
@@ -205,8 +208,8 @@ function joursRestants(): string {
 }
 
 // ─── Briques communes ────────────────────────────────────────
-const ExperienceModal: React.FC<{ activeId: string | null; onClose: () => void; onDone: FinishFn; onCreateMemoryFor?: (p: Prefill) => void; joined?: LiveGame | null }> = ({
-  activeId, onClose, onDone, onCreateMemoryFor, joined,
+const ExperienceModal: React.FC<{ activeId: string | null; onClose: () => void; onDone: FinishFn; onCreateMemoryFor?: (p: Prefill) => void; joined?: LiveGame | null; triKind: TriKind }> = ({
+  triKind, activeId, onClose, onDone, onCreateMemoryFor, joined,
 }) => {
   const game = DEFAULT_GAMES.find((g) => g.id === activeId) || null;
   const [fin, setFin] = useState<{ summary?: string; result: SessionResult } | null>(null);
@@ -227,7 +230,7 @@ const ExperienceModal: React.FC<{ activeId: string | null; onClose: () => void; 
       ) : <React.Fragment key={round}>
       {activeId === 'question-du-jour' && <QuestionDuJour {...props} />}
       {activeId === 'defi-semaine' && <DefiSemaine {...props} />}
-      {activeId === 'tri-questions' && <TriQuestions />}
+      {activeId === 'tri-questions' && <TriQuestions initial={triKind} />}
       {activeId === 'qui-connait-mieux' && <QuiConnait {...props} />}
       {activeId === 'verset' && <VersetACompleter {...props} />}
       {activeId === 'souvenirs' && <NosSouvenirs key={joined?.id || 'souv'} {...props} joined={joined} onLock={setLocked} />}
@@ -418,10 +421,10 @@ const PastQuestions: React.FC<{ custom: string[] }> = ({ custom }) => {
 // ─── Sélectionne tes questions (chacun de son côté) ──────────
 const SWIPE = 90;
 
-type TriKind = 'questions' | 'defis';
-interface TriItem { id: string; text: string; tag?: string | null; author?: string; raw: CustomQuestion | CustomDefi }
+type TriKind = 'questions' | 'defis' | 'soiree';
+interface TriItem { id: string; text: string; tag?: string | null; author?: string; raw: CustomQuestion | CustomDefi | CarteTri }
 
-/** Les deux tris (questions, défis) partagent le même écran. */
+/** Les trois tris (questions, défis, cartes de soirée) partagent le même écran. */
 const TRI: Record<TriKind, {
   label: string; one: string; many: string; where: string; help: string; placeholder: string;
   toSort: (me: string) => TriItem[]; kept: () => TriItem[];
@@ -444,15 +447,28 @@ const TRI: Record<TriKind, {
     keep: (i) => keepDefi(i.raw as CustomDefi), skip: (i, me) => skipDefi(i.raw as CustomDefi, me),
     undo: (i, me, k) => undoDefi(i.raw as CustomDefi, me, k), forget: (i) => forgetDefi(i.raw as CustomDefi), add: importDefis,
   },
+  soiree: {
+    label: 'Soirée', one: 'carte', many: 'cartes', where: '« Une soirée à deux »',
+    help: 'Une carte par ligne. Tu peux préciser le type devant : question, geste, jeu, merci, tu préfères, photo ou mission secrète. {A} et {B} sont remplacés par vos prénoms.',
+    placeholder: 'geste | {A}, fais danser {B}.\ntu préfères | La mer ou la montagne ?\nQuel est ton…',
+    toSort: (me) => cartesToSort(me).map(cItem), kept: () => keptCartes().map(cItem),
+    keep: (i) => keepCarte(i.id), skip: (i) => skipCarte(i.id), undo: (i) => undoCarte(i.id), forget: (i) => skipCarte(i.id), add: importCartes,
+  },
 };
 function qItem(q: CustomQuestion): TriItem { return { id: q.id, text: q.question, tag: tonOf(q), author: q.author, raw: q }; }
 function dItem(d: CustomDefi): TriItem { return { id: d.id, text: d.text, tag: 'Défi de la semaine', author: d.author, raw: d }; }
 
-const TriQuestions: React.FC = () => {
+function cItem(c: CarteTri): TriItem {
+  const [a, b] = playersOrDefault();
+  return { id: c.id, text: c.text.split('{A}').join(a).split('{B}').join(b).replace(/ ([?!:;»])/g, '\u00a0$1'), tag: `${CARTE_LABELS[c.kind]} · ${c.chapter}`, author: c.by, raw: c };
+}
+
+const TriQuestions: React.FC<{ initial?: TriKind }> = ({ initial = 'questions' }) => {
   const [, bump] = useRefreshTick();
   const reloadCustom = useCustomContentStore((s) => s.loadCustomContent);
   const me = config.me();
-  const [kind, setKind] = useState<TriKind>('questions');
+  const [kind, setKind] = useState<TriKind>(initial);
+  const fem = kind !== 'defis';
   // Liste commune : on récupère tout de suite les choix de l'autre.
   useEffect(() => {
     const sync = () => refresh().catch(() => undefined);
@@ -471,7 +487,7 @@ const TriQuestions: React.FC = () => {
   const [pasted, setPasted] = useState('');
   const [added, setAdded] = useState<number | null>(null);
   const plural = (n: number, w: string) => `${n} ${w}${n > 1 ? 's' : ''}`;
-  const keptWord = (n: number) => (kind === 'questions' ? plural(n, 'gardée') : plural(n, 'gardé'));
+  const keptWord = (n: number) => (fem ? plural(n, 'gardée') : plural(n, 'gardé'));
 
   const decide = (yes: boolean) => {
     if (!current) return;
@@ -496,7 +512,7 @@ const TriQuestions: React.FC = () => {
     <div className="row" role="tablist" aria-label="Que trier ?">
       {(Object.keys(TRI) as TriKind[]).map((k) => (
         <button key={k} role="tab" aria-selected={kind === k} className={kind === k ? 'chip-accent grow' : 'link-btn quiet grow'}
-          style={{ padding: '8px 12px', borderRadius: 999, fontWeight: 700 }}
+          style={{ border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: '8px 6px', borderRadius: 999, fontWeight: 700, fontSize: 14, whiteSpace: 'nowrap' }}
           onClick={() => { setKind(k); setView('tri'); setDx(0); setAdded(null); }}>
           {TRI[k].label} ({TRI[k].toSort(me).length})
         </button>
@@ -510,7 +526,7 @@ const TriQuestions: React.FC = () => {
         {switcher}
         <p className="muted">{t.help}</p>
         <textarea className="field" rows={10} value={pasted} onChange={(e) => { setPasted(e.target.value); setAdded(null); }} placeholder={t.placeholder} />
-        {added !== null && <p className="ink" style={{ margin: 0 }}>{plural(added, t.one)} ajouté{kind === 'questions' ? 'e' : ''}{added > 1 ? 's' : ''} au tri.</p>}
+        {added !== null && <p className="ink" style={{ margin: 0 }}>{plural(added, t.one)} ajouté{fem ? 'e' : ''}{added > 1 ? 's' : ''} au tri.</p>}
         <PrimaryBtn disabled={!pasted.trim()} onClick={() => { setAdded(t.add(pasted)); setPasted(''); bump(); }}>Ajouter au tri</PrimaryBtn>
         <button className="link-btn quiet" onClick={() => setView('tri')}>Retour au tri</button>
       </div>
@@ -521,15 +537,15 @@ const TriQuestions: React.FC = () => {
     return (
       <div className="stack">
         {switcher}
-        <p className="muted">{plural(kept.length, t.one)} {keptWord(kept.length).split(' ')[1]}. {kind === 'questions' ? 'Elles sortent' : 'Ils sortent'} dans {t.where}.</p>
+        <p className="muted">{plural(kept.length, t.one)} {keptWord(kept.length).split(' ')[1]}. {fem ? 'Elles sortent' : 'Ils sortent'} dans {t.where}.</p>
         <div className="stack-sm">
           {kept.map((i) => (
             <div key={i.id} className="past" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <span style={{ flex: 1 }}>
-                <span className="item-meta" style={{ display: 'block' }}>{i.author ? `Gardé${kind === 'questions' ? 'e' : ''} par ${i.author}` : ''}</span>
+                <span className="item-meta" style={{ display: 'block' }}>{i.author ? `Gardé${fem ? 'e' : ''} par ${i.author}` : ''}</span>
                 <span className="item-title">{i.text}</span>
               </span>
-              <button className="link-btn quiet" onClick={() => { t.forget(i); bump(); reloadCustom(); }} aria-label={`Retirer ce ${t.one}`}>Retirer</button>
+              <button className="link-btn quiet" onClick={() => { t.forget(i); bump(); reloadCustom(); }} aria-label={`Retirer : ${i.text}`}>Retirer</button>
             </div>
           ))}
         </div>
@@ -557,7 +573,7 @@ const TriQuestions: React.FC = () => {
             }}
             className="prompt-box big"
           >
-            {kind === 'defis' && current.tag && <span className="chip-accent" style={{ display: 'inline-block', marginBottom: 12, fontSize: 13 }}>{current.tag}</span>}
+            {kind !== 'questions' && current.tag && <span className="chip-accent" style={{ display: 'inline-block', marginBottom: 12, fontSize: 13 }}>{current.tag}</span>}
             <span style={{ display: 'block' }}>{current.text}</span>
           </div>
           <p className="muted small center">Glisse à droite pour garder, à gauche pour écarter.</p>
@@ -571,15 +587,15 @@ const TriQuestions: React.FC = () => {
           </div>
         </>
       ) : (
-        <p className="prompt-box">Plus rien à trier pour toi. {kept.length ? `Vos ${t.many} gardés sont prêts.`.replace('gardés', kind === 'questions' ? 'gardées' : 'gardés') : 'Ajoute une liste pour commencer.'}</p>
+        <p className="prompt-box">Plus rien à trier pour toi. {kept.length ? `Vos ${t.many} gardés sont prêts.`.replace('gardés sont prêts', fem ? 'gardées sont prêtes' : 'gardés sont prêts') : 'Ajoute une liste pour commencer.'}</p>
       )}
       {last && last.kind === kind && (
         <button className="link-btn quiet" onClick={() => { TRI[last.kind].undo(last.item, me, last.kept); setLast(null); bump(); reloadCustom(); }}>
-          <Undo2 size={14} style={{ verticalAlign: -2, marginRight: 4 }} />Annuler « {last.kept ? 'gardé' : 'écarté'}{kind === 'questions' ? 'e' : ''} »
+          <Undo2 size={14} style={{ verticalAlign: -2, marginRight: 4 }} />Annuler « {last.kept ? 'gardé' : 'écarté'}{fem ? 'e' : ''} »
         </button>
       )}
       <div className="row">
-        <button className="link-btn quiet grow" onClick={() => setView('gardees')}>{t.label} {kind === 'questions' ? 'gardées' : 'gardés'}</button>
+        <button className="link-btn quiet grow" onClick={() => setView('gardees')}>{kind === 'soiree' ? 'Cartes' : t.label} {fem ? 'gardées' : 'gardés'}</button>
         <button className="link-btn quiet grow" onClick={() => setView('ajout')}>+ Ajouter des {t.many}</button>
       </div>
       <button className="link-btn quiet" onClick={() => copyForClaude()}>Copier pour Claude</button>
@@ -589,7 +605,7 @@ const TriQuestions: React.FC = () => {
 
 /** Copie le bilan du tri (gardé / écarté), à coller dans la conversation avec Claude. */
 async function copyForClaude() {
-  const text = exportForClaude();
+  const text = `${exportForClaude()}\n\n${bilanCartes()}`;
   try {
     await navigator.clipboard.writeText(text);
     showNotice('Copié. Colle-le dans la conversation avec Claude.');
@@ -611,7 +627,6 @@ const DefiSemaine: React.FC<ExperienceProps> = ({ onCreateMemoryFor }) => {
   const me = config.me();
   const defi = defiOfWeek(undefined, customDefis);
   const done = defiDone();
-  const streak = defiStreak();
   const [showAdd, setShowAdd] = useState(false);
   const [newDefi, setNewDefi] = useState('');
   const both = Object.values(done).every(Boolean);
@@ -630,7 +645,6 @@ const DefiSemaine: React.FC<ExperienceProps> = ({ onCreateMemoryFor }) => {
           </button>
         ))}
       </div>
-      {streak >= 2 && <p className="muted center">{streak} semaines d'affilée.</p>}
       <KeepMoment onCreateMemoryFor={onCreateMemoryFor} prefill={{ text: defi, source_id: 'defi-semaine' }} />
       <div className="row">
         <button className="link-btn quiet grow" onClick={() => { changeDefi(pickFresh('defis', defiPool(customDefis).filter((d) => d !== defi))!); bump(); }}>

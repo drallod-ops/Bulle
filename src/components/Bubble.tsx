@@ -56,10 +56,9 @@ const Floaty: React.FC<{ i: number }> = ({ i }) => {
 /** Une journée en miniature : sa photo, sinon les couleurs de vos deux ciels. */
 export const MiniBubble: React.FC<{ jour?: Jour; children?: React.ReactNode }> = ({ jour, children }) => {
   const { me, other } = duo();
-  const fill = fillOf(jour);
   const some = !!jour && !jour.photo && !Object.keys(jour.meteo).length;
   return (
-    <span className={`mini${jour?.photo ? ' photo' : jour && !some ? ' sky' : some ? ' some' : ''}${fill === 1 ? ' full' : ''}`} style={colors(jour, me, other, '#E9DFCF', '#E9DFCF')}>
+    <span className={`mini${jour?.photo ? ' photo' : jour && !some ? ' sky' : some ? ' some' : ''}`} style={colors(jour, me, other, '#E9DFCF', '#E9DFCF')}>
       {jour?.photo && <img src={thumb(jour.photo)} alt="" loading="lazy" />}
       <span className="mini-n">{children}</span>
     </span>

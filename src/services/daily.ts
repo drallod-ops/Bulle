@@ -125,16 +125,3 @@ export function defiDone(week = weekKey()): Record<string, boolean> {
 export function setDefiDone(done: boolean) {
   write(`defi:${weekKey()}:${api.config.me()}`, done);
 }
-
-/** Nombre de semaines d'affilée où vous l'avez relevé tous les deux. */
-export function defiStreak(): number {
-  const bothDone = (w: string) => Object.values(defiDone(w)).every(Boolean);
-  let week = weekKey();
-  if (!bothDone(week)) week = previousWeekKey(week);
-  let streak = 0;
-  while (bothDone(week) && streak < 520) {
-    streak++;
-    week = previousWeekKey(week);
-  }
-  return streak;
-}

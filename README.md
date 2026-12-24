@@ -51,7 +51,7 @@ src/
 - `chronomots.txt` : une ligne = un mot ; `# Catégorie` commence une nouvelle catégorie.
 - `versets.txt` : une ligne = `référence | texte | mot caché | 3 mots leurres | 3 références leurres` (Louis Segond 1910). Le mot doit apparaître une seule fois dans le texte, et les leurres doivent être crédibles.
 - `jepense.txt` : idées pour « Je pense à… », une par ligne ; `# Catégorie` commence une nouvelle catégorie.
-- `soiree.txt` : cartes de « Une soirée à deux » ; `## Chapitre`, puis `type | texte` (types : question, geste, jeu, merci ; `{A}` commence, `{B}` est l'autre).
+- `soiree.txt` : cartes de « Une soirée à deux » ; `## Chapitre`, puis `type | texte` (types : question, geste, jeu, merci, choix, photo, secret ; `{A}` commence, `{B}` est l'autre). Une carte dont le texte change revient au tri.
 - `idees.txt` : idées d'envies ; `# Catégorie`, puis une idée par ligne.
 - `gages.txt` : gages de fin de partie, un par ligne.
 - `questions.txt` : `## Thème` commence un thème, puis une question par ligne.
@@ -68,13 +68,16 @@ Les questions à trier sont collées dans le jeu (À deux → Sélectionne tes q
 
 Les défis de la semaine se trient de la même façon (onglet « Défis » du jeu) : à trier = `custom_defis` avec `status` à `tri` ; gardé = sans statut. À partir de 10 défis gardés, le défi de la semaine ne pioche plus que dans les vôtres.
 
+Les cartes de « Une soirée à deux » aussi (onglet « Soirée ») : aucune carte ne sort sans avoir été gardée par l'un de vous. `carte:<id>` = carte ajoutée, `cartetri:<id>` = gardée ou écartée (`src/services/cartes.ts`). Les questions gardées sortent aussi en soirée.
+
 ## La bulle du jour
 
 Au centre de l'accueil, une bulle se remplit à deux : la météo de chacun et la réponse de chacun à la question du jour. « Commencer notre moment » enchaîne tout, un écran à la fois (météo, question, une envie de l'autre, un souvenir, un petit mot) ; chaque étape se passe, et ce qui est déjà fait n'est pas redemandé.
 
 - **Petits mots** : remis tout de suite, le soir (20 h) ou au réveil (7 h), dans une enveloppe à ouvrir. Un mot programmé n'est pas affiché chez l'autre avant l'heure, mais il est déjà dans la copie des données de son téléphone, comme les brouillons.
 - **Je pense à toi** : un signe en un geste, au plus toutes les 10 minutes.
-- **Nos jours** : le calendrier, calculé à partir de tout ce qui existe déjà (instants, réponses, envies réalisées, prières exaucées, photos de l'album). Les journées d'avant y sont donc aussi.
+- **Nos dernières bulles** (accueil) : les six dernières journées vécues, sans date ni jour vide. Choix assumé : Bulle n'affiche ni série ni jour manqué.
+- **Nos jours** (Instants) : le calendrier, calculé à partir de tout ce qui existe déjà (instants, réponses, envies réalisées, prières exaucées, photos de l'album). Les journées d'avant y sont donc aussi.
 - **Rétrospectives** : le mois écoulé (proposé du 1er au 4) et l'année (du 15 décembre au 31 janvier), et à tout moment depuis le calendrier.
 - **Envies** : un cœur dit « moi aussi ». Celui qui ajoute une envie en a envie d'office ; celles que vous voulez tous les deux passent en tête. « On fait quoi ? » en tire une au hasard.
 

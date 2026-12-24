@@ -162,3 +162,5 @@
 /* Thème soirée : la prière garde un fond profond, lisible et doux la nuit. */
 body[data-theme='soiree'] .pray-screen { background: #4B343E; }
 body[data-theme='soiree'] .pray-actions button:last-child { color: #4B343E !important; }
+
+.soiree-photo { width: 100%; max-height: 30dvh; object-fit: cover; border-radius: 18px; }

@@ -360,8 +360,8 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
         <h1 className="app-title">{TAB_TITLES[tab]}</h1>
         <div className="row">
           <SyncBadge />
-          {/* Le « + » est toujours en haut (Instants a le sien) : rien ne recouvre la page. */}
-          {tab !== 'instants' && (
+          {/* Le « + » ne sert que sur l'accueil : ailleurs, chaque rubrique a son propre bouton d'ajout. */}
+          {tab === 'sofa' && (
             <button onClick={() => setShowQuickAdd(true)} className="icon-btn" aria-label="Ajouter un mot, une envie, une prière ou un instant">
               <Plus size={24} />
             </button>

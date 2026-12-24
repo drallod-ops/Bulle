@@ -1,5 +1,8 @@
 # Cartes de « Une soirée à deux ». « ## Chapitre », puis une carte par ligne = type | texte.
-# Types : question, geste, jeu, merci. {A} commence la carte, {B} est l'autre.
+# Types : question, geste, jeu, merci, choix (« Tu préfères »), photo (avec une photo de vos instants au hasard),
+# secret (mission pour une seule personne). {A} commence la carte, {B} est l'autre.
+# Aucune carte ne sort sans avoir été gardée dans « Sélectionne tes questions ».
+# Changer le texte d'une carte la fait revenir au tri.
 ## Pour s'échauffer
 question | Quel a été le petit bonheur de ta semaine ?
 question | Si aujourd'hui était un plat, ce serait lequel ?
@@ -15,6 +18,26 @@ jeu | Chacun dit trois choses sur sa journée, dont une fausse. L'autre trouve l
 jeu | À tour de rôle, citez des endroits où vous êtes allés ensemble. Le premier à sécher prépare le café demain.
 jeu | {A} fredonne une chanson. {B} a trente secondes pour la reconnaître.
 jeu | Pierre-feuille-ciseaux en trois manches. Le perdant raconte une honte d'enfance.
+question | Quel est le meilleur truc que tu as mangé ce mois-ci ?
+question | Quel petit détail de ta journée est-ce que personne n'a remarqué ?
+question | Si tu pouvais annuler une seule corvée pour toujours, ce serait laquelle ?
+question | Quel film pourrait-on revoir ce soir sans se lasser ?
+geste | Échangez vos places. Vous y restez jusqu'à la fin.
+geste | {A}, prépare quelque chose à boire pour {B}, comme dans un grand hôtel.
+geste | Rangez vos deux téléphones hors de portée, sauf celui-ci.
+jeu | {A} fait trois grimaces. {B} donne un titre à chacune.
+jeu | Chacun imite un animal. L'autre doit trouver en moins de trente secondes.
+jeu | {A} pense à un objet de la pièce. {B} a dix questions pour le trouver.
+jeu | Bataille de pouces en trois manches. Qui gagne choisit la prochaine chanson.
+choix | Petit-déjeuner au lit ou dîner aux chandelles ?
+choix | Une semaine sans musique ou une semaine sans dessert ?
+choix | Lire dans les pensées de l'autre ou pouvoir revivre une journée ?
+choix | Ne plus jamais cuisiner ou ne plus jamais faire la vaisselle ?
+choix | Partir sans valise ou partir sans savoir où ?
+secret | D'ici la fin, fais dire à l'autre le mot « girafe » sans jamais le prononcer.
+secret | D'ici la fin, fais trois compliments sans te faire repérer.
+secret | D'ici la fin, touche le nez de l'autre deux fois, mine de rien.
+secret | Pendant les trois prochaines cartes, copie discrètement les gestes de l'autre.
 ## Complices
 question | Quel est ton souvenir de nous que tu te repasses le plus souvent ?
 question | Qu'est-ce que tu as pensé de moi la toute première fois ?
@@ -34,6 +57,35 @@ jeu | {A} décrit un souvenir commun sans dire le lieu ni la date. {B} devine.
 jeu | Dites en même temps, à trois : lequel est le plus têtu ? Le plus rêveur ? Le plus gourmand ?
 jeu | Inventez une histoire à deux, une phrase chacun, dix phrases en tout. Elle commence par « Ce matin-là ».
 jeu | {A} dessine un objet dans le dos de {B} avec un doigt. {B} devine.
+question | Quelle a été notre pire galère, celle dont on rit maintenant ?
+question | Quel est notre endroit à nous ?
+question | Qu'est-ce que les autres ne comprennent pas dans notre humour ?
+question | Quel repas raconte le mieux notre histoire ?
+question | À quel moment as-tu su que c'était sérieux entre nous ?
+question | Si on ouvrait un petit commerce, ce serait quoi, et qui ferait quoi ?
+geste | Inventez un signe secret pour dire « on rentre ? » en soirée.
+geste | Créez votre poignée de main en trois mouvements. Refaites-la sans vous tromper.
+geste | {A}, chuchote à l'oreille de {B} quelque chose que tu n'as pas dit cette semaine.
+geste | Refaites la pose de votre première photo ensemble, ou d'une photo que vous aimez.
+geste | {A}, décris {B} comme dans un roman, en trois phrases.
+jeu | Dos à dos : chacun décrit comment l'autre est habillé, sans se retourner.
+jeu | Chacun note en secret où il aimerait partir demain. Vous dévoilez en même temps.
+jeu | {A} mime un moment que vous avez vécu à deux. {B} devine lequel.
+jeu | Trouvez cinq choses que vous aimez tous les deux, en une minute.
+jeu | {A} commence une phrase, {B} la finit. Cinq fois de suite, sans réfléchir.
+jeu | Un mot chacun, à tour de rôle : racontez votre dernière dispute ridicule.
+choix | Revivre notre premier rendez-vous ou découvrir notre centième ?
+choix | Une cabane dans les bois ou un appartement au dernier étage ?
+choix | Un tour du monde en un an ou un beau week-end chaque mois ?
+choix | Faire chanter l'autre en public ou devoir chanter à sa place ?
+choix | Une surprise totale ou un projet préparé ensemble ?
+photo | Qu'est-ce qui s'est passé juste après cette photo ?
+photo | Qu'est-ce qu'on ne voit pas sur cette photo et que toi, tu te rappelles ?
+photo | Donnez chacun un titre à cette photo, sans vous concerter.
+photo | Quelle odeur, quel bruit, quel goût te revient en regardant cette photo ?
+secret | D'ici la fin, glisse dans la conversation le lieu de votre premier rendez-vous.
+secret | À la prochaine question, réponds comme l'autre répondrait. Attends de voir si ça se remarque.
+secret | D'ici la fin, provoque un vrai fou rire. Tous les moyens sont bons.
 ## Plus profond
 question | À quoi est-ce que tu sens que je t'aime ?
 question | Quand as-tu ressenti de la fierté pour nous deux ?
@@ -51,6 +103,25 @@ geste | {A}, pose la question que tu veux. {B} répond pour de vrai, puis invers
 geste | Chacun complète à voix haute : « Je me sens bien avec toi quand… »
 geste | Restez une minute dans les bras l'un de l'autre, sans parler.
 geste | Chacun dit une chose qu'il aimerait mieux faire pour l'autre.
+question | À quand remonte ton dernier vrai moment de paix ?
+question | De quoi as-tu peur en ce moment, même un tout petit peu ?
+question | Qu'est-ce qui t'aide quand ça ne va pas, et que je pourrais ne pas savoir ?
+question | Quelle chose toute simple te fait te sentir chez toi avec moi ?
+question | Qu'est-ce que tu admires dans ma façon d'aimer ?
+question | Y a-t-il un merci ou un pardon qui attend encore entre nous ?
+question | Qu'aimerais-tu qu'on transmette autour de nous ?
+question | Qu'est-ce qui a changé en toi depuis que nous sommes ensemble ?
+question | Où as-tu vu Dieu à l'œuvre dans notre histoire ?
+question | Si tu écrivais une lettre à nous deux dans dix ans, quelle en serait la première phrase ?
+geste | Fermez les yeux, main dans la main, et respirez ensemble pendant une minute.
+geste | {A}, parle pendant deux minutes de ce que tu veux. {B} écoute sans répondre. Puis inversez.
+geste | Chacun dit une chose que l'autre fait bien et ne s'accorde jamais.
+geste | Posez votre front contre celui de l'autre. Restez là trente secondes.
+choix | Savoir tout de suite comment sera notre vie dans vingt ans, ou garder la surprise ?
+choix | Pouvoir changer une chose du passé ou connaître une chose de l'avenir ?
+choix | Plus de temps à deux ou plus de projets à deux ?
+photo | Qu'est-ce que tu dirais à nous deux, ce jour-là ?
+photo | Qu'est-ce que ce moment a changé pour nous ?
 ## Pour finir
 merci | {A}, dis merci à {B} pour une chose précise de cette semaine. Puis inversez.
 merci | Chacun dit une qualité de l'autre que les gens ne voient pas toujours.
@@ -59,3 +130,11 @@ merci | {A}, termine cette phrase : « Ce que je veux garder de ce soir, c'est�
 geste | Choisissez ensemble une chose à faire d'ici dimanche, rien que pour vous.
 geste | Un long câlin pour finir. Le premier qui lâche éteint la lumière.
 geste | Prenez une minute pour confier la semaine qui vient, chacun une phrase.
+merci | {A}, dis à {B} la phrase de ce soir que tu veux retenir. Puis inversez.
+merci | Chacun remercie l'autre pour une chose qu'il fait sans qu'on le lui demande.
+merci | Un mot, un seul, pour décrire cette soirée. Dites-le en même temps.
+geste | Écrivez-vous chacun un petit mot, à ouvrir demain matin.
+geste | Choisissez la chanson de cette soirée et écoutez-la jusqu'au bout, dans les bras l'un de l'autre.
+geste | Fixez la date de votre prochaine soirée à deux. Même loin, même floue.
+geste | Terminez par une prière courte, une phrase chacun.
+photo | Regardez cette photo une dernière fois. Que garderez-vous de ce soir ?

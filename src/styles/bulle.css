@@ -83,12 +83,9 @@ button.bub:active { scale: 0.96; }
 .geste-dots .them.on { background: var(--accent); border-color: var(--accent); }
 .geste-dots .them.on svg { color: var(--accent-ink); }
 
-.semaine-head { display: flex; justify-content: space-between; align-items: center; }
-.semaine-head .link-btn { color: var(--accent); }
-.semaine { display: grid; grid-template-columns: repeat(7, 1fr); }
-.semaine button { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: none; padding: 4px 0; cursor: pointer; font: inherit; color: var(--muted); }
-.semaine small { font-size: 12px; }
-.semaine .today small { color: var(--ink); font-weight: 700; }
+.bulles { display: flex; gap: 12px; }
+.bulles button { background: none; border: none; padding: 2px 0; cursor: pointer; }
+.bulles .mini { width: 46px; height: 46px; }
 
 .mini {
   position: relative; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center;
@@ -101,8 +98,6 @@ button.bub:active { scale: 0.96; }
 .mini.photo { border: none; color: #fff; }
 .mini.photo::after { content: ''; position: absolute; inset: 0; background: rgba(33, 24, 19, 0.3); }
 .mini.photo .mini-n { z-index: 1; }
-.mini.full { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--context-adeux); }
-.semaine .today .mini:not(.photo):not(.sky) { border: 2px solid var(--context-adeux); color: var(--ink); }
 
 .mot-card {
   display: flex; align-items: center; gap: 16px; width: 100%; text-align: left; cursor: pointer; font: inherit; color: var(--ink);
