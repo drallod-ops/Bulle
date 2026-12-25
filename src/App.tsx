@@ -39,6 +39,7 @@ import { Retro } from './components/Retro';
 import { readLocal, unreadMots, useBulleData, writeLocal, type Mot } from './services/bulle';
 import { waitingForMe, dailyAnswers } from './services/daily';
 import { quizPending } from './services/quiz';
+import { jeuxAMoi } from './services/parties';
 import { dessinsToGuess, ideesCommunes } from './services/ensemble';
 
 type Source = 'manual' | 'game' | 'bucket' | 'prayer' | 'thecouple';
@@ -164,6 +165,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
   useEffect(() => {
     const go = (target: string) => {
       if (target === 'qdj') { setInitialGame('question-du-jour'); setTab('adeux'); }
+      else if (target?.startsWith('jeu:')) { setInitialGame(target.slice(4)); setTab('adeux'); refresh().catch(() => undefined); }
       else if (target === 'dessin') { setInitialGame('dessine'); setTab('adeux'); refresh().catch(() => undefined); }
       else if (target === 'live') {
         // Invitation à une partie à distance : on rejoint directement.
@@ -645,7 +647,7 @@ function useNavDots(tab: Tab): Partial<Record<Tab, boolean>> {
   return {
     sofa: tab !== 'sofa' && unreadMots().length > 0,
     instants: fresh('instants', memories),
-    adeux: tab !== 'adeux' && (quizPending().length > 0 || dessinsToGuess().length > 0 || waitingForMe().length > 0 || (!answers[me] && Object.keys(answers).length > 0)),
+    adeux: tab !== 'adeux' && (quizPending().length > 0 || dessinsToGuess().length > 0 || jeuxAMoi().length > 0 || waitingForMe().length > 0 || (!answers[me] && Object.keys(answers).length > 0)),
     envies: fresh('envies', envies) || (tab !== 'envies' && ideesCommunes().length > 0),
     priere: fresh('priere', prayers),
   };

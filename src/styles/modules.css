@@ -164,3 +164,92 @@ body[data-theme='soiree'] .pray-screen { background: #4B343E; }
 body[data-theme='soiree'] .pray-actions button:last-child { color: #4B343E !important; }
 
 .soiree-photo { width: 100%; max-height: 30dvh; object-fit: cover; border-radius: 18px; }
+
+/* ═══ À deux : les jeux en plein écran ═════════════════════════ */
+.phrase { margin: 0; padding: 26px 22px; border-radius: 24px; background: var(--surface); box-shadow: 0 0 0 1px var(--border); font-family: 'Bricolage Grotesque', 'Figtree', sans-serif; font-size: 23px; font-weight: 600; line-height: 1.32; text-align: center; overflow-wrap: anywhere; animation: revealIn 0.35s ease-out both; }
+.attente { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 34px 10px; }
+.attente > svg { color: var(--context-adeux); }
+.boum > svg { animation: pop 0.4s ease-out; }
+
+/* Quatre à la suite */
+.p4 { display: grid; grid-template-columns: repeat(7, 1fr); padding: 8px; border-radius: 22px; background: color-mix(in srgb, var(--context-instants) 82%, #1d1510); overflow: hidden; }
+.p4 button { display: flex; flex-direction: column; border: none; background: none; padding: 0; border-radius: 14px; cursor: pointer; }
+.p4 button.vise { background: rgba(251, 246, 238, 0.16); }
+.p4 button:disabled { cursor: default; }
+.p4 button span { aspect-ratio: 1; padding: 9%; }
+.p4 button i { display: block; width: 100%; height: 100%; border-radius: 50%; background: rgba(24, 16, 12, 0.3); }
+.p4 .me i, .p4-qui .me i { background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.5) 0 7%, transparent 30%), #D9623A; }
+.p4 .them i, .p4-qui .them i { background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.6) 0 7%, transparent 30%), #E9B44C; }
+.p4 .ici i { background: rgba(217, 98, 58, 0.5); box-shadow: inset 0 0 0 2px #FBF6EE; }
+.p4 .last i { animation: tombe 0.45s cubic-bezier(0.5, 0, 0.7, 1) both; }
+.p4 .win i { box-shadow: 0 0 0 3px #FBF6EE; }
+@keyframes tombe { from { transform: translateY(calc(var(--k) * -120%)); } 82% { transform: translateY(0); } 91% { transform: translateY(-9%); } to { transform: none; } }
+.p4-qui { display: flex; justify-content: center; gap: 26px; font-size: 15px; font-weight: 700; }
+.p4-qui span { display: flex; align-items: center; gap: 8px; }
+.p4-qui i { width: 18px; height: 18px; border-radius: 50%; }
+
+/* Histoire à quatre mains */
+.plumes { display: flex; gap: 6px; }
+.plumes i { flex: 1; height: 6px; border-radius: 3px; background: var(--paper2); }
+.plumes .me { background: var(--context-adeux); }
+.plumes .them { background: var(--accent); }
+.recit { display: flex; flex-direction: column; gap: 12px; }
+.recit p { margin: 0; max-width: 88%; padding: 13px 16px; border-radius: 20px; font-size: 17px; line-height: 1.42; overflow-wrap: anywhere; animation: revealIn 0.4s ease-out both; }
+.recit small { display: block; margin-bottom: 2px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.recit .debut { max-width: none; padding: 6px 4px; font-family: 'Bricolage Grotesque', 'Figtree', sans-serif; font-size: 23px; font-weight: 600; line-height: 1.3; }
+.recit .me { align-self: flex-end; background: color-mix(in srgb, var(--context-adeux) 18%, var(--surface)); }
+.recit .them { align-self: flex-start; background: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
+
+/* Le mot caché : carré vert = bien placée, rond doré = ailleurs (lisible sans les couleurs) */
+.grille { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: min(100%, calc(var(--n) * 58px)); margin: 0 auto; }
+.grille > div { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 6px; }
+.grille span { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 12px; font-size: 24px; font-weight: 700; background: var(--paper2); color: var(--ink); }
+.grille .vide, .grille .offerte, .grille .tape { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--border); }
+.grille .offerte { color: var(--muted); opacity: 0.75; }
+.grille .tape { box-shadow: inset 0 0 0 2px var(--context-adeux); }
+.grille .bien { background: var(--context-instants); color: var(--on-tone); }
+.grille .present { background: #E3A53C; color: #33241B; border-radius: 50%; }
+.grille .absent { color: var(--muted); }
+.grille .tourne span { animation: tourne 0.4s ease-out both; }
+@keyframes tourne { from { transform: rotateX(90deg); } to { transform: none; } }
+.grille.petite { gap: 3px; max-width: calc(var(--n) * 21px); }
+.grille.petite > div { gap: 3px; }
+.grille.petite span { border-radius: 5px; }
+.grille.petite .present { border-radius: 50%; }
+.mini-grille { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 8px; border-radius: var(--radius); background: var(--surface); }
+.mini-grille .grille { margin: 0; }
+.clavier { display: flex; flex-direction: column; gap: 7px; margin: 0 -10px; }
+.clavier > div { display: flex; gap: 5px; justify-content: center; }
+.clavier button { flex: 1 1 0; min-width: 0; height: 50px; border: none; border-radius: 9px; background: var(--paper2); color: var(--ink); font: inherit; font-size: 18px; font-weight: 700; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; touch-action: manipulation; }
+.clavier button:active { scale: 0.94; }
+.clavier .large { flex: 1.9 1 0; }
+.clavier .ok { background: var(--context-adeux); color: var(--on-tone); }
+.clavier .bien { background: var(--context-instants); color: var(--on-tone); }
+.clavier .present { background: #E3A53C; color: #33241B; }
+.clavier .absent { opacity: 0.38; }
+
+/* Sur la même onde */
+.cadran { width: 100%; touch-action: none; display: block; }
+.cadran .fond { fill: var(--surface); stroke: var(--border); stroke-width: 1.5; }
+.cadran.passer .fond, .cadran.deviner .fond { fill: color-mix(in srgb, var(--context-adeux) 15%, var(--surface)); }
+.cadran .z2 { fill: color-mix(in srgb, var(--context-envies) 55%, var(--surface)); }
+.cadran .z3 { fill: var(--context-envies); }
+.cadran .z4 { fill: var(--context-adeux); }
+.cadran .pts { fill: var(--on-tone); font-weight: 700; font-size: 15px; text-anchor: middle; }
+.cadran .aiguille { stroke: var(--ink); stroke-width: 6; stroke-linecap: round; }
+.cadran .axe { fill: var(--ink); }
+.poles { display: flex; justify-content: space-between; gap: 20px; font-weight: 700; font-size: 16px; line-height: 1.25; }
+.poles span { flex: 1; overflow-wrap: anywhere; }
+.poles span:last-child { text-align: right; }
+.onde-range { width: 100%; height: 40px; accent-color: var(--context-adeux); }
+
+/* La patate chaude */
+.patate { position: fixed; inset: 0; z-index: 900; border: none; width: 100%; padding: calc(28px + env(safe-area-inset-top)) 24px calc(32px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 18px; font: inherit; font-size: 16px; line-height: 1.4; text-align: center; cursor: pointer; color: var(--on-tone); touch-action: manipulation; }
+.patate.me { background: var(--context-adeux); }
+.patate.them { background: var(--context-instants); }
+.patate-theme { font-family: 'Bricolage Grotesque', 'Figtree', sans-serif; font-size: 26px; font-weight: 700; line-height: 1.2; }
+.patate strong { font-family: 'Bricolage Grotesque', 'Figtree', sans-serif; font-size: 46px; line-height: 1; animation: pop 0.25s ease-out; }
+.patate-bulle { width: 190px; height: 190px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--on-tone) 18%, transparent); animation: chauffe 0.6s ease-in-out infinite; }
+@keyframes chauffe { 50% { transform: scale(1.07) rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { .p4 .last i, .grille .tourne span, .patate-bulle { animation: none; } }
+body[data-theme='soiree'] .p4 { background: color-mix(in srgb, var(--context-instants) 38%, #1d1510); }

@@ -13,6 +13,10 @@ import questionsRaw from '../../content/questions.txt?raw';
 import etSiRaw from '../../content/etsi.txt?raw';
 import defisRaw from '../../content/defis.txt?raw';
 import chronoMotsRaw from '../../content/chronomots.txt?raw';
+import motsRaw from '../../content/mots.txt?raw';
+import ondesRaw from '../../content/ondes.txt?raw';
+import patateRaw from '../../content/patate.txt?raw';
+import debutsRaw from '../../content/debuts.txt?raw';
 import versetsRaw from '../../content/versets.txt?raw';
 
 // Une ligne = une entrée. Lignes vides ignorées.
@@ -99,6 +103,49 @@ export const DEFAULT_GAMES: (Game & { duree: Duree[]; distance?: boolean; scored
     enabled: true,
     duree: ['rapide'],
     distance: true,
+  },
+  {
+    id: 'mot-cache',
+    name: 'Le mot caché',
+    description: 'Chaque jour, le même mot à trouver pour vous deux, en six essais. Et tu peux en cacher un pour l’autre, avec un message.',
+    icon: 'WholeWord',
+    enabled: true,
+    duree: ['rapide'],
+    distance: true,
+  },
+  {
+    id: 'quatre',
+    name: 'Quatre à la suite',
+    description: 'Un jeton chacun son tour, quand tu as une minute. Quatre alignés et c’est gagné.',
+    icon: 'Grid3x3',
+    enabled: true,
+    duree: ['rapide'],
+    distance: true,
+  },
+  {
+    id: 'histoire',
+    name: 'Histoire à quatre mains',
+    description: 'Écrivez une histoire phrase après phrase, en ne voyant que la dernière. Vous la découvrez en entier à la fin.',
+    icon: 'Feather',
+    enabled: true,
+    duree: ['rapide'],
+    distance: true,
+  },
+  {
+    id: 'onde',
+    name: 'Sur la même onde',
+    description: 'L’un voit une cible cachée et donne un indice, l’autre règle l’aiguille. Six tours, un score pour vous deux.',
+    icon: 'Gauge',
+    enabled: true,
+    duree: ['moyen', 'soiree'],
+  },
+  {
+    id: 'patate',
+    name: 'La patate chaude',
+    description: 'Un thème, une réponse chacun, et vite, on passe. Gare à qui tient le téléphone quand ça saute !',
+    icon: 'Flame',
+    enabled: true,
+    duree: ['moyen', 'soiree'],
   },
   {
     id: 'verset',
@@ -197,6 +244,12 @@ export const SOIREE: Carte[] = Object.entries(parseThemedBlocks(soireeRaw)).flat
   }));
 
 export const GAGES = parseLines(gagesRaw);
+/** « Le mot caché » : 5 ou 6 lettres, sans accents. */
+export const MOTS = parseLines(motsRaw);
+/** « Sur la même onde » : « un extrême | l'autre ». */
+export const ONDES = parseLines(ondesRaw);
+export const PATATES = parseLines(patateRaw);
+export const DEBUTS = parseLines(debutsRaw);
 
 export interface Verset {
   ref: string;

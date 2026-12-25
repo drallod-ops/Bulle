@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Shuffle, Dices, Users, Split, Timer, Brain, Target, MessageCircleHeart, BookOpen, Images, RefreshCw, Check, Lock, ListChecks, X, ChevronRight, Undo2, BellRing, Flame, Brush } from 'lucide-react';
+import { Shuffle, Dices, Users, Split, Timer, Brain, Target, MessageCircleHeart, BookOpen, Images, RefreshCw, Check, Lock, ListChecks, X, ChevronRight, Undo2, BellRing, Flame, Brush, WholeWord, Grid3x3, Feather, Gauge } from 'lucide-react';
 import { Button, Modal } from '../components/UI';
 import { useMemoryStore } from '../stores/memoryStore';
 import { useGameStore } from '../stores/gameStore';
@@ -38,6 +38,12 @@ import { TuPreferes } from './TuPreferes';
 import { quizPending } from '../services/quiz';
 import { CARTE_LABELS, bilanCartes, cartesToSort, importCartes, keepCarte, keptCartes, skipCarte, undoCarte, type CarteTri } from '../services/cartes';
 import { DessineJeDevine } from '../components/Dessin';
+import { MotCache } from '../components/MotCache';
+import { Quatre } from '../components/Quatre';
+import { HistoireAQuatreMains } from '../components/Histoire';
+import { Onde } from '../components/Onde';
+import { Patate } from '../components/Patate';
+import { jeuxAMoi } from '../services/parties';
 import { Soiree } from '../components/Soiree';
 import { Confetti, FinDePartie } from '../components/Fete';
 import { dessinsToGuess } from '../services/ensemble';
@@ -50,7 +56,9 @@ interface ExperienceProps {
   onCreateMemoryFor?: (prefill: Prefill) => void;
 }
 
-const ICONS: Record<string, LucideIcon> = { Users, Split, Timer, Brain, Target, MessageCircleHeart, BookOpen, Images, ListChecks, Brush };
+const ICONS: Record<string, LucideIcon> = { Users, Split, Timer, Brain, Target, MessageCircleHeart, BookOpen, Images, ListChecks, Brush, WholeWord, Grid3x3, Feather, Gauge, Flame };
+/** Jeux qui ont leur propre écran, hors de la fenêtre commune. */
+const PLEIN_ECRAN = ['tu-preferes', 'dessine', 'mot-cache', 'quatre', 'histoire', 'onde', 'patate'];
 const gameName = (id: string) =>
   DEFAULT_GAMES.find((g) => g.id === id)?.name ||
   ({ 'photo-mystere': 'Photo mystère', chronologie: 'Chronologie', 'et-si': 'Et si…', defis: 'Défis', 'le-hasard': 'Le hasard' } as Record<string, string>)[id] ||
@@ -105,11 +113,15 @@ export const AdeuxPage: React.FC<{ onCreateMemoryFor?: (prefill: Prefill) => voi
   if (!answers[me]) todo.push({ id: 'qdj', icon: MessageCircleHeart, label: answers[other] ? `${other} a répondu, à toi !` : 'La question du jour', text: questionOfDay(undefined, customQuestions), open: () => setActiveId('question-du-jour') });
   else if (late) todo.push({ id: 'qdj', icon: MessageCircleHeart, label: `${other} t'attend`, text: late > 1 ? `${late} questions des jours passés` : "Une question d'un jour passé", open: () => setActiveId('question-du-jour') });
   if (quiz[0]) todo.push({ id: 'tp', icon: Split, label: quiz[0].kind === 'result' ? 'Vos résultats sont là' : `${other} a joué, à toi !`, text: `Tu préfères : ${quiz[0].theme.title}`, open: () => { setQuizTheme(quiz[0].theme.id); setActiveId('tu-preferes'); } });
-  const badge = (id: string) => (id === 'tu-preferes' ? quiz.length : id === 'dessine' ? dessins : id === 'question-du-jour' && !answers[me] && answers[other] ? 1 : 0);
+  const suites = jeuxAMoi();
+  suites.forEach((s) => todo.push({ id: s.game, icon: ICONS[DEFAULT_GAMES.find((g) => g.id === s.game)!.icon], label: s.label, text: s.text, open: () => setActiveId(s.game) }));
+  const badge = (id: string) => suites.some((s) => s.game === id) ? 1 : (id === 'tu-preferes' ? quiz.length : id === 'dessine' ? dessins : id === 'question-du-jour' && !answers[me] && answers[other] ? 1 : 0);
   const groups = [
     { title: 'Chacun sur son téléphone', list: games.filter((g) => g.distance), cls: 'game-grid' },
     { title: 'Ensemble, sur le canapé', list: games.filter((g) => !g.distance), cls: 'game-grid duo' },
   ];
+  const quitter = () => { setActiveId(null); onExit?.(); };
+  const garder = onCreateMemoryFor && ((p: Prefill) => { setActiveId(null); onCreateMemoryFor(p); });
   const PeekIcon = peeked ? ICONS[peeked.icon] || Users : Users;
 
   return (
@@ -117,7 +129,7 @@ export const AdeuxPage: React.FC<{ onCreateMemoryFor?: (prefill: Prefill) => voi
       {todo.length > 0 && (
         <section className="stack-sm">
           <h2 className="section-title" style={{ marginTop: 0 }}>À toi de jouer</h2>
-          {todo.map((t) => (
+          {todo.slice(0, 4).map((t) => (
             <button key={t.id} className="today-card" style={{ ['--tone' as string]: CONTEXT.adeux }} onClick={t.open}>
               <span className="today-icon"><t.icon size={18} /></span>
               <span className="today-body"><span className="today-label">{t.label}</span><span className="today-text">{t.text}</span></span>
@@ -186,10 +198,15 @@ export const AdeuxPage: React.FC<{ onCreateMemoryFor?: (prefill: Prefill) => voi
 
       {soiree && <Soiree onClose={() => setSoiree(false)} onTrier={() => { setSoiree(false); setTriKind('soiree'); setActiveId('tri-questions'); }} onKeep={onCreateMemoryFor && ((p) => { setSoiree(false); onCreateMemoryFor(p); })} />}
       {activeId === 'dessine' && <DessineJeDevine onClose={() => { setActiveId(null); onExit?.(); }} onKeep={onCreateMemoryFor && ((p) => { setActiveId(null); onCreateMemoryFor(p); })} />}
+      {activeId === 'mot-cache' && <MotCache onClose={quitter} />}
+      {activeId === 'quatre' && <Quatre onClose={quitter} />}
+      {activeId === 'histoire' && <HistoireAQuatreMains onClose={quitter} onKeep={garder} />}
+      {activeId === 'onde' && <Onde onClose={quitter} onKeep={garder} />}
+      {activeId === 'patate' && <Patate onClose={quitter} onKeep={garder} />}
       {activeId === 'tu-preferes' && <TuPreferes key={`tp-${quizTheme}`} initialTheme={quizTheme} onClose={() => { setActiveId(null); setQuizTheme(null); onExit?.(); }} />}
 
       <ExperienceModal
-        activeId={activeId === 'tu-preferes' || activeId === 'dessine' ? null : activeId}
+        activeId={activeId && PLEIN_ECRAN.includes(activeId) ? null : activeId}
         triKind={triKind}
         onClose={() => { setActiveId(null); setLive(null); setTriKind('questions'); onExit?.(); }}
         onDone={(summary, result) => activeId && logSession(activeId, summary, result)}
