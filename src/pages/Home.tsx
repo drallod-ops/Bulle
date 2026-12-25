@@ -57,7 +57,7 @@ const LAST_SEEN_KEY = 'bulle_last_seen';
 const PENSEE_KEY = 'bulle_pensee_vue';
 const RETRO_KEY = 'bulle_retro_vue';
 const NEW_KEY = 'bulle_nouveautes_vues';
-const NEW_VERSION = 'cinq-jeux';
+const NEW_VERSION = 'six-jeux';
 
 // « Du nouveau » reste affiché le temps d'une visite, même en passant d'un onglet à l'autre.
 // Au-delà d'une demi-heure, c'est une nouvelle visite.
@@ -278,7 +278,7 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
       {!newSeen && (
         <section className="news">
           <h2 className="section-title">Nouveau dans Bulle</h2>
-          <p className="muted ink">Cinq nouveaux jeux dans À deux. Chacun sur son téléphone : le mot caché, quatre à la suite et une histoire à quatre mains. Ensemble : sur la même onde et la patate chaude.</p>
+          <p className="muted ink">Six nouveaux jeux dans À deux. Chacun sur son téléphone : le mot caché, quatre à la suite et une histoire à quatre mains. Ensemble : qui suis-je, le téléphone sur le front, sur la même onde et la patate chaude.</p>
           <button className="link-btn" style={{ alignSelf: 'flex-start', padding: '6px 0' }} onClick={() => { writeLocal(NEW_KEY, NEW_VERSION); setNewSeen(true); }}>Compris</button>
         </section>
       )}

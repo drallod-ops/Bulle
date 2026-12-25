@@ -15,6 +15,7 @@ import defisRaw from '../../content/defis.txt?raw';
 import chronoMotsRaw from '../../content/chronomots.txt?raw';
 import motsRaw from '../../content/mots.txt?raw';
 import ondesRaw from '../../content/ondes.txt?raw';
+import personnagesRaw from '../../content/personnages.txt?raw';
 import patateRaw from '../../content/patate.txt?raw';
 import debutsRaw from '../../content/debuts.txt?raw';
 import versetsRaw from '../../content/versets.txt?raw';
@@ -132,6 +133,14 @@ export const DEFAULT_GAMES: (Game & { duree: Duree[]; distance?: boolean; scored
     distance: true,
   },
   {
+    id: 'qui-suis-je',
+    name: 'Qui suis-je ?',
+    description: 'Le téléphone sur le front, l’autre te fait deviner le personnage. Bascule-le vers le haut quand c’est trouvé, vers le bas pour passer.',
+    icon: 'Drama',
+    enabled: true,
+    duree: ['moyen', 'soiree'],
+  },
+  {
     id: 'onde',
     name: 'Sur la même onde',
     description: 'L’un voit une cible cachée et donne un indice, l’autre règle l’aiguille. Six tours, un score pour vous deux.',
@@ -216,6 +225,16 @@ export const CHRONO_CATEGORIES: Record<string, string[]> = (() => {
   const out: Record<string, string[]> = {};
   let current = 'Divers';
   parseLines(chronoMotsRaw).forEach((line) => {
+    if (line.startsWith('#')) current = line.slice(1).trim();
+    else (out[current] ||= []).push(line);
+  });
+  return out;
+})();
+/** « Qui suis-je ? » : les personnages par catégorie. */
+export const PERSONNAGES: Record<string, string[]> = (() => {
+  const out: Record<string, string[]> = {};
+  let current = 'Divers';
+  parseLines(personnagesRaw).forEach((line) => {
     if (line.startsWith('#')) current = line.slice(1).trim();
     else (out[current] ||= []).push(line);
   });

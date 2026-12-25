@@ -56,6 +56,7 @@ src/
 - `mots.txt` : « Le mot caché », un mot de 5 ou 6 lettres par ligne, en majuscules sans accents.
 - `ondes.txt` : « Sur la même onde », `un extrême | l'autre`.
 - `patate.txt` : thèmes de « La patate chaude ». `debuts.txt` : premières phrases de l'histoire à quatre mains.
+- `personnages.txt` : « Qui suis-je ? », `# Catégorie` puis un personnage par ligne. Vos proches s'ajoutent dans le jeu (`perso:<id>`), jamais dans ce fichier public.
 - `gages.txt` : gages de fin de partie, un par ligne.
 - `questions.txt` : `## Thème` commence un thème, puis une question par ligne.
 
@@ -90,7 +91,7 @@ Tout est rangé dans `settings`, sans nouvelle colonne (`meteo:…`, `mot:…`, 
 
 - **Instants** : des albums se font tout seuls (coups de cœur, fous rires, collections, années, lieux) et se feuillettent en plein écran. Trois réactions possibles sur un souvenir. Un souvenir raconté par l'autre sans ta version est proposé chaque jour. À l'écriture, date, lieu et lien sont repliés.
 - **À deux** : ce qui t'attend passe en premier. « Dessine, je devine » se joue chacun quand il veut (l'autre voit le dessin se refaire, indice au bout de deux essais). « Une soirée à deux » enchaîne des cartes selon le temps et l'humeur, avec vos questions gardées ; elle se reprend pendant 12 h. Les parties à points finissent sur un résultat et un gage facultatif, jamais enregistrés.
-- **Jeux au tour par tour** (`src/services/parties.ts`) : quatre à la suite (`p4:…`), histoire à quatre mains (`hist:…`), mot caché (`motjour:…`, `cache:…`, `cachevu:…`). Notification au plus toutes les 5 minutes par jeu, sur la vraie Bulle seulement. **Sur le canapé** : sur la même onde, la patate chaude, sans rien enregistrer.
+- **Jeux au tour par tour** (`src/services/parties.ts`) : quatre à la suite (`p4:…`), histoire à quatre mains (`hist:…`), mot caché (`motjour:…`, `cache:…`, `cachevu:…`). Notification au plus toutes les 5 minutes par jeu, sur la vraie Bulle seulement. **Sur le canapé** : qui suis-je (inclinaison du téléphone : vers le haut = trouvé, vers le bas = passer ; à défaut de capteur, deux boutons), sur la même onde, la patate chaude, sans rien enregistrer.
 - **Envies** : « Des idées ? » se trie chacun de son côté ; seules celles qui tentent les deux deviennent des envies. Une envie s'ouvre pour lui donner une date et des petites étapes.
 - **Prière** : verset du jour (envoyable en petit mot), geste « j'ai prié pour ça » (visible chez l'autre aujourd'hui et hier seulement), nouvelles d'un sujet, et un temps guidé : parole, mercis, sujets, silence.
 

@@ -6,6 +6,7 @@
 //   motjour:<jour>:<qui>  = { g }                 (« Le mot caché » du jour : les essais)
 //   cache:<id>            = { from, w, t?, at }   (mot caché pour l'autre, avec un message)
 //   cachevu:<id>          = { g }                 (les essais de l'autre)
+//   perso:<id>            = { t }                (« Qui suis-je ? » : quelqu'un de votre entourage)
 // Une seule personne écrit chaque ligne à un moment donné : celle dont c'est le tour.
 import * as api from './api';
 import { duo, newId, readLocal, save, writeLocal } from './bulle';
@@ -134,6 +135,11 @@ export const caches = (): Cache[] =>
 export const hideMot = (w: string, t: string) =>
   save(`cache:${newId()}`, { from: api.config.me(), w: lettres(w), ...(t.trim() ? { t: t.trim() } : {}), at: now() });
 export const saveCache = (id: string, g: string[]) => save(`cachevu:${id}`, { g });
+
+// ─── Qui suis-je ? ────────────────────────────────────────────
+export const listPerso = () => rows<{ t: string }>('perso:').filter((p) => p.t);
+export const addPerso = (t: string) => { if (!listPerso().some((p) => p.t.toLowerCase() === t.trim().toLowerCase())) save(`perso:${newId()}`, { t: t.trim() }); };
+export const removePerso = (id: string) => api.remove('settings', `perso:${id}`);
 
 // ─── Ce qui m'attend ──────────────────────────────────────────
 export interface Attente { game: 'quatre' | 'histoire' | 'mot-cache'; label: string; text: string }

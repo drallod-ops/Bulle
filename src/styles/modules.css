@@ -253,3 +253,32 @@ body[data-theme='soiree'] .pray-actions button:last-child { color: #4B343E !impo
 @keyframes chauffe { 50% { transform: scale(1.07) rotate(3deg); } }
 @media (prefers-reduced-motion: reduce) { .p4 .last i, .grille .tourne span, .patate-bulle { animation: none; } }
 body[data-theme='soiree'] .p4 { background: color-mix(in srgb, var(--context-instants) 38%, #1d1510); }
+
+/* Qui suis-je ? : lisible de loin, et tourné dans le sens où le téléphone est tenu */
+.game-grid.duo .game-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.qsj { position: fixed; inset: 0; z-index: 900; overflow: hidden; background: var(--context-adeux); color: var(--on-tone); transition: background 0.15s; user-select: none; -webkit-user-select: none; }
+.qsj.ok { background: var(--context-instants); }
+.qsj.non { background: var(--context-envies); }
+.qsj-page { position: absolute; top: 50%; left: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px 44px; text-align: center; font-size: 17px; line-height: 1.4; }
+.qsj-page p { margin: 0; max-width: 460px; }
+.qsj-titre { font-family: 'Bricolage Grotesque', 'Figtree', sans-serif; font-size: 28px; font-weight: 700; line-height: 1.15; }
+.qsj-x { position: absolute; top: max(16px, env(safe-area-inset-top)); right: 18px; color: inherit; }
+.qsj-note { font-size: 15px; }
+.qsj-mot { font-family: 'Bricolage Grotesque', 'Figtree', sans-serif; font-weight: 700; line-height: 1.04; animation: pop 0.25s ease-out; }
+.qsj-compte { font-family: 'Bricolage Grotesque', 'Figtree', sans-serif; font-size: 150px; line-height: 1; animation: pop 0.3s ease-out; }
+.qsj-temps { position: absolute; top: max(16px, env(safe-area-inset-top)); left: 0; right: 0; font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none; }
+.qsj-aide { position: absolute; bottom: 24px; left: 0; right: 0; display: flex; justify-content: center; gap: 28px; font-size: 15px; font-weight: 600; opacity: 0.85; }
+.qsj-aide svg { vertical-align: -3px; }
+.qsj-boutons { position: absolute; bottom: 20px; left: 44px; right: 44px; display: flex; gap: 14px; }
+.qsj-boutons button { flex: 1; min-height: 64px; border: none; border-radius: 20px; display: flex; align-items: center; justify-content: center; gap: 8px; font: inherit; font-size: 18px; font-weight: 700; color: inherit; background: color-mix(in srgb, var(--on-tone) 20%, transparent); cursor: pointer; touch-action: manipulation; }
+.qsj-cats { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.qsj-cats button { min-height: 42px; padding: 0 16px; border-radius: 21px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.qsj-cats button.on { background: var(--context-adeux); border-color: transparent; color: var(--on-tone); }
+.qsj-regles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.qsj-regles span { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px; border-radius: var(--radius-md); background: var(--paper2); font-size: 15px; }
+.qsj-regles svg { color: var(--context-adeux); }
+.qsj-liste { display: flex; flex-direction: column; gap: 8px; }
+.qsj-liste button { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 16px; border: none; border-radius: var(--radius-md); background: var(--paper2); color: var(--muted); font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
+.qsj-liste button.ok { background: color-mix(in srgb, var(--context-instants) 22%, var(--surface)); color: var(--ink); font-weight: 600; }
+.qsj-liste span { flex: 1; overflow-wrap: anywhere; }
+.qsj-liste small { font-size: 13.5px; font-weight: 500; color: var(--muted); }
