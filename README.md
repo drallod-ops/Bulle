@@ -48,7 +48,7 @@ src/
 Éditer les fichiers de `content/` puis pousser sur GitHub : le site se redéploie tout seul.
 
 - `tupreferes.txt` : `# Famille`, puis `## Thème | icône`, puis une question par ligne = `question pour soi | question sur l'autre ({X} = son prénom) | 4 réponses`. Six questions par thème.
-- `chronomots.txt` : une ligne = un mot ; `# Catégorie` commence une nouvelle catégorie.
+- `chronomots.txt` : les mots de « Time's Up » (et de « Dessine, je devine ») ; une ligne = un mot ; `# Catégorie` commence une nouvelle catégorie.
 - `versets.txt` : une ligne = `référence | texte | mot caché | 3 mots leurres | 3 références leurres` (Louis Segond 1910). Le mot doit apparaître une seule fois dans le texte, et les leurres doivent être crédibles.
 - `jepense.txt` : idées pour « Je pense à… », une par ligne ; `# Catégorie` commence une nouvelle catégorie.
 - `soiree.txt` : cartes de « Une soirée à deux » ; `## Chapitre`, puis `type | texte` (types : question, geste, jeu, merci, choix, photo, secret ; `{A}` commence, `{B}` est l'autre). Une carte dont le texte change revient au tri.
@@ -56,7 +56,7 @@ src/
 - `mots.txt` : « Le mot caché », un mot de 5 ou 6 lettres par ligne, en majuscules sans accents.
 - `ondes.txt` : « Sur la même onde », `un extrême | l'autre`.
 - `patate.txt` : thèmes de « La patate chaude ». `debuts.txt` : premières phrases de l'histoire à quatre mains.
-- `personnages.txt` : « Qui suis-je ? », `# Catégorie` puis un personnage par ligne. Vos proches s'ajoutent dans le jeu (`perso:<id>`), jamais dans ce fichier public.
+- `personnages.txt` : « Time's Up », `# Catégorie` puis un personnage par ligne. Vos proches s'ajoutent dans le jeu (`perso:<id>`), jamais dans ce fichier public.
 - `gages.txt` : gages de fin de partie, un par ligne.
 - `questions.txt` : `## Thème` commence un thème, puis une question par ligne.
 
@@ -91,7 +91,7 @@ Tout est rangé dans `settings`, sans nouvelle colonne (`meteo:…`, `mot:…`, 
 
 - **Instants** : des albums se font tout seuls (coups de cœur, fous rires, collections, années, lieux) et se feuillettent en plein écran. Trois réactions possibles sur un souvenir. Un souvenir raconté par l'autre sans ta version est proposé chaque jour. À l'écriture, date, lieu et lien sont repliés.
 - **À deux** : ce qui t'attend passe en premier. « Dessine, je devine » se joue chacun quand il veut (l'autre voit le dessin se refaire, indice au bout de deux essais). « Une soirée à deux » enchaîne des cartes selon le temps et l'humeur, avec vos questions gardées ; elle se reprend pendant 12 h. Les parties à points finissent sur un résultat et un gage facultatif, jamais enregistrés.
-- **Jeux au tour par tour** (`src/services/parties.ts`) : quatre à la suite (`p4:…`), histoire à quatre mains (`hist:…`), mot caché (`motjour:…`, `cache:…`, `cachevu:…`). Notification au plus toutes les 5 minutes par jeu, sur la vraie Bulle seulement. **Sur le canapé** : qui suis-je (inclinaison du téléphone : vers le haut = trouvé, vers le bas = passer ; à défaut de capteur, deux boutons), sur la même onde, la patate chaude, sans rien enregistrer.
+- **Jeux au tour par tour** (`src/services/parties.ts`) : quatre à la suite (`p4:…`), histoire à quatre mains (`hist:…`), mot caché (`motjour:…`, `cache:…`, `cachevu:…`). Notification au plus toutes les 5 minutes par jeu, sur la vraie Bulle seulement. **Sur le canapé** : Time's Up (sur le front : vers le haut = trouvé, vers le bas = passer ; en main, ou à défaut de capteur : deux boutons), sur la même onde, la patate chaude, sans rien enregistrer.
 - **Envies** : « Des idées ? » se trie chacun de son côté ; seules celles qui tentent les deux deviennent des envies. Une envie s'ouvre pour lui donner une date et des petites étapes.
 - **Prière** : verset du jour (envoyable en petit mot), geste « j'ai prié pour ça » (visible chez l'autre aujourd'hui et hier seulement), nouvelles d'un sujet, et un temps guidé : parole, mercis, sujets, silence.
 
@@ -105,7 +105,7 @@ Rangé dans `settings` : `emu:…`, `idees:…`, `ideesok`, `etapes:…`, `prie:
 
 Un récit est un instant avec un titre, des photos de l'album Immich « TS » (`immich_ids`, affichées en direct, jamais copiées) et la version de l'autre (`voices`). Le Sofa propose de raconter chaque journée d'au moins 6 photos (date de prise de vue) et rappelle les dates clés la veille (réglées dans « Vous deux »).
 
-## Tu préfères
+## Cozy (identifiant `tu-preferes`)
 
 Chacun joue quand il veut, sans notification : ses réponses d'abord, puis celles qu'il devine chez l'autre. Les réponses sont rangées dans `settings` (`tp:<thème>:<prénom>`), et le résultat s'ouvre quand les deux ont joué. L'accueil et la vignette du jeu signalent ce qui attend. Si l'autre est dans un thème au même moment, un bandeau « Rejoindre » apparaît (action `tpHere`, serveur maison uniquement). Les thèmes perso s'ajoutent dans le jeu (« Ajouter des thèmes perso », même format que `tupreferes.txt`) et restent dans les données (`perso_quiz`), jamais dans le code.
 

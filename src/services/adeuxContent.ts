@@ -88,7 +88,7 @@ export const DEFAULT_GAMES: (Game & { duree: Duree[]; distance?: boolean; scored
   },
   {
     id: 'tu-preferes',
-    name: 'Tu préfères…',
+    name: 'Cozy',
     description: 'Un thème, six questions. Réponds pour toi, puis devine les réponses de l’autre. Chacun joue quand il veut.',
     icon: 'Split',
     enabled: true,
@@ -134,8 +134,8 @@ export const DEFAULT_GAMES: (Game & { duree: Duree[]; distance?: boolean; scored
   },
   {
     id: 'qui-suis-je',
-    name: 'Qui suis-je ?',
-    description: 'Le téléphone sur le front, l’autre te fait deviner le personnage. Bascule-le vers le haut quand c’est trouvé, vers le bas pour passer.',
+    name: "Time's Up",
+    description: 'Des personnages ou des mots à faire deviner avant la fin du temps. Téléphone sur le front, qu’on incline pour répondre, ou en main avec deux boutons.',
     icon: 'Drama',
     enabled: true,
     duree: ['moyen', 'soiree'],
@@ -159,7 +159,7 @@ export const DEFAULT_GAMES: (Game & { duree: Duree[]; distance?: boolean; scored
   {
     id: 'verset',
     name: 'Verset à compléter',
-    description: 'Retrouvez ensemble le mot manquant ou la référence.',
+    description: 'Retrouvez ensemble le mot manquant, la référence, ou les deux.',
     icon: 'BookOpen',
     enabled: true,
     duree: ['rapide', 'moyen'],
@@ -179,14 +179,6 @@ export const DEFAULT_GAMES: (Game & { duree: Duree[]; distance?: boolean; scored
     name: 'Je pense à…',
     description: "L'un pense à ce qu'il veut, l'autre devine avec des questions fermées.",
     icon: 'Brain',
-    enabled: true,
-    duree: ['moyen', 'soiree'],
-  },
-  {
-    id: 'chrono-mots',
-    name: 'Chrono-mots',
-    description: 'Faire deviner un maximum de mots avant la fin du sablier. Vous choisissez qui joue.',
-    icon: 'Timer',
     enabled: true,
     duree: ['moyen', 'soiree'],
   },
@@ -230,7 +222,7 @@ export const CHRONO_CATEGORIES: Record<string, string[]> = (() => {
   });
   return out;
 })();
-/** « Qui suis-je ? » : les personnages par catégorie. */
+/** « Time's Up » : les personnages par catégorie. */
 export const PERSONNAGES: Record<string, string[]> = (() => {
   const out: Record<string, string[]> = {};
   let current = 'Divers';

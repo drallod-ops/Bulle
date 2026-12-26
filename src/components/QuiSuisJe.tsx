@@ -3,8 +3,9 @@ import { ArrowDown, ArrowUp, Check, Smartphone, X } from 'lucide-react';
 import { Button } from './UI';
 import { Confetti, FinDePartie } from './Fete';
 import { Ecran, primary, type KeepFn } from './Ecran';
-import { PERSONNAGES } from '../services/adeuxContent';
+import { CHRONO_CATEGORIES, PERSONNAGES } from '../services/adeuxContent';
 import { addPerso, listPerso, removePerso } from '../services/parties';
+import { useCustomContentStore } from '../stores/customContentStore';
 import { useBulleData } from '../services/bulle';
 import { playersOrDefault } from '../services/settings';
 import { pickFresh } from '../services/random';
@@ -19,9 +20,18 @@ const lire = (beta: number, gamma: number) => {
   return { haut: Math.cos(b) * Math.cos(g), x: -Math.cos(b) * Math.sin(g), y: Math.sin(b) };
 };
 const SEUIL = 0.6; // environ 37° d'inclinaison
-const DROIT = 0.35; // revenu à peu près droit : la carte suivante peut sortir
-const DUREES = [60, 90, 120];
-const A_NOUS = 'Nos gens à nous';
+const DROIT = 0.35; // à peu près droit : le téléphone est en place sur le front
+const REPOS = 0.5; // environ 30° : le geste est fini, on peut en faire un autre
+const FLASH_MIN = 350; // « Trouvé » / « On passe » reste au moins ce temps…
+const FLASH_MAX = 1100; // …et jamais plus, même si le téléphone n'est pas bien redressé
+const DUREES = [30, 60, 90, 120];
+const A_NOUS = 'Notre univers';
+/** Ce qu'on peut piocher : des personnages, et les mots de l'ancien Chrono-mots (« Bible » existe dans les deux). */
+const THEMES: { titre: string; liste: { id: string; nom: string; mots: string[] }[] }[] = [
+  { titre: 'Des personnages', liste: Object.entries(PERSONNAGES).map(([nom, mots]) => ({ id: `p:${nom}`, nom, mots })) },
+  { titre: 'Des mots', liste: Object.entries(CHRONO_CATEGORIES).map(([nom, mots]) => ({ id: `m:${nom}`, nom, mots })) },
+];
+const MODES = [{ id: 'front', nom: 'Sur le front' }, { id: 'main', nom: 'En main' }] as const;
 
 type Phase = 'reglages' | 'pose' | 'compte' | 'jeu' | 'bilan' | 'fin';
 interface Carte { t: string; ok: boolean }
@@ -34,13 +44,25 @@ async function autoriser(): Promise<boolean> {
   try { return (await D.requestPermission()) === 'granted'; } catch { return false; }
 }
 
-/** « Qui suis-je ? » : le téléphone sur le front, l'autre fait deviner. Vers le haut : trouvé. Vers le bas : on passe. */
+/**
+ * « Time's Up » (identifiant : qui-suis-je). Deux façons de jouer :
+ * - sur le front : l'autre fait deviner. Vers le haut : trouvé. Vers le bas : on passe.
+ * - en main : on lit le mot et on le fait deviner, avec deux boutons (l'ancien Chrono-mots).
+ * Dans les deux cas, les points vont à celui qui tient le téléphone.
+ */
 export const QuiSuisJe: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({ onClose, onKeep }) => {
   useBulleData();
   const players = playersOrDefault();
-  const perso = listPerso();
+  const gens = listPerso();
+  const { questions, deleteQuestion } = useCustomContentStore();
+  const perso = [
+    ...gens.map((p) => ({ id: p.id, t: p.t, retirer: () => { removePerso(p.id); } })),
+    ...questions.filter((q) => q.theme === '__mot').map((q) => ({ id: q.id, t: q.question, retirer: () => { deleteQuestion(q.id); } })),
+  ];
+  const [mode, setMode] = useState<'front' | 'main'>('front');
+  const enMain = mode === 'main';
   const [phase, setPhase] = useState<Phase>('reglages');
-  const [cats, setCats] = useState<string[]>([Object.keys(PERSONNAGES)[0]]);
+  const [cats, setCats] = useState<string[]>([THEMES[0].liste[0].id]);
   const [duree, setDuree] = useState(60);
   const [who, setWho] = useState(0);
   const [scores, setScores] = useState<Record<string, number>>({ [players[0]]: 0, [players[1]]: 0 });
@@ -56,7 +78,10 @@ export const QuiSuisJe: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({ 
   const [ajout, setAjout] = useState(false);
   const [nom, setNom] = useState('');
 
-  const pool = cats.flatMap((c) => (c === A_NOUS ? perso.map((p) => p.t) : PERSONNAGES[c] || []));
+  const pool = [...new Set([
+    ...THEMES.flatMap((g) => g.liste).filter((c) => cats.includes(c.id)).flatMap((c) => c.mots),
+    ...(cats.includes(A_NOUS) ? perso.map((p) => p.t) : []),
+  ])];
   const guesser = players[who];
   const helper = players[1 - who];
   const enJeu = phase === 'pose' || phase === 'compte' || phase === 'jeu';
@@ -66,6 +91,7 @@ export const QuiSuisJe: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({ 
   live.current = { phase, flash, mot, manuel, cartes, pool };
   const depuis = useRef(0); // début du geste en cours
   const droitDepuis = useRef(0);
+  const pret = useRef(false); // le téléphone est revenu au repos depuis le dernier geste
 
   const audio = useRef<AudioContext | null>(null);
   const son = (f: number, d: number, vol = 0.25) => {
@@ -91,6 +117,7 @@ export const QuiSuisJe: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({ 
     if (s.phase !== 'jeu' || s.flash || !s.mot) return;
     live.current.flash = ok ? 'ok' : 'non';
     depuis.current = Date.now();
+    pret.current = false;
     setFlash(ok ? 'ok' : 'non');
     setCartes([...s.cartes, { t: s.mot, ok }]);
     son(ok ? 880 : 240, 0.25);
@@ -103,7 +130,7 @@ export const QuiSuisJe: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({ 
     live.current.flash = null;
     setFlash(null);
     setMot(t);
-    if (!t) setPhase('bilan'); // plus personne à deviner
+    if (!t) setPhase('bilan'); // plus rien à deviner
   };
 
   // Le capteur d'inclinaison, seulement pendant une manche.
@@ -126,7 +153,13 @@ export const QuiSuisJe: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({ 
         else if (!droitDepuis.current) droitDepuis.current = Date.now();
         else if (Date.now() - droitDepuis.current > 700) { droitDepuis.current = 0; live.current.phase = 'compte'; setCompte(3); setPhase('compte'); }
       } else if (live.current.phase === 'jeu') {
-        if (live.current.flash) { if (droit && Date.now() - depuis.current > 450) suivante(); }
+        // La carte suivante arrive toujours : dès que le téléphone est redressé, sinon au bout d'un instant.
+        // Un nouveau geste ne compte qu'après un retour au repos, pour ne pas enchaîner les cartes tout seul.
+        if (Math.abs(p.haut) < REPOS) pret.current = true;
+        if (live.current.flash) {
+          const t = Date.now() - depuis.current;
+          if (t > FLASH_MAX || (pret.current && t > FLASH_MIN)) suivante();
+        } else if (!pret.current) return;
         else if (p.haut > SEUIL) juger(true);
         else if (p.haut < -SEUIL) juger(false);
       }
@@ -140,7 +173,7 @@ export const QuiSuisJe: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({ 
   // Sans capteur : la carte suivante arrive toute seule.
   useEffect(() => {
     if (!manuel || !flash) return;
-    const id = setTimeout(suivante, 550);
+    const id = setTimeout(suivante, FLASH_MIN);
     return () => clearTimeout(id);
   }, [manuel, flash]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -179,14 +212,15 @@ export const QuiSuisJe: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({ 
 
   const lancer = async () => {
     try { audio.current ||= new AudioContext(); audio.current.resume().catch(() => undefined); } catch { /* sans son */ }
-    const ok = await autoriser();
+    const ok = !enMain && await autoriser();
     setManuel(!ok);
     setAngle(0);
     setCartes([]);
     setFlash(null);
     setMot('');
     droitDepuis.current = 0;
-    setPhase('pose');
+    pret.current = false;
+    if (enMain) { setCompte(3); setPhase('compte'); } else setPhase('pose');
   };
   const bons = cartes.filter((c) => c.ok).length;
   /** Range les points de la manche, puis enchaîne. */
@@ -205,7 +239,7 @@ export const QuiSuisJe: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({ 
     const long = Math.max(...(mot || 'mot').split(/\s+/).map((x) => x.length));
     const size = Math.min((w * 0.86) / (long * 0.6), h * 0.3, w * 0.17);
     return (
-      <div className={`qsj ${flash || ''}`} role="dialog" aria-modal="true" aria-label="Qui suis-je ?">
+      <div className={`qsj ${flash || ''}`} role="dialog" aria-modal="true" aria-label="Time's Up">
         <div className="qsj-page" style={{ width: w, height: h, transform: `translate(-50%, -50%) rotate(${tourne}deg)` }}>
           <button className="icon-btn qsj-x" aria-label="Arrêter la manche" onClick={() => setPhase(cartes.length ? 'bilan' : 'reglages')}><X size={26} /></button>
           {phase === 'pose' && (
@@ -216,6 +250,7 @@ export const QuiSuisJe: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({ 
               {manuel && <><p className="qsj-note">L'inclinaison n'est pas disponible : {helper} touchera l'écran pour valider ou passer.</p><Button size="lg" style={{ background: 'var(--on-tone)', color: CONTEXT.adeux }} onClick={() => { setAngle(90); setCompte(3); setPhase('compte'); }}>C'est en place</Button></>}
             </>
           )}
+          {phase === 'compte' && enMain && <p className="qsj-titre">{guesser} fait deviner {helper}</p>}
           {phase === 'compte' && <strong className="qsj-compte" key={compte}>{compte || ''}</strong>}
           {phase === 'jeu' && (
             <>
@@ -235,22 +270,22 @@ export const QuiSuisJe: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({ 
 
   if (phase === 'fin') {
     return (
-      <Ecran title="Qui suis-je ?" onBack={onClose} k="fin">
+      <Ecran title="Time's Up" onBack={onClose} k="fin">
         <FinDePartie scores={scores} onClose={onClose} onReplay={() => { setScores({ [players[0]]: 0, [players[1]]: 0 }); setPlayed(0); setPhase('reglages'); }}
-          onKeep={onKeep && (() => onKeep({ text: 'Une partie de « Qui suis-je ? »', source_id: 'qui-suis-je' }))} />
+          onKeep={onKeep && (() => onKeep({ text: "Une partie de « Time's Up »", source_id: 'qui-suis-je' }))} />
       </Ecran>
     );
   }
 
   if (phase === 'bilan') {
     return (
-      <Ecran title="Qui suis-je ?" onBack={() => setPhase('reglages')} k="bilan">
+      <Ecran title="Time's Up" onBack={() => setPhase('reglages')} k="bilan">
         <div className="stack">
           {bons > 0 && <Confetti />}
           <p className="fin-title">{bons ? `${bons} trouvé${bons > 1 ? 's' : ''} pour ${guesser}` : 'Rien trouvé, mais quel spectacle'}</p>
           {cartes.length > 0 && (
             <>
-              <p className="muted small center" style={{ margin: 0 }}>Un geste mal compris ? Touche une ligne pour corriger.</p>
+              <p className="muted small center" style={{ margin: 0 }}>{enMain ? 'Une erreur' : 'Un geste mal compris'} ? Touche une ligne pour corriger.</p>
               <div className="qsj-liste">
                 {cartes.map((c, i) => (
                   <button key={i} className={c.ok ? 'ok' : ''} aria-pressed={c.ok} onClick={() => setCartes(cartes.map((x, k) => (k === i ? { ...x, ok: !x.ok } : x)))}>
@@ -267,32 +302,43 @@ export const QuiSuisJe: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({ 
     );
   }
 
-  const noms = [...Object.keys(PERSONNAGES), A_NOUS];
   const basculer = (c: string) => { if (c === A_NOUS && !perso.length) { setAjout(true); return; } setCats(cats.includes(c) ? cats.filter((x) => x !== c) : [...cats, c]); };
   const ajouter = () => { if (!nom.trim()) return; addPerso(nom); setNom(''); if (!cats.includes(A_NOUS)) setCats([...cats, A_NOUS]); };
   return (
-    <Ecran title="Qui suis-je ?" onBack={onClose} k="reglages">
+    <Ecran title="Time's Up" onBack={onClose} k="reglages">
       <div className="stack">
         {played > 0 && <div className="score-strip">{players.map((n) => <div key={n} className="score-cell"><span className="name">{n}</span><span className="pts">{scores[n]}</span></div>)}</div>}
-        <p className="soiree-label" style={{ margin: 0 }}>Qui devine ?</p>
+        <p className="soiree-label" style={{ margin: 0 }}>Le téléphone, on le tient comment ?</p>
+        <div className="segmented">{MODES.map((m) => <button key={m.id} className={mode === m.id ? 'on' : ''} aria-pressed={mode === m.id} onClick={() => setMode(m.id)}>{m.nom}</button>)}</div>
+        <p className="muted small center" style={{ margin: 0 }}>{enMain ? 'Tu lis le mot et tu le fais deviner, sans le dire. Deux boutons : trouvé ou passer.' : 'Tu ne vois pas le mot, l\'autre te le fait deviner. Tu inclines le téléphone pour répondre.'}</p>
+        <p className="soiree-label" style={{ margin: 0 }}>{enMain ? 'Qui fait deviner ?' : 'Qui devine ?'}</p>
         <div className="segmented">{players.map((n, i) => <button key={n} className={who === i ? 'on' : ''} onClick={() => setWho(i)}>{n}</button>)}</div>
         <p className="soiree-label" style={{ margin: 0 }}>On pioche dans quoi ?</p>
-        <div className="qsj-cats">{noms.map((c) => <button key={c} className={cats.includes(c) ? 'on' : ''} aria-pressed={cats.includes(c)} onClick={() => basculer(c)}>{c}{c === A_NOUS && perso.length > 0 ? ` (${perso.length})` : ''}</button>)}</div>
-        <button className="link-btn quiet" onClick={() => setAjout(!ajout)}>{ajout ? 'Fermer la liste' : 'Ajouter vos proches, vos collègues, le voisin…'}</button>
+        {THEMES.map((g) => (
+          <div key={g.titre} className="stack-sm">
+            <p className="muted small center" style={{ margin: 0 }}>{g.titre}</p>
+            <div className="qsj-cats">{g.liste.map((c) => <button key={c.id} className={cats.includes(c.id) ? 'on' : ''} aria-pressed={cats.includes(c.id)} onClick={() => basculer(c.id)}>{c.nom}</button>)}</div>
+          </div>
+        ))}
+        <div className="stack-sm">
+          <p className="muted small center" style={{ margin: 0 }}>À vous</p>
+          <div className="qsj-cats"><button className={cats.includes(A_NOUS) ? 'on' : ''} aria-pressed={cats.includes(A_NOUS)} onClick={() => basculer(A_NOUS)}>{A_NOUS}{perso.length > 0 ? ` (${perso.length})` : ''}</button></div>
+        </div>
+        <button className="link-btn quiet" onClick={() => setAjout(!ajout)}>{ajout ? 'Fermer la liste' : 'Ajouter vos proches, vos mots à vous…'}</button>
         {ajout && (
           <div className="stack-sm">
             <form className="row" onSubmit={(e) => { e.preventDefault(); ajouter(); }}>
-              <input className="field" style={{ flex: 1, minWidth: 0 }} value={nom} maxLength={40} onChange={(e) => setNom(e.target.value)} placeholder="Tonton, la boulangère…" aria-label="Quelqu'un que vous connaissez" />
+              <input className="field" style={{ flex: 1, minWidth: 0 }} value={nom} maxLength={40} onChange={(e) => setNom(e.target.value)} placeholder="Tonton, la boulangère…" aria-label="Quelqu'un que vous connaissez, ou un mot à vous" />
               <Button type="submit" variant="secondary" disabled={!nom.trim()}>Ajouter</Button>
             </form>
-            <div className="qsj-cats">{perso.map((p) => <button key={p.id} onClick={() => { removePerso(p.id); if (perso.length === 1) setCats(cats.filter((x) => x !== A_NOUS)); }} aria-label={`Retirer ${p.t}`}>{p.t} <X size={14} style={{ verticalAlign: -2 }} /></button>)}</div>
+            <div className="qsj-cats">{perso.map((p) => <button key={p.id} onClick={() => { p.retirer(); if (perso.length === 1) setCats(cats.filter((x) => x !== A_NOUS)); }} aria-label={`Retirer ${p.t}`}>{p.t} <X size={14} style={{ verticalAlign: -2 }} /></button>)}</div>
           </div>
         )}
         <div className="segmented">{DUREES.map((d) => <button key={d} className={duree === d ? 'on' : ''} onClick={() => setDuree(d)}>{d} s</button>)}</div>
-        <div className="qsj-regles">
+        {!enMain && <div className="qsj-regles">
           <span><ArrowUp size={20} /><b>Vers le haut</b>trouvé</span>
           <span><ArrowDown size={20} /><b>Vers le bas</b>on passe</span>
-        </div>
+        </div>}
         <Button full size="lg" disabled={!pool.length} style={pool.length ? primary : undefined} onClick={lancer}>C'est parti, {guesser}</Button>
       </div>
     </Ecran>

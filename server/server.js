@@ -454,7 +454,7 @@ async function scheduledTick() {
 setInterval(() => scheduledTick().catch((e) => console.error('[push]', e.message)), 5 * 60 * 1000);
 setTimeout(() => scheduledTick().catch((e) => console.error('[push]', e.message)), 20 * 1000);
 
-// ─── « Tu préfères » : qui est dans quel thème en ce moment ───
+// ─── « Cozy » : qui est dans quel thème en ce moment ───
 // Gardé en mémoire seulement ; oublié au bout de 20 s sans nouvelles. Aucune notification.
 const HERE_MS = 20 * 1000;
 const hereNow = {};

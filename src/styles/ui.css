@@ -345,7 +345,7 @@ img.img-missing { background: var(--paper2); visibility: visible !important; }
 .reveal-in > *:nth-child(3) { animation-delay: 0.16s; }
 @media (prefers-reduced-motion: reduce) { .check.done, .answer, .reveal-in, .reveal-in > * { animation: none; } }
 
-/* ═══ Tu préfères ══════════════════════════════════════════════ */
+/* ═══ Cozy ══════════════════════════════════════════════ */
 .quiz-screen {
   position: fixed; inset: 0; z-index: 900; background: var(--paper); color: var(--ink);
   display: flex; flex-direction: column; padding-top: env(safe-area-inset-top);

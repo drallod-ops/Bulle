@@ -1,4 +1,4 @@
-// « Tu préfères » : des thèmes de quelques questions à quatre réponses.
+// « Cozy » (identifiant : tu-preferes) : des thèmes de quelques questions à quatre réponses.
 // Chacun joue quand il veut : d'abord ses réponses, puis celles qu'il devine chez l'autre.
 //
 // Rangement dans `settings` (marche aussi sur la version de test) :

@@ -84,7 +84,7 @@ function buildSlides(r: RetroData): Slide[] {
       </>
     ));
   }
-  if (r.quiz) add('quiz', CONTEXT.instants, <><p className="retro-kicker">En jouant à « Tu préfères »</p><p className="retro-num">{r.quiz.percent} %</p><p>de bonnes réponses, à vous deux. {r.quiz.percent >= 60 ? 'Vous vous connaissez vraiment bien.' : 'Il vous reste plein de choses à découvrir.'}</p></>);
+  if (r.quiz) add('quiz', CONTEXT.instants, <><p className="retro-kicker">En jouant à « Cozy »</p><p className="retro-num">{r.quiz.percent} %</p><p>de bonnes réponses, à vous deux. {r.quiz.percent >= 60 ? 'Vous vous connaissez vraiment bien.' : 'Il vous reste plein de choses à découvrir.'}</p></>);
   if (r.ciel) add('ciel', CONTEXT.priere, <><span className="retro-ciel"><CielIcon ciel={r.ciel.id} size={96} /></span><p className="retro-kicker">Le ciel le plus fréquent</p><p className="retro-quote">{cielOf(r.ciel.id)!.label}</p></>);
   if (r.prieres.length) add('prieres', CONTEXT.priere, <><p className="retro-num">{r.prieres.length}</p><p>prière{s(r.prieres.length)} exaucée{s(r.prieres.length)}</p>{list(r.prieres.map((p) => (p.carried && p.carried !== "moins d'un jour" ? `${p.title}, après ${p.carried}` : p.title)))}</>);
   if (r.mots) add('mots', CONTEXT.adeux, <><p className="retro-num">{r.mots}</p><p>petit{s(r.mots)} mot{s(r.mots)} glissé{s(r.mots)} dans une enveloppe</p></>);

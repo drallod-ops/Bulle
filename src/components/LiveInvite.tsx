@@ -1,4 +1,4 @@
-// Bandeau « Untel t'invite à jouer », ou « Untel joue à Tu préfères » quand l'autre y est déjà.
+// Bandeau « Untel t'invite à jouer », ou « Untel joue à Cozy » quand l'autre y est déjà.
 // Vérifie toutes les 10 secondes quand l'app est ouverte (serveur maison uniquement).
 import React, { useEffect, useState } from 'react';
 import { config } from '../services/api';
@@ -66,7 +66,7 @@ export const LiveInvite: React.FC<{ onJoin: (g: LiveGame) => void; onJoinQuiz: (
         </>
       ) : quiz && (
         <>
-          <span style={{ flex: 1, fontSize: 15 }}><strong>{otherPlayer()}</strong> joue à {`«\u00a0Tu préfères\u00a0»`} : {quiz.title}</span>
+          <span style={{ flex: 1, fontSize: 15 }}><strong>{otherPlayer()}</strong> joue à {`«\u00a0Cozy\u00a0»`} : {quiz.title}</span>
           <button className="choice" style={{ flex: 'none', padding: '8px 14px', fontWeight: 700 }} onClick={() => { const id = quiz.id; setQuiz(null); onJoinQuiz(id); }}>Rejoindre</button>
           <button className="icon-btn" aria-label="Pas maintenant" onClick={() => setDismissed(quiz.id)}><X size={18} /></button>
         </>

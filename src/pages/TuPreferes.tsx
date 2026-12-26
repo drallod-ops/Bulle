@@ -1,4 +1,4 @@
-// « Tu préfères » : thèmes, questions en deux temps (moi, puis l'autre) et résultats.
+// « Cozy » (identifiant : tu-preferes) : thèmes, questions en deux temps (moi, puis l'autre) et résultats.
 import React, { useEffect, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
@@ -30,10 +30,10 @@ export const TuPreferes: React.FC<{ initialTheme?: string | null; onClose: () =>
   const where = useQuizPresence(theme?.id ?? null);
 
   return (
-    <div className="quiz-screen" role="dialog" aria-modal="true" aria-label="Tu préfères">
+    <div className="quiz-screen" role="dialog" aria-modal="true" aria-label="Cozy">
       <div className="quiz-top">
         <button className="icon-btn" aria-label="Retour" onClick={() => (theme ? setThemeId(null) : onClose())}><ArrowLeft size={24} /></button>
-        <span className="quiz-top-title">{theme ? theme.title : 'Tu préfères'}</span>
+        <span className="quiz-top-title">{theme ? theme.title : 'Cozy'}</span>
         <span style={{ width: 32 }} />
       </div>
       <div className="quiz-body" key={themeId || 'liste'}>

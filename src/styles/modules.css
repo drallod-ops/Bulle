@@ -254,7 +254,7 @@ body[data-theme='soiree'] .pray-actions button:last-child { color: #4B343E !impo
 @media (prefers-reduced-motion: reduce) { .p4 .last i, .grille .tourne span, .patate-bulle { animation: none; } }
 body[data-theme='soiree'] .p4 { background: color-mix(in srgb, var(--context-instants) 38%, #1d1510); }
 
-/* Qui suis-je ? : lisible de loin, et tourné dans le sens où le téléphone est tenu */
+/* Time's Up : lisible de loin, et tourné dans le sens où le téléphone est tenu */
 .game-grid.duo .game-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .qsj { position: fixed; inset: 0; z-index: 900; overflow: hidden; background: var(--context-adeux); color: var(--on-tone); transition: background 0.15s; user-select: none; -webkit-user-select: none; }
 .qsj.ok { background: var(--context-instants); }
