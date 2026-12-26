@@ -7,7 +7,7 @@ import { abandonner, arreter, donnerIndice, grilleDe, lancer, lire, nouvelleGril
 import { markVue } from '../services/parties';
 import { duo, useBulleData } from '../services/bulle';
 
-const TITRE = 'Noms de code';
+const TITRE = 'Codename';
 interface Case { cls: string; icon?: 'ok' | 'piege'; onClick?: () => void; on?: boolean; aide?: string }
 
 /** Le mot tient toujours sur une ligne, même les plus longs. */
@@ -28,7 +28,7 @@ const Legende: React.FC = () => (
   <p className="codes-legende"><span><i className="v" />à faire deviner</span><span><i className="x" />piège</span><span><i className="n" />neutre</span></p>
 );
 
-/** « Noms de code » : un indice d'un mot pour en faire deviner plusieurs, sans tomber sur les pièges. */
+/** « Codename » : un indice d'un mot pour en faire deviner plusieurs, sans tomber sur les pièges. */
 export const NomsDeCode: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({ onClose, onKeep }) => {
   useBulleData();
   const { me, other } = duo();

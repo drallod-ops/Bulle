@@ -62,11 +62,6 @@
 .details-toggle b { flex-shrink: 0; font-size: 14px; color: var(--accent); }
 
 /* ═══ À deux ═══════════════════════════════════════════════════ */
-.defi { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; text-align: left; cursor: pointer; font: inherit; color: var(--ink); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); --tone: var(--context-adeux); }
-.defi-dots { display: flex; flex-direction: column; gap: 6px; }
-.defi-dots i { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1.5px dashed var(--border); color: transparent; }
-.defi-dots i.me { background: var(--context-adeux); border: none; color: var(--on-tone); }
-.defi-dots i.them { background: var(--accent); border: none; color: var(--accent-ink); }
 .game-grid.duo { grid-template-columns: 1fr 1fr; }
 .game-grid.duo .game-tile { flex-direction: row; text-align: left; gap: 12px; padding: 12px; }
 .game-grid.duo .game-icon { margin: 0; flex-shrink: 0; }
@@ -139,11 +134,6 @@
 .idee-btns .oui { background: var(--context-envies); color: var(--on-tone); }
 
 /* ═══ Prière ═══════════════════════════════════════════════════ */
-.verset { margin: 0; padding: 18px 18px 8px; border-radius: var(--radius); background: color-mix(in srgb, var(--context-priere) 14%, var(--surface)); }
-.verset blockquote { margin: 0; font-family: 'Bricolage Grotesque', 'Figtree', sans-serif; font-size: 20px; font-weight: 600; line-height: 1.38; }
-.verset figcaption { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 48px; font-size: 14px; font-weight: 700; color: color-mix(in srgb, var(--context-priere) 75%, var(--ink)); }
-.verset svg { vertical-align: -2px; margin-right: 4px; }
-.verset .link-btn { color: inherit; font-size: 14px; min-height: 44px; }
 .prie-btn { flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--context-priere); background: color-mix(in srgb, var(--context-priere) 13%, transparent); }
 .prie-btn.on { background: var(--context-priere); color: var(--on-tone); }
 .prie-btn.on svg { animation: pop 0.4s ease-out; }
@@ -183,7 +173,7 @@ body[data-theme='soiree'] .pray-actions button:last-child { color: #4B343E !impo
 .recit .me { align-self: flex-end; background: color-mix(in srgb, var(--context-adeux) 18%, var(--surface)); }
 .recit .them { align-self: flex-start; background: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
 
-/* Sur la même onde */
+/* L'aiguille */
 .cadran { width: 100%; touch-action: none; display: block; }
 .cadran .fond { fill: var(--surface); stroke: var(--border); stroke-width: 1.5; }
 .cadran.passer .fond, .cadran.deviner .fond { fill: color-mix(in srgb, var(--context-adeux) 15%, var(--surface)); }
@@ -237,7 +227,7 @@ body[data-theme='soiree'] .pray-actions button:last-child { color: #4B343E !impo
 .qsj-liste span { flex: 1; overflow-wrap: anywhere; }
 .qsj-liste small { font-size: 13.5px; font-weight: 500; color: var(--muted); }
 
-/* Noms de code : les couleurs sont doublées d'une icône ou d'un trait */
+/* Codename : les couleurs sont doublées d'une icône ou d'un trait */
 .codes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin: 0 -10px; }
 .codes button { position: relative; min-width: 0; height: 58px; padding: 0 1px; border: none; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--border); color: var(--ink); font-family: inherit; font-weight: 700; letter-spacing: -0.02em; line-height: 1; cursor: pointer; touch-action: manipulation; transition: background 0.2s; }
 .codes button:disabled { cursor: default; }
@@ -272,3 +262,13 @@ body[data-theme='soiree'] .codes .x { background: #0B0705; box-shadow: inset 0 0
 .codes-puces i { padding: 4px 9px; border-radius: 10px; font-style: normal; font-size: 13.5px; font-weight: 600; background: var(--paper2); color: var(--muted); }
 .codes-puces .v { background: var(--context-instants); color: var(--on-tone); }
 .codes-puces .x { background: #2A1D16; color: #FBF6EE; }
+
+/* Illustrations des jeux */
+.gi { display: block; flex-shrink: 0; }
+.gi .a { fill: var(--context-adeux); } .gi .b { fill: var(--context-envies); } .gi .c { fill: var(--context-instants); } .gi .d { fill: var(--context-priere); }
+.gi .p { fill: #FFFDF8; } .gi .n { fill: #33241B; }
+.gi [class^='t'] { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.gi .ta { stroke: var(--context-adeux); } .gi .tb { stroke: var(--context-envies); } .gi .tc { stroke: var(--context-instants); } .gi .td { stroke: var(--context-priere); stroke-width: 2; }
+.gi .tp { stroke: #FFFDF8; } .gi .tn { stroke: #33241B; stroke-width: 2.4; } .gi .tr { stroke: var(--ink); stroke-width: 2.4; }
+.game-icon { width: 56px; height: 56px; border-radius: 18px; }
+.fiche .game-icon { width: 96px; height: 96px; border-radius: 30px; }

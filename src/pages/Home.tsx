@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Palette, HandHeart, MessageCircleHeart, Target, Sparkles, Image as ImageIcon, ChevronRight, Heart, PencilLine, Split, Check, PlayCircle, CloudSun, Mail, Brush, Dices } from 'lucide-react';
+import { Palette, HandHeart, MessageCircleHeart, Target, Sparkles, ChevronRight, Heart, PencilLine, Check, PlayCircle, CloudSun, Mail, Image as ImageIcon } from 'lucide-react';
 import { useMemoryStore } from '../stores/memoryStore';
 import { useBucketStore } from '../stores/bucketStore';
 import { usePrayerStore } from '../stores/prayerStore';
@@ -11,7 +11,8 @@ import { CONTEXT, ThemeName, THEME_LABELS } from '../theme';
 import { getTogetherSince, setTogetherSince, getFunDurationSince } from '../services/togetherSince';
 import { config } from '../services/api';
 import { playersOrDefault } from '../services/settings';
-import { questionOfDay, dailyAnswers, defiOfWeek, defiDone } from '../services/daily';
+import { GameIcon } from '../components/GameIcon';
+import { waitingForMe, questionOfDay, dailyAnswers, defiOfWeek, defiDone } from '../services/daily';
 import { stablePick, todayKey } from '../services/time';
 import { useAlbum, albumPhotoUrl, memoryPhotos, daysToTell, useMemoryPlace } from '../services/album';
 import { upcomingKeyDate, nextKeyDate } from '../services/keyDates';
@@ -57,7 +58,7 @@ const LAST_SEEN_KEY = 'bulle_last_seen';
 const PENSEE_KEY = 'bulle_pensee_vue';
 const RETRO_KEY = 'bulle_retro_vue';
 const NEW_KEY = 'bulle_nouveautes_vues';
-const NEW_VERSION = 'noms-de-code';
+const NEW_VERSION = 'icones-jeux';
 
 // « Du nouveau » reste affiché le temps d'une visite, même en passant d'un onglet à l'autre.
 // Au-delà d'une demi-heure, c'est une nouvelle visite.
@@ -157,8 +158,9 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
   const qdjStatus = answers[me]
     ? other && answers[other] ? 'Vos deux réponses sont là' : 'Ta réponse est posée'
     : other && answers[other] ? `${other} a répondu, à toi !` : 'Quand tu veux';
+  const late = waitingForMe().length;
   const done = defiDone();
-  const defiStatus = Object.values(done).every(Boolean) ? 'Relevé tous les deux' : done[me] ? `Fait pour toi, et ${other} ?` : 'Si ça vous tente';
+  const defiStatus = Object.values(done).every(Boolean) ? 'Relevé tous les deux' : done[me] ? `Fait pour toi, et ${other} ?` : other && done[other] ? `${other} l'a relevé. Et toi ?` : 'Si ça vous tente';
 
   // ─── La bulle du jour ─────────────────────────────────────
   const jours = useJours('');
@@ -278,7 +280,7 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
       {!newSeen && (
         <section className="news">
           <h2 className="section-title">Nouveau dans Bulle</h2>
-          <p className="muted ink">De nouveaux jeux dans À deux. Chacun sur son téléphone : Noms de code et une histoire à quatre mains. Ensemble : sur la même onde, la patate chaude et Time's Up, qui remplace Chrono-mots. « Tu préfères » s'appelle maintenant Cozy, et Verset à compléter demande parfois le mot et la référence.</p>
+          <p className="muted ink">De nouveaux jeux dans À deux, chacun avec son dessin. Chacun sur son téléphone : Codename et une histoire à quatre mains. Ensemble : L'aiguille, la patate chaude et Time's Up, qui remplace Chrono-mots. « Tu préfères » s'appelle maintenant Cozy, et Verset à compléter demande parfois la référence.</p>
           <button className="link-btn" style={{ alignSelf: 'flex-start', padding: '6px 0' }} onClick={() => { writeLocal(NEW_KEY, NEW_VERSION); setNewSeen(true); }}>Compris</button>
         </section>
       )}
@@ -345,14 +347,16 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
         {fillOf(jour) < 1 && <TodayCard icon={<MessageCircleHeart size={18} />} color={CONTEXT.adeux} label="La question du jour" status={qdjStatus}
           text={questionOfDay(day, customQuestions.filter((q) => !q.theme.startsWith('__')).map((q) => q.question))}
           onClick={() => onNavigate('adeux', 'question-du-jour')} />}
+        {answers[me] && late > 0 && <TodayCard icon={<MessageCircleHeart size={18} />} color={CONTEXT.adeux} label={`${other} a répondu`}
+          text={late > 1 ? `${late} questions des jours passés` : "Une question d'un jour passé"} status="Si tu veux y répondre" onClick={() => onNavigate('adeux', 'question-du-jour')} />}
         <TodayCard icon={<Target size={18} />} color={CONTEXT.adeux} label="Le défi de la semaine" status={defiStatus}
           text={defiOfWeek(undefined, customDefis.map((d) => d.text))} onClick={() => onNavigate('adeux', 'defi-semaine')} />
         {dessins.length > 0 && (
-          <TodayCard icon={<Brush size={18} />} color={CONTEXT.adeux} label="Dessine, je devine" text={`${dessins[0].from} t'a fait un dessin. Tu devines ?`} onClick={() => onNavigate('adeux', 'dessine')} />
+          <TodayCard icon={<GameIcon id="dessine" size={28} />} color={CONTEXT.adeux} label="Dessine, je devine" text={`${dessins[0].from} t'a fait un dessin. Tu devines ?`} onClick={() => onNavigate('adeux', 'dessine')} />
         )}
-        {jeux.map((j) => <TodayCard key={j.game} icon={<Dices size={18} />} color={CONTEXT.adeux} label={j.label} text={j.text} onClick={() => onNavigate('adeux', j.game)} />)}
+        {jeux.map((j) => <TodayCard key={j.game} icon={<GameIcon id={j.game} size={28} />} color={CONTEXT.adeux} label={j.label} text={j.text} onClick={() => onNavigate('adeux', j.game)} />)}
         {quiz.length > 0 && (
-          <TodayCard icon={<Split size={18} />} color={CONTEXT.adeux} label="Cozy"
+          <TodayCard icon={<GameIcon id="tu-preferes" size={28} />} color={CONTEXT.adeux} label="Cozy"
             text={quiz[0].kind === 'play' ? `${other} a joué à « ${quiz[0].theme.title} ». À toi !` : `« ${quiz[0].theme.title} » : les résultats sont là`}
             status={quiz.length > 1 ? `Et ${quiz.length - 1} autre${quiz.length > 2 ? 's' : ''} thème${quiz.length > 2 ? 's' : ''} en attente` : undefined}
             onClick={() => onNavigate('adeux', `tu-preferes:${quiz[0].theme.id}`)} />

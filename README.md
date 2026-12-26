@@ -53,8 +53,8 @@ src/
 - `jepense.txt` : idées pour « Je pense à… », une par ligne ; `# Catégorie` commence une nouvelle catégorie.
 - `soiree.txt` : cartes de « Une soirée à deux » ; `## Chapitre`, puis `type | texte` (types : question, geste, jeu, merci, choix, photo, secret ; `{A}` commence, `{B}` est l'autre). Une carte dont le texte change revient au tri.
 - `idees.txt` : idées d'envies ; `# Catégorie`, puis une idée par ligne.
-- `codes.txt` : « Noms de code », un nom de 8 lettres au plus par ligne, si possible à plusieurs sens.
-- `ondes.txt` : « Sur la même onde », `un extrême | l'autre`.
+- `codes.txt` : « Codename », un nom de 8 lettres au plus par ligne, si possible à plusieurs sens.
+- `ondes.txt` : « L'aiguille », `un extrême | l'autre`.
 - `patate.txt` : thèmes de « La patate chaude ». `debuts.txt` : premières phrases de l'histoire à quatre mains.
 - `personnages.txt` : « Time's Up », `# Catégorie` puis un personnage par ligne. Vos proches s'ajoutent dans le jeu (`perso:<id>`), jamais dans ce fichier public.
 - `gages.txt` : gages de fin de partie, un par ligne.
@@ -91,9 +91,9 @@ Tout est rangé dans `settings`, sans nouvelle colonne (`meteo:…`, `mot:…`, 
 
 - **Instants** : des albums se font tout seuls (coups de cœur, fous rires, collections, années, lieux) et se feuillettent en plein écran. Trois réactions possibles sur un souvenir. Un souvenir raconté par l'autre sans ta version est proposé chaque jour. À l'écriture, date, lieu et lien sont repliés.
 - **À deux** : ce qui t'attend passe en premier. « Dessine, je devine » se joue chacun quand il veut (l'autre voit le dessin se refaire, indice au bout de deux essais). « Une soirée à deux » enchaîne des cartes selon le temps et l'humeur, avec vos questions gardées ; elle se reprend pendant 12 h. Les parties à points finissent sur un résultat et un gage facultatif, jamais enregistrés.
-- **Jeux au tour par tour** (`src/services/parties.ts`) : noms de code (`code:…`, règles en tête de `src/services/codes.ts`), histoire à quatre mains (`hist:…`). Notification au plus toutes les 5 minutes par jeu, sur la vraie Bulle seulement. **Sur le canapé** : Time's Up (sur le front : vers le haut = trouvé, vers le bas = passer ; en main, ou à défaut de capteur : deux boutons), sur la même onde, la patate chaude, sans rien enregistrer.
+- **Jeux au tour par tour** (`src/services/parties.ts`) : Codename (`code:…`, règles en tête de `src/services/codes.ts`), histoire à quatre mains (`hist:…`). Notification au plus toutes les 5 minutes par jeu, sur la vraie Bulle seulement. **Sur le canapé** : Time's Up (sur le front : vers le haut = trouvé, vers le bas = passer ; en main, ou à défaut de capteur : deux boutons), L'aiguille, la patate chaude, sans rien enregistrer.
 - **Envies** : « Des idées ? » se trie chacun de son côté ; seules celles qui tentent les deux deviennent des envies. Une envie s'ouvre pour lui donner une date et des petites étapes.
-- **Prière** : verset du jour (envoyable en petit mot), geste « j'ai prié pour ça » (visible chez l'autre aujourd'hui et hier seulement), nouvelles d'un sujet, et un temps guidé : parole, mercis, sujets, silence.
+- **Prière** : geste « j'ai prié pour ça » (visible chez l'autre aujourd'hui et hier seulement), nouvelles d'un sujet, et un temps guidé : parole, mercis, sujets, silence.
 
 Rangé dans `settings` : `emu:…`, `idees:…`, `ideesok`, `etapes:…`, `prie:…`, `nouv:…`, `dessin:…`, `dessinvu:…` (détail en tête de `src/services/ensemble.ts`). Comme pour les mots programmés, le mot d'un dessin et les choix de l'autre sont dans la copie des données du téléphone, sans y être affichés.
 

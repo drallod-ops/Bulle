@@ -645,9 +645,9 @@ function useNavDots(tab: Tab): Partial<Record<Tab, boolean>> {
   };
   const answers = dailyAnswers();
   return {
-    sofa: tab !== 'sofa' && unreadMots().length > 0,
+    sofa: tab !== 'sofa' && (unreadMots().length > 0 || waitingForMe().length > 0 || (!answers[me] && Object.keys(answers).length > 0)),
     instants: fresh('instants', memories),
-    adeux: tab !== 'adeux' && (quizPending().length > 0 || dessinsToGuess().length > 0 || jeuxAMoi().length > 0 || waitingForMe().length > 0 || (!answers[me] && Object.keys(answers).length > 0)),
+    adeux: tab !== 'adeux' && (quizPending().length > 0 || dessinsToGuess().length > 0 || jeuxAMoi().length > 0),
     envies: fresh('envies', envies) || (tab !== 'envies' && ideesCommunes().length > 0),
     priere: fresh('priere', prayers),
   };

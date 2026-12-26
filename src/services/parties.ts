@@ -2,7 +2,7 @@
 //
 // Rangement dans `settings` (marche aussi sur la version de test) :
 //   hist:<id>             = { l: [{ b, t }], at } (« Histoire à quatre mains » : la 1re ligne est le début choisi)
-//   code:<id>             : voir codes.ts        (« Noms de code »)
+//   code:<id>             : voir codes.ts        (« Codename »)
 //   perso:<id>            = { t }                (« Time's Up » : quelqu'un de votre entourage)
 // Une seule personne écrit chaque ligne à un moment donné : celle dont c'est le tour.
 import * as api from './api';
@@ -60,8 +60,8 @@ export function jeuxAMoi(): Attente[] {
   const c = partieEnCours();
   if (c) {
     const e = lire(c);
-    if (e.w === me) out.push({ game: 'noms-de-code', label: 'Noms de code', text: e.phase === 'devine' ? `${other} t'a laissé un indice` : e.phase === 'indice' ? 'À toi de donner un indice' : 'Dernière chance : à toi de deviner' });
-    else if (!e.w && e.guesser !== me && !seen.includes(c.id)) out.push({ game: 'noms-de-code', label: 'Noms de code', text: 'La partie est finie, viens voir' });
+    if (e.w === me) out.push({ game: 'noms-de-code', label: 'Codename', text: e.phase === 'devine' ? `${other} t'a laissé un indice` : e.phase === 'indice' ? 'À toi de donner un indice' : 'Dernière chance : à toi de deviner' });
+    else if (!e.w && e.guesser !== me && !seen.includes(c.id)) out.push({ game: 'noms-de-code', label: 'Codename', text: 'La partie est finie, viens voir' });
   }
   return out;
 }

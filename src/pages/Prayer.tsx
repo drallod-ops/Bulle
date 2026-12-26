@@ -9,7 +9,7 @@ import { PrayerTopic } from '../types';
 import { isPrayerTopicArchived } from '../services/prayerService';
 import { nouvellesOf } from '../services/ensemble';
 import { useBulleData } from '../services/bulle';
-import { PrieBtn, PrieSigne, SujetSheet, TempsDePriere, VersetCard } from '../components/Priere';
+import { PrieBtn, PrieSigne, SujetSheet, TempsDePriere } from '../components/Priere';
 import { durationBetween, formatDate, monthLabel } from '../services/time';
 import { CONTEXT } from '../theme';
 
@@ -62,8 +62,6 @@ export const PrayerPage: React.FC<PrayerPageProps> = ({ onCreateMemoryFor }) => 
   return (
     <div className="stack page">
       {error && <ErrorBanner message={error} />}
-
-      <VersetCard />
 
       {enCours.length + recognition.length > 0 && (
         <button className="big-action" style={{ background: CONTEXT.priere }} onClick={() => setPraying(true)}>

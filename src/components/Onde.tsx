@@ -22,7 +22,7 @@ const tirer = (used: string[]) => {
 };
 type Phase = 'passer' | 'cible' | 'deviner' | 'resultat';
 
-/** « Sur la même onde » : l'un voit la cible et donne un indice, l'autre règle l'aiguille. */
+/** « L'aiguille » : l'un voit la cible et donne un indice, l'autre règle l'aiguille. */
 export const Onde: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({ onClose, onKeep }) => {
   const players = playersOrDefault();
   const [first, setFirst] = useState(() => (Math.random() < 0.5 ? 0 : 1));
@@ -42,13 +42,13 @@ export const Onde: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({ onClo
   if (tour >= TOURS) {
     const max = TOURS * 4;
     return (
-      <Ecran title="Sur la même onde" onBack={onClose} k="fin">
+      <Ecran title="L'aiguille" onBack={onClose} k="fin">
         <div className="stack">
           <Confetti />
           <p className="fin-title">{total >= max * 0.75 ? 'Télépathie confirmée' : total >= max * 0.45 ? 'Vous captez bien !' : 'Deux planètes, une belle histoire'}</p>
           <p className="muted center">{total} points sur {max}, à vous deux.</p>
           <Button full size="lg" style={primary} onClick={() => { setTour(0); setTotal(0); setFirst(1 - first); setPhase('passer'); }}>Rejouer</Button>
-          {onKeep && <button className="link-btn" onClick={() => onKeep({ text: `Une partie de « Sur la même onde » : ${total} points sur ${max} à nous deux.`, source_id: 'onde' })}>Garder cet instant</button>}
+          {onKeep && <button className="link-btn" onClick={() => onKeep({ text: `Une partie de « L'aiguille » : ${total} points sur ${max} à nous deux.`, source_id: 'onde' })}>Garder cet instant</button>}
           <button className="link-btn quiet" onClick={onClose}>Fermer</button>
         </div>
       </Ecran>
@@ -64,7 +64,7 @@ export const Onde: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({ onClo
     setV(Math.round(Math.min(100, Math.max(0, 100 * (1 - Math.atan2(Math.max(0, y), x) / Math.PI)))));
   };
   return (
-    <Ecran title="Sur la même onde" onBack={onClose} k={`${tour}`}>
+    <Ecran title="L'aiguille" onBack={onClose} k={`${tour}`}>
       <div className="stack">
         <p className="muted small center" style={{ margin: 0 }}>Tour {tour + 1} sur {TOURS} · {total} point{total > 1 ? 's' : ''}</p>
         <p className="fin-title">{phase === 'passer' ? `Le téléphone est pour ${a}` : phase === 'cible' ? `${a}, donne un indice` : phase === 'deviner' ? `${b}, règle l'aiguille` : ['Raté, mais avec style', '', 'Pas loin !', 'Tout près !', 'En plein dedans !'][pts]}</p>

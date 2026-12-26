@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { BookOpen, Check, HandHeart, Mail, Pencil, Trash2, X } from 'lucide-react';
+import { HandHeart, Pencil, Trash2, X } from 'lucide-react';
 import { Button, Modal } from './UI';
 import type { PrayerTopic } from '../types';
 import { VERSETS } from '../services/adeuxContent';
 import { addNouvelle, nouvellesOf, priedAt, priedWhen, removeNouvelle, setPried } from '../services/ensemble';
-import { duo, readLocal, sendMot, useBulleData, writeLocal } from '../services/bulle';
+import { duo, useBulleData } from '../services/bulle';
 import { shuffle } from '../services/random';
 import { durationBetween, formatDate, stablePick, todayKey } from '../services/time';
 import { usePrayerStore } from '../stores/prayerStore';
@@ -12,29 +12,8 @@ import { showNotice } from '../stores/undoStore';
 import { CONTEXT } from '../theme';
 
 const primary = { background: CONTEXT.priere, color: 'var(--on-tone)' };
-export const versetDuJour = () => stablePick(VERSETS, `verset-${todayKey()}`);
-
-/** Le verset du jour, le même sur vos deux téléphones. */
-export const VersetCard: React.FC = () => {
-  const { other } = duo();
-  const v = versetDuJour();
-  const [sent, setSent] = useState(() => readLocal('bulle_verset_envoye') === todayKey());
-  if (!v) return null;
-  return (
-    <figure className="verset">
-      <blockquote>{v.text}</blockquote>
-      <figcaption>
-        <span><BookOpen size={14} /> {v.ref}</span>
-        <button className="link-btn" disabled={sent} onClick={() => {
-          sendMot(`${v.text}\n${v.ref}`);
-          writeLocal('bulle_verset_envoye', todayKey());
-          setSent(true);
-          showNotice(`Le verset est parti dans une enveloppe pour ${other}.`);
-        }}>{sent ? <><Check size={14} /> Envoyé</> : <><Mail size={14} /> Envoyer à {other}</>}</button>
-      </figcaption>
-    </figure>
-  );
-};
+/** Le verset qui ouvre « Un temps de prière », le même sur vos deux téléphones. */
+const versetDuJour = () => stablePick(VERSETS, `verset-${todayKey()}`);
 
 /** Le geste « j'ai prié pour ça », et le signe laissé par l'autre. */
 export const PrieBtn: React.FC<{ topic: PrayerTopic }> = ({ topic }) => {

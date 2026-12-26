@@ -107,7 +107,7 @@ export const DEFAULT_GAMES: (Game & { duree: Duree[]; distance?: boolean; scored
   },
   {
     id: 'noms-de-code',
-    name: 'Noms de code',
+    name: 'Codename',
     description: 'Un seul mot pour en faire deviner plusieurs, sans tomber sur les pièges. Vous gagnez ou perdez ensemble. Chacun joue quand il veut.',
     icon: 'KeyRound',
     enabled: true,
@@ -133,7 +133,7 @@ export const DEFAULT_GAMES: (Game & { duree: Duree[]; distance?: boolean; scored
   },
   {
     id: 'onde',
-    name: 'Sur la même onde',
+    name: "L'aiguille",
     description: 'L’un voit une cible cachée et donne un indice, l’autre règle l’aiguille. Six tours, un score pour vous deux.',
     icon: 'Gauge',
     enabled: true,
@@ -246,9 +246,9 @@ export const SOIREE: Carte[] = Object.entries(parseThemedBlocks(soireeRaw)).flat
   }));
 
 export const GAGES = parseLines(gagesRaw);
-/** « Noms de code » : des noms courts (8 lettres au plus), si possible à plusieurs sens. */
+/** « Codename » : des noms courts (8 lettres au plus), si possible à plusieurs sens. */
 export const CODES = parseLines(codesRaw);
-/** « Sur la même onde » : « un extrême | l'autre ». */
+/** « L'aiguille » : « un extrême | l'autre ». */
 export const ONDES = parseLines(ondesRaw);
 export const PATATES = parseLines(patateRaw);
 export const DEBUTS = parseLines(debutsRaw);

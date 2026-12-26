@@ -1,4 +1,4 @@
-// « Noms de code » : à deux et dans la même équipe, chacun quand il veut.
+// « Codename » : à deux et dans la même équipe, chacun quand il veut.
 //
 // 25 mots, et une grille secrète par personne : 9 mots à faire deviner, 3 pièges, 13 neutres.
 // 15 mots à trouver en tout (3 sont communs), en 9 tours. À chaque tour, l'un donne un indice
