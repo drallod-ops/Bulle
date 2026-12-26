@@ -213,7 +213,7 @@ const players = () => {
 const otherOf = (name) => players().find((p) => p !== name);
 // Titre de la notification : le sujet (l'iPhone affiche déjà le nom de l'app).
 const TITLES = { qdj: 'Question du jour', envies: 'Envies', priere: 'Prière', instants: 'Histoire', mots: 'Un petit mot', dessin: 'Dessine, je devine', sofa: 'Bulle' };
-const JEUX = { 'jeu:histoire': 'Histoire à quatre mains' };
+const JEUX = { 'jeu:histoire': 'Histoire à quatre mains', 'jeu:noms-de-code': 'Noms de code' };
 const titleFor = (go) => (/^(raconter|instant):/.test(String(go || '')) ? 'Histoire' : JEUX[go] || TITLES[go] || 'Bulle');
 const notify = (name, body, go, title) => {
   if (!name) return;
@@ -255,14 +255,17 @@ const lastPense = {};
 const lastJeu = {};
 function jeuEvent(row) {
   const [kind] = String(row.id || '').split(':');
-  if (kind !== 'hist' || !row.value || !row.updated_by) return null;
+  if (!['hist', 'code'].includes(kind) || !row.value || !row.updated_by) return null;
   const who = row.updated_by;
   let v;
   try { v = JSON.parse(row.value); } catch { return null; }
   const key = `${kind}:${who}`;
-  const ended = Array.isArray(v.l) && v.l.length > 8;
+  // Noms de code : on ne prévient que quand la main passe à l'autre, ou à la fin.
+  if (kind === 'code' && v.w === who) return null;
+  const ended = kind === 'code' ? !!v.f : Array.isArray(v.l) && v.l.length > 8;
   if (!ended && Date.now() - (lastJeu[key] || 0) < 5 * 60 * 1000) return null;
   lastJeu[key] = Date.now();
+  if (kind === 'code') return [otherOf(who), ended ? (v.f === 'gagne' ? 'Vous avez trouvé tous les mots ! Viens voir.' : `${who} est tombé sur le mauvais mot. Viens voir.`) : `À toi de jouer : ${who} t'attend.`, 'jeu:noms-de-code'];
   return [otherOf(who), ended ? `${who} a écrit la dernière phrase. Votre histoire est prête à lire !` : `${who} a écrit la suite de votre histoire. À toi la plume.`, 'jeu:histoire'];
 }
 const motPhrase = (who) => `${who} t'a glissé un petit mot. Viens ouvrir l'enveloppe.`;

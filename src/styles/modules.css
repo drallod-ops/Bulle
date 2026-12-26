@@ -236,3 +236,39 @@ body[data-theme='soiree'] .pray-actions button:last-child { color: #4B343E !impo
 .qsj-liste button.ok { background: color-mix(in srgb, var(--context-instants) 22%, var(--surface)); color: var(--ink); font-weight: 600; }
 .qsj-liste span { flex: 1; overflow-wrap: anywhere; }
 .qsj-liste small { font-size: 13.5px; font-weight: 500; color: var(--muted); }
+
+/* Noms de code : les couleurs sont doublées d'une icône ou d'un trait */
+.codes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin: 0 -10px; }
+.codes button { position: relative; min-width: 0; height: 58px; padding: 0 1px; border: none; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--border); color: var(--ink); font-family: inherit; font-weight: 700; letter-spacing: -0.02em; line-height: 1; cursor: pointer; touch-action: manipulation; transition: background 0.2s; }
+.codes button:disabled { cursor: default; }
+.codes button svg { position: absolute; top: 5px; right: 5px; }
+.codes button.on { box-shadow: inset 0 0 0 3.5px var(--context-adeux); }
+.codes .v { background: color-mix(in srgb, var(--context-instants) 34%, var(--surface)); box-shadow: inset 0 0 0 2px var(--context-instants); }
+.codes .n { background: var(--paper2); box-shadow: none; color: var(--muted); font-weight: 500; }
+.codes .x { background: #2A1D16; box-shadow: none; color: #FBF6EE; }
+.codes .trouve { background: var(--context-instants); box-shadow: none; color: var(--on-tone); animation: pop 0.3s ease-out; }
+.codes .fatal { box-shadow: inset 0 0 0 4px var(--context-adeux); }
+body[data-theme='soiree'] .codes .x { background: #0B0705; box-shadow: inset 0 0 0 1.5px #6B5546; }
+.codes-legende { display: flex; justify-content: center; gap: 16px; margin: 0; font-size: 13.5px; color: var(--muted); }
+.codes-legende span { display: flex; align-items: center; gap: 6px; }
+.codes-legende i { width: 14px; height: 14px; border-radius: 5px; background: var(--border); }
+.codes-legende .v { background: var(--context-instants); }
+.codes-legende .x { background: #2A1D16; box-shadow: 0 0 0 1px var(--border); }
+.codes-compte { display: flex; justify-content: space-between; margin: 0; font-size: 15px; color: var(--muted); }
+.codes-compte b { color: var(--ink); font-size: 17px; }
+.codes-consigne { margin: 0; text-align: center; font-size: 15.5px; line-height: 1.4; }
+.codes-bulle { padding: 12px 16px 14px; border-radius: 22px; background: var(--context-adeux); color: var(--on-tone); text-align: center; animation: pop 0.3s ease-out; }
+.codes-bulle small { display: block; font-size: 14px; font-weight: 600; }
+.codes-bulle strong { display: inline-flex; align-items: center; gap: 12px; font-family: 'Bricolage Grotesque', 'Figtree', sans-serif; font-size: 28px; line-height: 1.15; overflow-wrap: anywhere; }
+.codes-bulle i { flex: none; min-width: 36px; height: 36px; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 21px; background: var(--on-tone); color: var(--context-adeux); }
+.codes-indice { display: flex; gap: 10px; align-items: center; }
+.codes-indice input { flex: 1; min-width: 0; font-size: 17px; }
+.codes-indice strong { flex: none; width: 48px; height: 48px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 22px; background: var(--context-instants); color: var(--on-tone); }
+.codes-regles { display: flex; flex-direction: column; gap: 10px; }
+.codes-regles p { margin: 0; padding: 12px 16px; border-radius: var(--radius-md); background: var(--paper2); font-size: 16px; line-height: 1.4; }
+.codes-tour { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--radius-md); background: var(--surface); }
+.codes-tour small { display: block; font-size: 13.5px; color: var(--muted); }
+.codes-puces { display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end; }
+.codes-puces i { padding: 4px 9px; border-radius: 10px; font-style: normal; font-size: 13.5px; font-weight: 600; background: var(--paper2); color: var(--muted); }
+.codes-puces .v { background: var(--context-instants); color: var(--on-tone); }
+.codes-puces .x { background: #2A1D16; color: #FBF6EE; }

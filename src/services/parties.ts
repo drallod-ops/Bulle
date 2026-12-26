@@ -2,9 +2,11 @@
 //
 // Rangement dans `settings` (marche aussi sur la version de test) :
 //   hist:<id>             = { l: [{ b, t }], at } (« Histoire à quatre mains » : la 1re ligne est le début choisi)
+//   code:<id>             : voir codes.ts        (« Noms de code »)
 //   perso:<id>            = { t }                (« Time's Up » : quelqu'un de votre entourage)
 // Une seule personne écrit chaque ligne à un moment donné : celle dont c'est le tour.
 import * as api from './api';
+import { lire, partieEnCours } from './codes';
 import { duo, newId, readLocal, save, writeLocal } from './bulle';
 
 function rows<T>(prefix: string): (T & { id: string })[] {
@@ -46,7 +48,7 @@ export const addPerso = (t: string) => { if (!listPerso().some((p) => p.t.toLowe
 export const removePerso = (id: string) => api.remove('settings', `perso:${id}`);
 
 // ─── Ce qui m'attend ──────────────────────────────────────────
-export interface Attente { game: 'histoire'; label: string; text: string }
+export interface Attente { game: 'histoire' | 'noms-de-code'; label: string; text: string }
 /** Seulement ce que l'autre a fait pour moi. */
 export function jeuxAMoi(): Attente[] {
   const { me, other } = duo();
@@ -55,5 +57,11 @@ export function jeuxAMoi(): Attente[] {
   const h = histoires();
   if (h.some(histoireAMoi)) out.push({ game: 'histoire', label: 'Votre histoire continue', text: `${other} a écrit la suite` });
   else if (h.some((x) => histoireFinie(x) && !seen.includes(x.id) && x.l[x.l.length - 1].b !== me)) out.push({ game: 'histoire', label: 'Votre histoire est finie', text: 'Viens la lire en entier' });
+  const c = partieEnCours();
+  if (c) {
+    const e = lire(c);
+    if (e.w === me) out.push({ game: 'noms-de-code', label: 'Noms de code', text: e.phase === 'devine' ? `${other} t'a laissé un indice` : e.phase === 'indice' ? 'À toi de donner un indice' : 'Dernière chance : à toi de deviner' });
+    else if (!e.w && e.guesser !== me && !seen.includes(c.id)) out.push({ game: 'noms-de-code', label: 'Noms de code', text: 'La partie est finie, viens voir' });
+  }
   return out;
 }

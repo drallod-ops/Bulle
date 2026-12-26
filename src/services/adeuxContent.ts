@@ -13,6 +13,7 @@ import questionsRaw from '../../content/questions.txt?raw';
 import etSiRaw from '../../content/etsi.txt?raw';
 import defisRaw from '../../content/defis.txt?raw';
 import chronoMotsRaw from '../../content/chronomots.txt?raw';
+import codesRaw from '../../content/codes.txt?raw';
 import ondesRaw from '../../content/ondes.txt?raw';
 import personnagesRaw from '../../content/personnages.txt?raw';
 import patateRaw from '../../content/patate.txt?raw';
@@ -102,6 +103,15 @@ export const DEFAULT_GAMES: (Game & { duree: Duree[]; distance?: boolean; scored
     icon: 'Brush',
     enabled: true,
     duree: ['rapide'],
+    distance: true,
+  },
+  {
+    id: 'noms-de-code',
+    name: 'Noms de code',
+    description: 'Un seul mot pour en faire deviner plusieurs, sans tomber sur les pièges. Vous gagnez ou perdez ensemble. Chacun joue quand il veut.',
+    icon: 'KeyRound',
+    enabled: true,
+    duree: ['rapide', 'moyen'],
     distance: true,
   },
   {
@@ -236,6 +246,8 @@ export const SOIREE: Carte[] = Object.entries(parseThemedBlocks(soireeRaw)).flat
   }));
 
 export const GAGES = parseLines(gagesRaw);
+/** « Noms de code » : des noms courts (8 lettres au plus), si possible à plusieurs sens. */
+export const CODES = parseLines(codesRaw);
 /** « Sur la même onde » : « un extrême | l'autre ». */
 export const ONDES = parseLines(ondesRaw);
 export const PATATES = parseLines(patateRaw);
