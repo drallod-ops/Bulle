@@ -278,7 +278,7 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
       {!newSeen && (
         <section className="news">
           <h2 className="section-title">Nouveau dans Bulle</h2>
-          <p className="muted ink">Six nouveaux jeux dans À deux. Chacun sur son téléphone : le mot caché, quatre à la suite et une histoire à quatre mains. Ensemble : sur la même onde, la patate chaude et Time's Up, qui remplace Chrono-mots. « Tu préfères » s'appelle maintenant Cozy, et Verset à compléter demande parfois le mot et la référence.</p>
+          <p className="muted ink">De nouveaux jeux dans À deux. Chacun sur son téléphone : une histoire à quatre mains. Ensemble : sur la même onde, la patate chaude et Time's Up, qui remplace Chrono-mots. « Tu préfères » s'appelle maintenant Cozy, et Verset à compléter demande parfois le mot et la référence.</p>
           <button className="link-btn" style={{ alignSelf: 'flex-start', padding: '6px 0' }} onClick={() => { writeLocal(NEW_KEY, NEW_VERSION); setNewSeen(true); }}>Compris</button>
         </section>
       )}

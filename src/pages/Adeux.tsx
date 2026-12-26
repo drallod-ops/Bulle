@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Shuffle, Dices, Users, Split, Timer, Brain, Target, MessageCircleHeart, BookOpen, Images, RefreshCw, Check, Lock, ListChecks, X, ChevronRight, Undo2, BellRing, Flame, Brush, WholeWord, Grid3x3, Feather, Gauge, Drama } from 'lucide-react';
+import { Shuffle, Dices, Users, Split, Timer, Brain, Target, MessageCircleHeart, BookOpen, Images, RefreshCw, Check, Lock, ListChecks, X, ChevronRight, Undo2, BellRing, Flame, Brush, Feather, Gauge, Drama } from 'lucide-react';
 import { Button, Modal } from '../components/UI';
 import { useMemoryStore } from '../stores/memoryStore';
 import { useGameStore } from '../stores/gameStore';
@@ -37,8 +37,6 @@ import { TuPreferes } from './TuPreferes';
 import { quizPending } from '../services/quiz';
 import { CARTE_LABELS, bilanCartes, cartesToSort, importCartes, keepCarte, keptCartes, skipCarte, undoCarte, type CarteTri } from '../services/cartes';
 import { DessineJeDevine } from '../components/Dessin';
-import { MotCache } from '../components/MotCache';
-import { Quatre } from '../components/Quatre';
 import { HistoireAQuatreMains } from '../components/Histoire';
 import { Onde } from '../components/Onde';
 import { QuiSuisJe } from '../components/QuiSuisJe';
@@ -56,9 +54,9 @@ interface ExperienceProps {
   onCreateMemoryFor?: (prefill: Prefill) => void;
 }
 
-const ICONS: Record<string, LucideIcon> = { Users, Split, Timer, Brain, Target, MessageCircleHeart, BookOpen, Images, ListChecks, Brush, WholeWord, Grid3x3, Feather, Gauge, Flame, Drama };
+const ICONS: Record<string, LucideIcon> = { Users, Split, Timer, Brain, Target, MessageCircleHeart, BookOpen, Images, ListChecks, Brush, Feather, Gauge, Flame, Drama };
 /** Jeux qui ont leur propre écran, hors de la fenêtre commune. */
-const PLEIN_ECRAN = ['tu-preferes', 'dessine', 'mot-cache', 'quatre', 'histoire', 'onde', 'patate', 'qui-suis-je'];
+const PLEIN_ECRAN = ['tu-preferes', 'dessine', 'histoire', 'onde', 'patate', 'qui-suis-je'];
 const gameName = (id: string) =>
   DEFAULT_GAMES.find((g) => g.id === id)?.name ||
   ({ 'photo-mystere': 'Photo mystère', chronologie: 'Chronologie', 'et-si': 'Et si…', defis: 'Défis', 'le-hasard': 'Le hasard', 'chrono-mots': 'Chrono-mots' } as Record<string, string>)[id] ||
@@ -198,8 +196,6 @@ export const AdeuxPage: React.FC<{ onCreateMemoryFor?: (prefill: Prefill) => voi
 
       {soiree && <Soiree onClose={() => setSoiree(false)} onTrier={() => { setSoiree(false); setTriKind('soiree'); setActiveId('tri-questions'); }} onKeep={onCreateMemoryFor && ((p) => { setSoiree(false); onCreateMemoryFor(p); })} />}
       {activeId === 'dessine' && <DessineJeDevine onClose={() => { setActiveId(null); onExit?.(); }} onKeep={onCreateMemoryFor && ((p) => { setActiveId(null); onCreateMemoryFor(p); })} />}
-      {activeId === 'mot-cache' && <MotCache onClose={quitter} />}
-      {activeId === 'quatre' && <Quatre onClose={quitter} />}
       {activeId === 'histoire' && <HistoireAQuatreMains onClose={quitter} onKeep={garder} />}
       {activeId === 'onde' && <Onde onClose={quitter} onKeep={garder} />}
       {activeId === 'qui-suis-je' && <QuiSuisJe onClose={quitter} onKeep={garder} />}

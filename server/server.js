@@ -213,7 +213,7 @@ const players = () => {
 const otherOf = (name) => players().find((p) => p !== name);
 // Titre de la notification : le sujet (l'iPhone affiche déjà le nom de l'app).
 const TITLES = { qdj: 'Question du jour', envies: 'Envies', priere: 'Prière', instants: 'Histoire', mots: 'Un petit mot', dessin: 'Dessine, je devine', sofa: 'Bulle' };
-const JEUX = { 'jeu:quatre': 'Quatre à la suite', 'jeu:histoire': 'Histoire à quatre mains', 'jeu:mot-cache': 'Le mot caché' };
+const JEUX = { 'jeu:histoire': 'Histoire à quatre mains' };
 const titleFor = (go) => (/^(raconter|instant):/.test(String(go || '')) ? 'Histoire' : JEUX[go] || TITLES[go] || 'Bulle');
 const notify = (name, body, go, title) => {
   if (!name) return;
@@ -253,20 +253,17 @@ function phrase(table, who) {
 const lastPense = {};
 // Jeux au tour par tour : pas plus d'une notification toutes les 5 minutes par jeu, pour ne pas sonner à chaque coup.
 const lastJeu = {};
-function jeuEvent(row, already) {
+function jeuEvent(row) {
   const [kind] = String(row.id || '').split(':');
-  if (!['p4', 'hist', 'cache'].includes(kind) || !row.value || !row.updated_by) return null;
+  if (kind !== 'hist' || !row.value || !row.updated_by) return null;
   const who = row.updated_by;
   let v;
   try { v = JSON.parse(row.value); } catch { return null; }
   const key = `${kind}:${who}`;
-  const ended = kind === 'hist' && Array.isArray(v.l) && v.l.length > 8;
-  if (kind !== 'cache' && !ended && Date.now() - (lastJeu[key] || 0) < 5 * 60 * 1000) return null;
+  const ended = Array.isArray(v.l) && v.l.length > 8;
+  if (!ended && Date.now() - (lastJeu[key] || 0) < 5 * 60 * 1000) return null;
   lastJeu[key] = Date.now();
-  const body = kind === 'cache' ? (already ? '' : `${who} a caché un mot pour toi. Tu le trouves ?`)
-    : kind === 'p4' ? (v.m ? `${who} a posé son jeton. À toi quand tu veux.` : `${who} te laisse commencer une nouvelle partie.`)
-      : ended ? `${who} a écrit la dernière phrase. Votre histoire est prête à lire !` : `${who} a écrit la suite de votre histoire. À toi la plume.`;
-  return body && [otherOf(who), body, { p4: 'jeu:quatre', hist: 'jeu:histoire', cache: 'jeu:mot-cache' }[kind]];
+  return [otherOf(who), ended ? `${who} a écrit la dernière phrase. Votre histoire est prête à lire !` : `${who} a écrit la suite de votre histoire. À toi la plume.`, 'jeu:histoire'];
 }
 const motPhrase = (who) => `${who} t'a glissé un petit mot. Viens ouvrir l'enveloppe.`;
 function parseMot(row) {
@@ -315,7 +312,7 @@ function eventsFor(op) {
       const mot = parseMot(op.row);
       if (mot && mot.open <= new Date().toISOString()) out.push([otherOf(mot.from), motPhrase(mot.from), 'mots']);
     }
-    const jeu = jeuEvent(op.row, already);
+    const jeu = jeuEvent(op.row);
     if (jeu) out.push(jeu);
     // Un dessin à deviner : annoncé sans dévoiler le mot.
     if (/^dessin:/.test(op.row.id || '') && op.row.value && !already) {
