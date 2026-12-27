@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Sofa, Image, Users, Sparkles, HandHeart, Camera, X, UserRound, Plus } from 'lucide-react';
+import { BandeauVersion } from './components/Version';
 import { UndoToast } from './components/Feedback';
 import { QuickAdd } from './components/QuickAdd';
 import { useMemoryStore } from './stores/memoryStore';
@@ -377,6 +378,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
       <OfflineBanner />
 
       {/* Content */}
+      <BandeauVersion />
       <main className="app-content" ref={mainRef} key={tab}>
         {tab === 'sofa' && (
           <HomePage

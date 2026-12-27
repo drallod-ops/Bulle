@@ -13,6 +13,8 @@ React + Vite + TypeScript.
 
 Mettre en prod = amener `main` sur `prod`, une fois la version de test vérifiée.
 
+Sur le téléphone, un bandeau « Nouvelle version de Bulle » apparaît quand le serveur a changé (vérifié au lancement et à chaque retour dans l'appli). La date de la version et un bouton « Vérifier » sont dans « Vous deux ».
+
 Le dossier `server/` remplace l'Apps Script sur le serveur maison : même API (`ping`, `bootstrap`, `batch`, `uploadPhoto`…), données dans `db.json`, photos sur disque. Les parties et les scores ne sont plus enregistrés.
 
 Installation : voir [INSTALL.md](./INSTALL.md).

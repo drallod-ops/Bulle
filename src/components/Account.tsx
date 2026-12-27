@@ -1,3 +1,4 @@
+import { VersionLigne } from './Version';
 import React, { useEffect, useState } from 'react';
 import { ImportTheCouple } from './ImportTheCouple';
 import { Button, Modal } from './UI';
@@ -145,6 +146,7 @@ export const AccountModal: React.FC<{ isOpen: boolean; onClose: () => void; onLo
         <KeyDatesEditor />
         <NotificationsSection />
         <ImportTheCouple />
+        <VersionLigne />
         <Button full onClick={save}>Enregistrer</Button>
         <button className="link-btn quiet" onClick={() => { config.logout(); onLogout(); }}>
           Se déconnecter de ce téléphone

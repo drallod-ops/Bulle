@@ -1,11 +1,11 @@
 // Service worker de Bulle.
 // - Page : copie du téléphone d'abord (ouverture immédiate), mise à jour en arrière-plan ;
-//   une nouvelle version de l'app apparaît donc au lancement suivant.
+//   un bandeau propose alors la nouvelle version (sinon, elle vient au lancement suivant).
 // - Fichiers de l'app (JS, CSS, polices) : copie du téléphone d'abord.
 // - Appels à l'API (POST) : jamais mis en cache (l'app garde sa propre copie).
 // - Photos : jamais gardées par l'app (elles sont déjà dans la pellicule) ; hors ligne, seul le texte reste.
 // - Notifications : affichées, et un appui ouvre Bulle au bon endroit.
-const CACHE = 'bulle-v5';
+const CACHE = 'bulle-v6';
 
 const FONTS = ['./fonts/figtree.woff2', './fonts/bricolage.woff2'];
 
@@ -45,6 +45,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (url.searchParams.has('maj')) return; // « y a-t-il une nouvelle version ? » : toujours le serveur
   // Photos (album TS et photos envoyées) : directement au réseau, sans copie.
   if (/\/(souvenirs|photos)\//.test(url.pathname)) return;
 
@@ -71,6 +72,12 @@ self.addEventListener('fetch', (event) => {
       return cached || network;
     })
   );
+});
+
+// L'app demande la nouvelle version : on la copie, puis on répond pour qu'elle se relance.
+self.addEventListener('message', (event) => {
+  if (!event.data || event.data.type !== 'bulle-maj') return;
+  event.waitUntil(saveApp().then(() => true, () => false).then((ok) => event.ports[0] && event.ports[0].postMessage(ok)));
 });
 
 self.addEventListener('push', (event) => {
