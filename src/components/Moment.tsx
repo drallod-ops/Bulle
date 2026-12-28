@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { X, Shuffle, Heart } from 'lucide-react';
+import { ChevronLeft, X, Shuffle, Heart } from 'lucide-react';
 import { Button } from './UI';
 import { Bubble, CielIcon, Rising } from './Bubble';
 import { MotComposer } from './Mots';
@@ -12,6 +12,8 @@ import { answerToday, canChangeQuestion, changeQuestion, dailyAnswers, questionO
 import { isQuestionTheme } from '../services/perso';
 import { todayKey } from '../services/time';
 import { CIELS, allMots, buildJours, cielOf, duo, envieToRate, fillOf, isGrey, meteoOf, setMeteo, setWants, souvenirOfDay, useBulleData, wants, type Ciel } from '../services/bulle';
+import { showNotice } from '../stores/undoStore';
+import { useTape } from '../services/tape';
 import { CONTEXT } from '../theme';
 
 type StepId = 'meteo' | 'question' | 'envie' | 'souvenir' | 'mot' | 'fin';
@@ -59,6 +61,24 @@ export const Moment: React.FC<{ only?: 'meteo' | null; onClose: () => void; onOp
   // Envie
   const [voted, setVoted] = useState<boolean | null>(null);
 
+  // Mot en cours d'écriture, gardé si on revient en arrière.
+  const [mot] = useState({ text: '' });
+
+  // Une tape à gauche revient, une tape à droite avance, sans jamais perdre ni envoyer un texte par erreur.
+  const prev = () => {
+    if (!i) return;
+    if (steps[i - 1] === 'envie') setVoted(null); // on peut changer d'avis
+    setI(i - 1);
+  };
+  const avancer = () => {
+    if (step === 'fin' || only) return;
+    if (step === 'question' && !answers[me] && draft.trim()) { showNotice('Ta réponse n\'est pas envoyée. Touche «\u00a0Répondre\u00a0», ou «\u00a0Passer\u00a0».'); return; }
+    if (step === 'mot' && mot.text.trim()) { showNotice('Ton mot n\'est pas envoyé. Touche «\u00a0Glisser ce mot\u00a0», ou «\u00a0Passer\u00a0».'); return; }
+    if (step === 'meteo' && ciel && (ciel !== saved?.c || why !== (saved?.t || ''))) setMeteo(ciel, why);
+    next();
+  };
+  const tape = useTape(prev, avancer);
+
   const jour = useMemo(() => buildJours(day, { memories, envies, prieres, album }).get(day), [day, memories, envies, prieres, album, step]); // eslint-disable-line react-hooks/exhaustive-deps
   const full = fillOf(jour) === 1;
   const primary = { background: CONTEXT.adeux, color: 'var(--on-tone)' };
@@ -66,11 +86,12 @@ export const Moment: React.FC<{ only?: 'meteo' | null; onClose: () => void; onOp
   return (
     <div className="moment" role="dialog" aria-modal="true" aria-label="Le moment du jour" style={{ ['--tint' as string]: step === 'meteo' && ciel ? cielOf(ciel)!.color : step === 'souvenir' ? CONTEXT.instants : step === 'envie' ? CONTEXT.envies : CONTEXT.adeux }}>
       <div className="story-top">
+        {i > 0 && <button className="icon-btn" onClick={prev} aria-label="Revenir"><ChevronLeft size={24} /></button>}
         {steps.length > 1 && <div className="story-bars" aria-label={`Étape ${i + 1} sur ${steps.length}`}>{steps.map((s, k) => <i key={s} className={k <= i ? 'on' : ''} />)}</div>}
         <button className="icon-btn" onClick={onClose} aria-label="Fermer"><X size={24} /></button>
       </div>
 
-      <div className="moment-body" key={step}>
+      <div className="moment-body" key={step} {...tape}>
         {step === 'meteo' && (
           <>
             <h2>Quel temps fait-il dans ton cœur ?</h2>
@@ -143,7 +164,7 @@ export const Moment: React.FC<{ only?: 'meteo' | null; onClose: () => void; onOp
         {step === 'mot' && (
           <>
             <h2>{isGrey(theirs) ? `Le ciel de ${other} est gris. Un mot doux ?` : `Un petit mot pour ${other} ?`}</h2>
-            <MotComposer onSent={next} sendLabel="Glisser ce mot" />
+            <MotComposer onSent={next} sendLabel="Glisser ce mot" brouillon={mot} />
           </>
         )}
 

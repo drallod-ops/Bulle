@@ -15,6 +15,8 @@ Mettre en prod = amener `main` sur `prod`, une fois la version de test vérifié
 
 Sur le téléphone, un bandeau « Nouvelle version de Bulle » apparaît quand le serveur a changé (vérifié au lancement et à chaque retour dans l'appli). La date de la version et un bouton « Vérifier » sont dans « Vous deux ».
 
+Gestes (`src/services/tape.ts`) : comme dans une story, une tape à gauche revient et une tape à droite avance (moment du jour, soirée, À propos de toi, Cozy, temps de prière, photos). Le zoom, l'appui long et la sélection de texte sont coupés, sauf dans les champs et les récits (classe `copiable`).
+
 Le dossier `server/` remplace l'Apps Script sur le serveur maison : même API (`ping`, `bootstrap`, `batch`, `uploadPhoto`…), données dans `db.json`, photos sur disque. Les parties et les scores ne sont plus enregistrés.
 
 Installation : voir [INSTALL.md](./INSTALL.md).

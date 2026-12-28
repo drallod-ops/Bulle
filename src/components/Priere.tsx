@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { HandHeart, Pencil, Trash2, X } from 'lucide-react';
+import { ChevronLeft, HandHeart, Pencil, Trash2, X } from 'lucide-react';
 import { Button, Modal } from './UI';
 import type { PrayerTopic } from '../types';
 import { VERSETS } from '../services/adeuxContent';
@@ -9,6 +9,7 @@ import { shuffle } from '../services/random';
 import { durationBetween, formatDate, stablePick, todayKey } from '../services/time';
 import { usePrayerStore } from '../stores/prayerStore';
 import { showNotice } from '../stores/undoStore';
+import { useTape } from '../services/tape';
 import { CONTEXT } from '../theme';
 
 const primary = { background: CONTEXT.priere, color: 'var(--on-tone)' };
@@ -104,15 +105,18 @@ export const TempsDePriere: React.FC<{ topics: PrayerTopic[]; onAnswer: (t: Pray
     if (step.k === 'sujet') setPried([step.t.id]);
     setI(i + 1);
   };
+  const back = () => setI(Math.max(0, i - 1));
+  const tape = useTape(back, step.k === 'amen' ? undefined : next);
   const news = 't' in step ? nouvellesOf(step.t.id)[0] : undefined;
 
   return (
     <div className="pray-screen" role="dialog" aria-modal="true" aria-label="Un temps de prière">
       <div className="story-top" style={{ padding: 0 }}>
+        {i > 0 && <button className="icon-btn" onClick={back} aria-label="Revenir"><ChevronLeft size={24} /></button>}
         <div className="story-bars" aria-label={`${i + 1} sur ${steps.length}`}>{steps.map((_, n) => <i key={n} className={n <= i ? 'on' : ''} />)}</div>
         <button className="icon-btn" onClick={onClose} aria-label="Fermer"><X size={24} /></button>
       </div>
-      <div className="pray-center" key={i}>
+      <div className="pray-center" key={i} {...tape}>
         {step.k === 'debut' && <><p className="pray-kind">Pour commencer</p><p className="pray-title verse-big">{v?.text}</p><p className="pray-sub">{v?.ref}</p></>}
         {step.k === 'merci' && <><p className="pray-kind">Merci pour</p><p className="pray-title">{step.t.title}</p>{step.t.answered_at && step.t.created_at < step.t.answered_at && <p className="pray-sub">Porté pendant {durationBetween(step.t.created_at, step.t.answered_at)}</p>}</>}
         {step.k === 'sujet' && (

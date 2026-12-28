@@ -30,6 +30,7 @@ import type { Memory, CustomQuestion, CustomDefi } from '../types';
 import { exportForClaude } from '../services/questionBank';
 import { showNotice } from '../stores/undoStore';
 import { toSort, keptQuestions, keep, skip, undo, forget, importCandidates, tonOf, defisToSort, keptDefis, keepDefi, skipDefi, undoDefi, forgetDefi, importDefis } from '../services/questionBank';
+import { useTape } from '../services/tape';
 import { CONTEXT } from '../theme';
 import { useLiveAvailable, useLiveGame, liveStart, liveAnswer, liveNext, liveEnd, type LiveGame } from '../services/live';
 import { TuPreferes } from './TuPreferes';
@@ -677,7 +678,6 @@ const QuiConnait: React.FC<ExperienceProps> = ({ onFinish, onCreateMemoryFor }) 
   const customThemes = [...new Set(customQuestions.map((q) => q.theme).filter((t) => isQuestionTheme(t) && !(t in QUI_CONNAIT_THEMES) && t !== ET_SI_THEME))];
   const themes = [...customThemes, ...Object.keys(QUI_CONNAIT_THEMES), ET_SI_THEME];
   const [themeFilter, setThemeFilter] = useState<string>('tous');
-  const [count, setCount] = useState(1);
 
   const pool = (theme: string) => [
     ...(theme === ET_SI_THEME ? ET_SI_QUESTIONS : QUI_CONNAIT_THEMES[theme] || []),
@@ -687,7 +687,14 @@ const QuiConnait: React.FC<ExperienceProps> = ({ onFinish, onCreateMemoryFor }) 
     const theme = filter === 'tous' ? pickRandom(themes)! : filter;
     return { theme, question: pickFresh(`qui-${theme}`, pool(theme))! };
   };
-  const [current, setCurrent] = useState(() => draw());
+  // Les questions déjà tirées : on peut revenir à la précédente, puis repartir en avant.
+  const [vues, setVues] = useState(() => [draw()]);
+  const [at, setAt] = useState(0);
+  const current = vues[at];
+  const count = vues.length;
+  const avant = () => setAt(Math.max(0, at - 1));
+  const apres = () => { if (at + 1 === vues.length) setVues([...vues, draw()]); setAt(at + 1); };
+  const tape = useTape(avant, apres);
   const [showAdd, setShowAdd] = useState(false);
   const [newTheme, setNewTheme] = useState(themes[0]);
   const [newQuestion, setNewQuestion] = useState('');
@@ -696,17 +703,19 @@ const QuiConnait: React.FC<ExperienceProps> = ({ onFinish, onCreateMemoryFor }) 
     <div className="stack">
       <div className="filters scroll">
         {['tous', ...themes].map((t) => (
-          <button key={t} className={themeFilter === t ? 'on' : ''} onClick={() => { setThemeFilter(t); setCurrent(draw(t)); }}>
+          <button key={t} className={themeFilter === t ? 'on' : ''} onClick={() => { setThemeFilter(t); setVues([...vues.slice(0, at), draw(t)]); }}>
             {t === 'tous' ? 'Tous' : t}
           </button>
         ))}
       </div>
-      <span className="chip-accent">{current.theme}</span>
+      <div className="stack tape" {...tape}>
+      <span className="chip-accent" style={{ alignSelf: 'flex-start' }}>{current.theme}</span>
       <p className="prompt-box">{current.question}</p>
       <p className="muted small">{current.theme === ET_SI_THEME ? 'Pas de bonne réponse : imaginez ensemble.' : "Chacun répond en secret, puis vous comparez. Ou l'un devine la réponse de l'autre."}</p>
+      </div>
       <GameFooter
         nextLabel="Question suivante"
-        onNext={() => { setCurrent(draw()); setCount((c) => c + 1); }}
+        onNext={apres}
         onEnd={() => onFinish(`À propos de toi, ${count} question${count > 1 ? 's' : ''}`)}
       />
       <KeepMoment onCreateMemoryFor={onCreateMemoryFor} prefill={{ text: `« ${current.question} »`, source_id: 'qui-connait-mieux' }} />

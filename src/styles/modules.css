@@ -278,3 +278,8 @@ body[data-theme='soiree'] .codes .x { background: #0B0705; box-shadow: inset 0 0
 .maj span { flex: 1; }
 .tourne { animation: tourne 1s linear infinite; }
 @keyframes tourne { to { transform: rotate(360deg); } }
+
+/* Une tape à gauche ou à droite : toute la hauteur libre répond */
+.tape { cursor: pointer; }
+.tape-haut { min-height: 100%; }
+.quiz-option.on { box-shadow: inset 0 0 0 2px currentColor; }

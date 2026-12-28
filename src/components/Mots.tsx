@@ -17,9 +17,10 @@ const ReactionIcon: React.FC<{ r: Reaction }> = ({ r }) => {
 };
 
 /** Écrire un mot : maintenant, ou glissé pour ce soir ou demain matin. */
-export const MotComposer: React.FC<{ onSent: () => void; autoFocus?: boolean; sendLabel?: string }> = ({ onSent, autoFocus, sendLabel = 'Envoyer' }) => {
+export const MotComposer: React.FC<{ onSent: () => void; autoFocus?: boolean; sendLabel?: string; /** Pour garder le texte si on quitte cet écran puis qu'on y revient. */ brouillon?: { text: string } }> = ({ onSent, autoFocus, sendLabel = 'Envoyer', brouillon }) => {
   const { other } = duo();
-  const [text, setText] = useState('');
+  const [text, setTextState] = useState(brouillon?.text || '');
+  const setText = (t: string) => { setTextState(t); if (brouillon) brouillon.text = t; };
   const [when, setWhen] = useState<MotWhen>('maintenant');
   const choices: [MotWhen, string][] = [
     ['maintenant', 'Tout de suite'],

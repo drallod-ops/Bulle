@@ -6,6 +6,7 @@ import {
   Umbrella, Heart, Waves, Shapes, Fingerprint, Palmtree, Car, Rocket, Zap, Coffee, CookingPot, BookOpen, Gem, Plane, Tv, Globe,
 } from 'lucide-react';
 import { Button } from '../components/UI';
+import { useTape } from '../services/tape';
 import { config, onRefresh, refresh } from '../services/api';
 import {
   quizThemes, quizEntry, saveEntry, goodGuesses, otherPlayer, getDraft, setDraft, isSeen, markSeen, importQuiz, useQuizPresence,
@@ -165,18 +166,29 @@ const Play: React.FC<{ theme: QuizTheme; otherHere: boolean; onDone: () => void 
 
   const keep = (d: typeof draft) => { setLocal(d); setDraft(theme.id, d); };
   const phase = now === 'guess' ? 'guess' : 'mine';
+  // Question affichée : la première sans réponse, ou une question déjà faite où l'on est revenu.
+  const [pos, setPos] = useState<number | null>(null);
+  const n = Math.min(pos ?? draft[phase].length, total - 1);
+  const suite = (d: typeof draft) => {
+    if (n + 1 < total) setPos(n + 1);
+    else if (phase === 'mine') { setPos(d.guess.length ? 0 : null); setStep(d.guess.length ? 'guess' : 'between'); }
+  };
   const pick = (option: string) => {
-    const next = { ...draft, [phase]: [...draft[phase], option] };
-    if (phase === 'mine') { keep(next); if (next.mine.length === total) setStep('between'); return; }
-    if (next.guess.length < total) { keep(next); return; }
+    const list = [...draft[phase]];
+    list[n] = option;
+    const next = { ...draft, [phase]: list };
+    if (phase === 'mine') { keep(next); suite(next); return; }
+    if (next.guess.length < total) { keep(next); suite(next); return; }
     saveEntry(theme.id, next.mine, next.guess);
     setDraft(theme.id, null);
     setStep('wait');
   };
   const back = () => {
-    if (draft[phase].length) keep({ ...draft, [phase]: draft[phase].slice(0, -1) });
-    else if (phase === 'guess') { keep({ mine: draft.mine.slice(0, -1), guess: [] }); setStep('mine'); }
+    if (n > 0) setPos(n - 1);
+    else if (phase === 'guess') { setPos(total - 1); setStep('mine'); }
   };
+  const enJeu = now === 'mine' || now === 'guess';
+  const tape = useTape(enJeu ? back : undefined, enJeu && draft[phase][n] ? () => suite(draft) : undefined);
 
   const Icon = iconOf(theme);
   const presence = otherHere && <p className="quiz-presence"><span /> {other} est là aussi</p>;
@@ -194,18 +206,17 @@ const Play: React.FC<{ theme: QuizTheme; otherHere: boolean; onDone: () => void 
   }
 
   if (now === 'mine' || now === 'guess') {
-    const n = draft[phase].length;
     const q = theme.questions[n];
     if (!q) return null;
     return (
-      <div className={`stack quiz-${phase}`}>
+      <div className={`stack tape-haut quiz-${phase}`} {...tape}>
         <div className="quiz-bars" role="progressbar" aria-valuemin={0} aria-valuemax={total * 2} aria-valuenow={draft.mine.length + draft.guess.length}>
           <span><i className="me" style={{ width: `${(draft.mine.length / total) * 100}%` }} /></span>
           <span><i className="them" style={{ width: `${(draft.guess.length / total) * 100}%` }} /></span>
         </div>
         <div key={`${phase}${n}`} className="stack quiz-slide">
           <h2 className="quiz-question"><Phrase text={phase === 'mine' ? q.self : q.other} other={other} /></h2>
-          {q.options.map((o) => <button key={o} className="quiz-option" onClick={() => pick(o)}>{o}</button>)}
+          {q.options.map((o) => <button key={o} className={`quiz-option${draft[phase][n] === o ? ' on' : ''}`} onClick={() => pick(o)}>{o}</button>)}
         </div>
         {(n > 0 || phase === 'guess') && <button className="link-btn quiet" onClick={back}>Question précédente</button>}
         {presence}
@@ -218,7 +229,7 @@ const Play: React.FC<{ theme: QuizTheme; otherHere: boolean; onDone: () => void 
       <QuizCard them icon={<MessageCircleQuestion size={34} />} kicker={theme.title} title={`Et ${other} ?`}>
         <p className="muted center">Maintenant, devine ce que {other} va répondre.</p>
         {presence}
-        <Button full className="them" onClick={() => setStep('guess')}>Continuer</Button>
+        <Button full className="them" onClick={() => { setPos(null); setStep('guess'); }}>Continuer</Button>
       </QuizCard>
     );
   }

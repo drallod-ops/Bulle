@@ -19,6 +19,13 @@ document.addEventListener('error', (e) => {
   if (img instanceof HTMLImageElement && img.src !== BLANK) { img.src = BLANK; img.classList.add('img-missing') }
 }, true)
 
+// Pas de zoom : l'iPhone peut ignorer le réglage de la page, on bloque donc aussi le geste à deux doigts.
+for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, (e) => e.preventDefault(), { passive: false })
+document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault() }, { passive: false })
+
+// Appui long : pas de menu du navigateur, sauf pour copier un texte ou remplir un champ.
+document.addEventListener('contextmenu', (e) => { if (!(e.target instanceof Element && e.target.closest('input, textarea, .copiable'))) e.preventDefault() })
+
 // Service worker : ouverture sans réseau et installation sur l'écran d'accueil.
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {

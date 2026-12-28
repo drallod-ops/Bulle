@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Heart, HandHeart, MessageCircleHeart, Dices, Sparkles, Timer, X, Split, Image as ImageIcon, EyeOff, ListChecks, type LucideIcon } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ChevronLeft, Heart, HandHeart, MessageCircleHeart, Dices, Sparkles, Timer, X, Split, Image as ImageIcon, EyeOff, ListChecks, type LucideIcon } from 'lucide-react';
 import { Button } from './UI';
 import { Confetti } from './Fete';
 import { CHAPITRES, type Carte, type CarteKind } from '../services/adeuxContent';
@@ -12,6 +12,7 @@ import { playersOrDefault } from '../services/settings';
 import { pickFresh, shuffle } from '../services/random';
 import { readLocal, thumb, writeLocal } from '../services/bulle';
 import { config } from '../services/api';
+import { useTape } from '../services/tape';
 import { CONTEXT } from '../theme';
 
 const KINDS: Record<CarteKind, { icon: LucideIcon; tone: string }> = {
@@ -92,8 +93,11 @@ export const Soiree: React.FC<{ onClose: () => void; onKeep?: (p: { text: string
   const [mood, setMood] = useState<Mood>('melange');
   const players = playersOrDefault();
   useEffect(() => { if (p) writeLocal(KEY, JSON.stringify({ ...p, at: Date.now() })); }, [p]);
-  const x0 = useRef<number | null>(null);
   const [shown, setShown] = useState(-1); // mission secrète découverte (numéro de carte)
+
+  const next = () => { if (p && p.i < p.cards.length) { setShown(-1); setP({ ...p, i: p.i + 1 }); } };
+  const back = () => { if (p && p.i > 0) { setShown(-1); setP({ ...p, i: p.i - 1 }); } };
+  const tape = useTape(back, next);
 
   const start = () => {
     const plan = PLAN[length][mood];
@@ -140,17 +144,15 @@ export const Soiree: React.FC<{ onClose: () => void; onKeep?: (p: { text: string
 
   const done = p.i >= p.cards.length;
   const missions = p.missions || [];
-  const next = () => { setShown(-1); setP({ ...p, i: p.i + 1 }); };
-  const back = () => { setShown(-1); setP({ ...p, i: p.i - 1 }); };
   if (done) {
     const keep = () => {
       const lines = p.kept.map((t) => `« ${t} »`);
       onKeep?.({ text: `Notre soirée à deux.${lines.length ? `\n\nCe qu'on veut garder :\n${lines.join('\n')}` : ''}`, source_id: 'soiree' });
     };
     return (
-      <Screen tone={CONTEXT.envies} onClose={onClose}>
+      <Screen tone={CONTEXT.envies} onClose={onClose} onBack={back}>
         <Confetti n={34} />
-        <div className="soiree-body">
+        <div className="soiree-body" {...tape}>
           <h2>C'était bien, non ?</h2>
           {p.kept.length > 0 ? (
             <><p className="moment-text">Vos cartes préférées de ce soir :</p><ul className="soiree-kept">{p.kept.map((t) => <li key={t}>{t}</li>)}</ul></>
@@ -182,15 +184,8 @@ export const Soiree: React.FC<{ onClose: () => void; onKeep?: (p: { text: string
   const swap = () => { const [c] = draw(card.chapter, 1, p.cards); if (!c) showNotice('Plus d\'autre carte ici. Gardez-en de nouvelles dans le tri.'); else setP({ ...p, cards: p.cards.map((x, n) => (n === p.i ? c : x)) }); };
   const secs = secondsIn(card.text);
   return (
-    <Screen tone={k.tone} onClose={onClose} at={p.i} n={p.cards.length}>
-      <div className="soiree-body"
-        onTouchStart={(e) => { x0.current = e.touches[0].clientX; }}
-        onTouchEnd={(e) => {
-          const d = x0.current === null ? 0 : e.changedTouches[0].clientX - x0.current;
-          x0.current = null;
-          if (d < -60) next();
-          else if (d > 60 && p.i > 0) back();
-        }}>
+    <Screen tone={k.tone} onClose={onClose} onBack={p.i > 0 ? back : undefined} at={p.i} n={p.cards.length}>
+      <div className="soiree-body" {...tape}>
         <p className="soiree-chapter">{card.chapter}</p>
         <article className="soiree-card" key={card.text}>
           <span className="soiree-kind"><Icon size={18} /> {CARTE_LABELS[card.kind] || 'Question'}</span>
@@ -213,9 +208,10 @@ export const Soiree: React.FC<{ onClose: () => void; onKeep?: (p: { text: string
   );
 };
 
-const Screen: React.FC<{ tone: string; at?: number; n?: number; onClose: () => void; children: React.ReactNode }> = ({ tone, at, n, onClose, children }) => (
+const Screen: React.FC<{ tone: string; at?: number; n?: number; onClose: () => void; onBack?: () => void; children: React.ReactNode }> = ({ tone, at, n, onClose, onBack, children }) => (
   <div className="moment" role="dialog" aria-modal="true" aria-label="Une soirée à deux" style={{ ['--tint' as string]: tone }}>
     <div className="story-top">
+      {onBack && <button className="icon-btn" onClick={onBack} aria-label="Revenir"><ChevronLeft size={24} /></button>}
       {n !== undefined && <div className="story-bars" aria-label={`Carte ${at! + 1} sur ${n}`}>{Array.from({ length: n }, (_, i) => <i key={i} className={i <= at! ? 'on' : ''} />)}</div>}
       <button className="icon-btn" onClick={onClose} aria-label="Fermer"><X size={24} /></button>
     </div>

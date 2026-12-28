@@ -113,7 +113,7 @@ export const RecitView: React.FC<{ memory: Memory; onToggleFavorite: () => void;
             onPointerCancel={() => { startX.current = null; }}
             style={{ touchAction: 'pan-y', minHeight: 80 }}
           >
-            <p key={active} style={{ fontSize: 16, lineHeight: 1.55, margin: 0, whiteSpace: 'pre-wrap', animation: 'fadeIn 0.2s ease-out' }}>{versions[active].text}</p>
+            <p key={active} className="copiable" style={{ fontSize: 16, lineHeight: 1.55, margin: 0, whiteSpace: 'pre-wrap', animation: 'fadeIn 0.2s ease-out' }}>{versions[active].text}</p>
           </div>
           <div style={{ display: 'flex', justifyContent: 'center', gap: 6 }} aria-hidden="true">
             {versions.map((_, i) => (
@@ -128,13 +128,13 @@ export const RecitView: React.FC<{ memory: Memory; onToggleFavorite: () => void;
         <>
           <div className="stack-sm">
             {(voices.length > 0 || memory.title) && <NameChip name={memory.author} />}
-            <p style={{ fontSize: 16, lineHeight: 1.55, margin: 0, whiteSpace: 'pre-wrap' }}>{memory.text}</p>
+            <p className="copiable" style={{ fontSize: 16, lineHeight: 1.55, margin: 0, whiteSpace: 'pre-wrap' }}>{memory.text}</p>
           </div>
 
           {voices.filter((v) => !(editing && v.author === me)).map((v) => (
             <div key={v.author} className="stack-sm divider">
               <NameChip name={v.author} />
-              <p style={{ fontSize: 16, lineHeight: 1.55, margin: 0, whiteSpace: 'pre-wrap' }}>{v.text}</p>
+              <p className="copiable" style={{ fontSize: 16, lineHeight: 1.55, margin: 0, whiteSpace: 'pre-wrap' }}>{v.text}</p>
               {v.author === me && !editing && (
                 <button className="link-btn quiet" style={{ alignSelf: 'flex-start' }} onClick={() => { setDraft(v.text); setEditing(true); }}>Modifier ma version</button>
               )}
@@ -176,12 +176,12 @@ function longPress(fn: () => void) {
   };
 }
 
-/** Photo en grand, plein écran : on glisse pour passer à la suivante, on touche pour fermer. */
+/** Photo en grand, plein écran : on touche à droite pour avancer, à gauche pour revenir (glisser marche aussi). */
 const PhotoZoom: React.FC<{ photos: string[]; index: number; onChange: (i: number) => void; onClose: () => void }> = ({ photos, index, onChange, onClose }) => {
   const startX = useRef<number | null>(null);
   return (
     <div role="dialog" aria-modal="true" aria-label="Photo en grand"
-      onClick={onClose}
+      onClick={photos.length > 1 ? undefined : onClose}
       onPointerDown={(e) => { startX.current = e.clientX; }}
       onPointerUp={(e) => {
         if (startX.current === null) return;
@@ -189,6 +189,9 @@ const PhotoZoom: React.FC<{ photos: string[]; index: number; onChange: (i: numbe
         startX.current = null;
         if (dx < -50 && index < photos.length - 1) { e.stopPropagation(); onChange(index + 1); }
         else if (dx > 50 && index > 0) { e.stopPropagation(); onChange(index - 1); }
+        else if (Math.abs(dx) < 12 && photos.length > 1 && !(e.target as Element).closest('button')) {
+          onChange(Math.max(0, Math.min(photos.length - 1, index + (e.clientX < window.innerWidth * 0.32 ? -1 : 1))));
+        }
       }}
       style={{ position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(0,0,0,0.92)', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'none' }}>
       <img src={photos[index]} alt="" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', WebkitTouchCallout: 'none' } as React.CSSProperties}
