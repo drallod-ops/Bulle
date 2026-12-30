@@ -283,3 +283,39 @@ body[data-theme='soiree'] .codes .x { background: #0B0705; box-shadow: inset 0 0
 .tape { cursor: pointer; }
 .tape-haut { min-height: 100%; }
 .quiz-option.on { box-shadow: inset 0 0 0 2px currentColor; }
+
+/* Pétunia */
+.plante-svg { display: block; overflow: visible; }
+.plante-svg g.x, .plante-svg g.y { fill: none; stroke: var(--context-instants); stroke-width: 2.6; stroke-linecap: round; }
+.plante-svg g.x { stroke: color-mix(in srgb, var(--context-instants) 78%, #1d2a18); }
+.plante-svg .palmes .tige { stroke: #B9A94A; stroke-width: 2; }
+.plante-svg .pot { fill: #6B7043; } .plante-svg .terre { fill: #4B3424; }
+.plante-svg .facette { fill: none; stroke: rgba(255, 253, 248, 0.16); stroke-width: 1.5; }
+.plante-svg .visage { fill: none; stroke: #FFFDF8; stroke-width: 1.8; stroke-linecap: round; }
+.plante-svg.vie .palmes { transform-origin: 60px 84px; animation: palmes 6s ease-in-out infinite; }
+@keyframes palmes { 0%, 100% { transform: rotate(-1.4deg); } 50% { transform: rotate(1.6deg); } }
+@media (prefers-reduced-motion: reduce) { .plante-svg.vie .palmes { animation: none; } }
+.plante-btn { position: relative; width: 52px; height: 52px; margin: -6px 0; padding: 0; border: none; border-radius: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--context-instants) 16%, transparent); }
+.plante-btn i { position: absolute; top: -4px; right: -4px; width: 21px; height: 21px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--context-adeux); color: var(--on-tone); }
+.plante-hero { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 0 6px; border-radius: 28px; background: radial-gradient(circle closest-side at 50% 48%, color-mix(in srgb, var(--context-instants) 26%, transparent), transparent); }
+.plante-hero h2 { margin: 6px 0 0; font-size: 30px; line-height: 1.1; }
+.plante-hero p { margin: 0; font-size: 15px; color: var(--muted); }
+.plante-carte { display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 22px; background: color-mix(in srgb, var(--context-instants) 15%, var(--surface)); }
+.plante-carte h3 { margin: 0; font-size: 24px; line-height: 1.15; }
+.plante-carte p, .plante-ligne p { margin: 0; font-size: 15.5px; line-height: 1.5; }
+.plante-carte .link-btn, .plante-ligne .link-btn { min-height: 44px; }
+.plante-quand { display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 700; color: color-mix(in srgb, var(--context-instants) 80%, var(--ink)); }
+.plante-ligne { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); --tone: var(--context-instants); }
+.plante-ligne > button { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 14px; border: none; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.plante-ligne > div { padding: 2px 14px 14px; }
+.plante-ligne strong { font-size: 16px; } .plante-ligne small { font-size: 14px; color: var(--muted); }
+.plante-photos { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; }
+.plante-photos figure { flex: 0 0 62%; margin: 0; scroll-snap-align: start; }
+.plante-photos img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 18px; display: block; background: var(--paper2); }
+.plante-photos figcaption { margin-top: 6px; font-size: 14px; color: var(--muted); }
+.plante-log { list-style: none; margin: 0; padding: 0; }
+.plante-log li { display: flex; align-items: center; gap: 10px; padding: 9px 2px; font-size: 15px; border-bottom: 1px solid var(--border); }
+.plante-log span { flex: 1; } .plante-log svg { color: var(--context-instants); } .plante-log small { font-size: 14px; color: var(--muted); }
+.plante-fiche { display: flex; gap: 12px; padding: 4px 0; }
+.plante-fiche svg { flex-shrink: 0; margin-top: 2px; color: var(--context-instants); }
+.plante-fiche p { margin: 0; font-size: 15.5px; line-height: 1.5; } .plante-fiche strong { display: block; }

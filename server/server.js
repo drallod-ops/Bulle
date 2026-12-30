@@ -11,6 +11,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { createPush } from './push.js';
+// Absent d'une vieille installation : Bulle marche quand même, sans les rappels de la plante.
+const plante = await import('./plante.js').catch((e) => { console.error('[plante]', e.message); return null; });
 
 const PORT = Number(process.env.PORT || 3000);
 const DATA_DIR = process.env.DATA_DIR || '/data';
@@ -212,7 +214,7 @@ const players = () => {
 };
 const otherOf = (name) => players().find((p) => p !== name);
 // Titre de la notification : le sujet (l'iPhone affiche déjà le nom de l'app).
-const TITLES = { qdj: 'Question du jour', envies: 'Envies', priere: 'Prière', instants: 'Histoire', mots: 'Un petit mot', dessin: 'Dessine, je devine', sofa: 'Bulle' };
+const TITLES = { qdj: 'Question du jour', envies: 'Envies', priere: 'Prière', instants: 'Histoire', mots: 'Un petit mot', dessin: 'Dessine, je devine', plante: 'Pétunia', sofa: 'Bulle' };
 const JEUX = { 'jeu:histoire': 'Histoire à quatre mains', 'jeu:noms-de-code': 'Codename' };
 const titleFor = (go) => (/^(raconter|instant):/.test(String(go || '')) ? 'Histoire' : JEUX[go] || TITLES[go] || 'Bulle');
 const notify = (name, body, go, title) => {
@@ -362,11 +364,11 @@ function eventsFor(op) {
 // Heure de Paris, quel que soit le fuseau du serveur.
 function parisNow() {
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' })
+    new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
       .formatToParts(new Date())
       .map((p) => [p.type, p.value])
   );
-  return { day: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) };
+  return { day: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour), minute: Number(parts.minute) };
 }
 const addDays = (day, n) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 
@@ -420,6 +422,15 @@ async function scheduledTick() {
     } catch (e) {
       console.error('[push] album', e.message);
     }
+  }
+
+  // La plante : à partir de 18 h 30, à vous deux, une notification par jour au plus.
+  if (plante && now.hour * 60 + now.minute >= 18 * 60 + 30 && st.planteCheckedOn !== now.day) {
+    st.planteCheckedOn = now.day;
+    const r = plante.rappel(settingValue, now.day, st.planteNotified || []);
+    if (r) st.planteNotified = [...(st.planteNotified || []), ...r.cles].slice(-100);
+    push.saveState();
+    if (r) who.forEach((name) => notify(name, r.texte, 'plante'));
   }
 
   // Dates clés : la veille, à partir de 19 h.

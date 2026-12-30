@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Palette, HandHeart, MessageCircleHeart, Target, Sparkles, ChevronRight, Heart, PencilLine, Check, PlayCircle, CloudSun, Mail, Image as ImageIcon } from 'lucide-react';
+import { Droplet, Palette, HandHeart, MessageCircleHeart, Target, Sparkles, ChevronRight, Heart, PencilLine, Check, PlayCircle, CloudSun, Mail, Image as ImageIcon } from 'lucide-react';
 import { useMemoryStore } from '../stores/memoryStore';
 import { useBucketStore } from '../stores/bucketStore';
 import { usePrayerStore } from '../stores/prayerStore';
@@ -11,6 +11,8 @@ import { CONTEXT, ThemeName, THEME_LABELS } from '../theme';
 import { getTogetherSince, setTogetherSince, getFunDurationSince } from '../services/togetherSince';
 import { config } from '../services/api';
 import { playersOrDefault } from '../services/settings';
+import { PlanteDessin } from '../components/Plante';
+import { NOM, TACHES, debutPlante, dues } from '../services/plante';
 import { GameIcon } from '../components/GameIcon';
 import { waitingForMe, questionOfDay, dailyAnswers, defiOfWeek, defiDone } from '../services/daily';
 import { stablePick, todayKey } from '../services/time';
@@ -42,6 +44,7 @@ interface HomeProps {
   onMots: () => void;
   onReadMot: (m: Mot) => void;
   onRetro: (prefix: string) => void;
+  onPlante: () => void;
 }
 
 const LATER_KEY = 'bulle_raconter_plus_tard';
@@ -58,7 +61,7 @@ const LAST_SEEN_KEY = 'bulle_last_seen';
 const PENSEE_KEY = 'bulle_pensee_vue';
 const RETRO_KEY = 'bulle_retro_vue';
 const NEW_KEY = 'bulle_nouveautes_vues';
-const NEW_VERSION = 'icones-jeux';
+const NEW_VERSION = 'petunia';
 
 // « Du nouveau » reste affiché le temps d'une visite, même en passant d'un onglet à l'autre.
 // Au-delà d'une demi-heure, c'est une nouvelle visite.
@@ -79,7 +82,7 @@ function greeting(): string {
   return 'On ne dort pas ?';
 }
 
-export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme, onOpenColorEditor, onRaconter, onOpenDrafts, onOpenMemory, onMoment, onJours, onMots, onReadMot, onRetro }) => {
+export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme, onOpenColorEditor, onRaconter, onOpenDrafts, onOpenMemory, onMoment, onJours, onMots, onReadMot, onRetro, onPlante }) => {
   const memories = useMemoryStore((s) => s.memories);
   const drafts = useMemoryStore((s) => s.drafts);
   const album = useAlbum();
@@ -200,6 +203,7 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
     const r = buildRetro(offer.prefix, { memories, envies, prieres: prayers, album: Array.isArray(album) ? album : null }, placeOf);
     return r.chapters >= 2 ? { ...offer, label: r.label, photo: r.photos[0] } : null;
   }, [day, retroSeen, memories, envies, prayers, album, placeOf]);
+  const plante = dues().sort((a) => (a.k === 'eau' ? -1 : 0));
   const countdown = nextKeyDate();
   const [newSeen, setNewSeen] = useState(() => readLocal(NEW_KEY) === NEW_VERSION);
 
@@ -218,6 +222,11 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
             {togetherSince ? `Ensemble depuis ${since}` : 'Depuis quand êtes-vous ensemble ?'}
           </button>
         </div>
+        <div className="row" style={{ alignItems: 'center', gap: 4 }}>
+        <button className="plante-btn" onClick={onPlante} aria-label={plante.length ? `${NOM} : quelque chose à faire` : NOM}>
+          <PlanteDessin size={46} />
+          {(plante.length > 0 || !debutPlante()) && <i>{plante[0]?.k === 'eau' ? <Droplet size={12} fill="currentColor" /> : <Sparkles size={12} />}</i>}
+        </button>
         <button
           className="icon-btn"
           onClick={onCycleTheme}
@@ -229,6 +238,7 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
         >
           <Palette size={20} />
         </button>
+        </div>
       </header>
 
       {unread[0] && (
@@ -280,7 +290,7 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
       {!newSeen && (
         <section className="news">
           <h2 className="section-title">Nouveau dans Bulle</h2>
-          <p className="muted ink">De nouveaux jeux dans À deux, chacun avec son dessin. Chacun sur son téléphone : Codename et une histoire à quatre mains. Ensemble : L'aiguille, la patate chaude et Time's Up, qui remplace Chrono-mots. « Tu préfères » s'appelle maintenant Cozy, et Verset à compléter demande parfois la référence.</p>
+          <p className="muted ink">Pétunia a sa page ! Touche son icône, en haut de l'accueil : Bulle vous dit quand l'arroser, la nourrir ou la rempoter. Et dans le moment du jour, les cartes et les questions, une tape à gauche revient, une tape à droite avance.</p>
           <button className="link-btn" style={{ alignSelf: 'flex-start', padding: '6px 0' }} onClick={() => { writeLocal(NEW_KEY, NEW_VERSION); setNewSeen(true); }}>Compris</button>
         </section>
       )}
@@ -344,6 +354,7 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
 
       <section className="stack-sm">
         <h2 className="section-title">Aussi aujourd'hui</h2>
+        {plante[0] && <TodayCard icon={<PlanteDessin size={34} />} color={CONTEXT.instants} label={NOM} text={plante[0].k === 'eau' ? 'Elle a peut-être soif' : TACHES[plante[0].k].nom} status="Quand vous voulez" onClick={onPlante} />}
         {fillOf(jour) < 1 && <TodayCard icon={<MessageCircleHeart size={18} />} color={CONTEXT.adeux} label="La question du jour" status={qdjStatus}
           text={questionOfDay(day, customQuestions.filter((q) => !q.theme.startsWith('__')).map((q) => q.question))}
           onClick={() => onNavigate('adeux', 'question-du-jour')} />}

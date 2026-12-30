@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Sofa, Image, Users, Sparkles, HandHeart, Camera, X, UserRound, Plus } from 'lucide-react';
+import { Plante } from './components/Plante';
 import { BandeauVersion } from './components/Version';
 import { UndoToast } from './components/Feedback';
 import { QuickAdd } from './components/QuickAdd';
@@ -111,6 +112,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
     applyStoredOverrides();
   }, [theme]);
 
+  const [plante, setPlante] = useState(false);
   const cycleTheme = () => {
     const next = THEME_ORDER[(THEME_ORDER.indexOf(theme) + 1) % THEME_ORDER.length];
     chooseTheme(next);
@@ -167,6 +169,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
     const go = (target: string) => {
       if (target === 'qdj') { setInitialGame('question-du-jour'); setTab('adeux'); }
       else if (target?.startsWith('jeu:')) { setInitialGame(target.slice(4)); setTab('adeux'); refresh().catch(() => undefined); }
+      else if (target === 'plante') { setTab('sofa'); setPlante(true); refresh().catch(() => undefined); }
       else if (target === 'dessin') { setInitialGame('dessine'); setTab('adeux'); refresh().catch(() => undefined); }
       else if (target === 'live') {
         // Invitation à une partie à distance : on rejoint directement.
@@ -394,6 +397,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
             onMots={() => setShowMots(true)}
             onReadMot={setReadingMot}
             onRetro={setRetro}
+            onPlante={() => setPlante(true)}
           />
         )}
         {tab === 'instants' && <InstantsPage key={draftsView} onJours={() => setJours(todayKey().slice(0, 7))} showDrafts={draftsView > 0} onRaconter={(day) => openCreateMemory({ source: 'manual', day })} openId={openMemoryId} onOpened={() => setOpenMemoryId(null)} onCreateClick={() => openCreateMemory()} onEditClick={openEditMemory} />}
@@ -425,6 +429,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
         onRaconter={(day) => { setJours(null); openCreateMemory({ source: 'manual', day }); }} />
       <MotsModal isOpen={showMots} onClose={() => setShowMots(false)} onRead={setReadingMot} />
       <MotReader mot={readingMot} onClose={() => setReadingMot(null)} onReply={() => { setReadingMot(null); setShowMots(true); }} />
+      {plante && <Plante onClose={() => setPlante(false)} />}
       {retro && <Retro prefix={retro} onClose={() => setRetro(null)} />}
 
       {/* Create Memory (Instant) Modal */}
