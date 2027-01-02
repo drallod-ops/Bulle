@@ -53,6 +53,9 @@ export function playersOrDefault(): [string, string] {
   return getPlayers() || ['Joueur 1', 'Joueur 2'];
 }
 
+/** La personne qui fait évoluer Bulle : prénom qui commence par « St », sinon le premier. */
+export const gestionnaire = (players: [string, string]) => players.find((p) => p.toLowerCase().startsWith('st')) || players[0];
+
 export function setPlayers(players: [string, string]) {
   api.upsert('settings', { id: 'players', value: JSON.stringify(players), updated_by: api.config.me() || undefined });
 }

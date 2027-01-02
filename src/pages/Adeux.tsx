@@ -17,7 +17,7 @@ import {
   type SessionResult,
 } from '../services/adeuxContent';
 import { pickRandom, pickFresh, shuffle } from '../services/random';
-import { playersOrDefault } from '../services/settings';
+import { gestionnaire, playersOrDefault } from '../services/settings';
 import { config, refresh, onRefresh, call } from '../services/api';
 import { useAlbum, albumPhotoUrl } from '../services/album';
 import {
@@ -616,7 +616,7 @@ const TriQuestions: React.FC<{ initial?: TriKind }> = ({ initial = 'questions' }
         <button className="link-btn quiet grow" onClick={() => setView('gardees')}>{kind === 'soiree' ? 'Cartes' : t.label} {fem ? 'gardées' : 'gardés'}</button>
         <button className="link-btn quiet grow" onClick={() => setView('ajout')}>+ Ajouter des {t.many}</button>
       </div>
-      <button className="link-btn quiet" onClick={() => copyForClaude()}>Copier pour Claude</button>
+      {me === gestionnaire(playersOrDefault()) && <button className="link-btn quiet" onClick={() => copyForClaude()}>Copier pour Claude</button>}
     </div>
   );
 };

@@ -14,7 +14,7 @@ import { playersOrDefault } from '../services/settings';
 import { PlanteDessin } from '../components/Plante';
 import { NOM, TACHES, debutPlante, dues } from '../services/plante';
 import { GameIcon } from '../components/GameIcon';
-import { waitingForMe, questionOfDay, dailyAnswers, defiOfWeek, defiDone } from '../services/daily';
+import { waitingForMe, dailyAnswers, defiOfWeek, defiDone } from '../services/daily';
 import { stablePick, todayKey } from '../services/time';
 import { useAlbum, albumPhotoUrl, memoryPhotos, daysToTell, useMemoryPlace } from '../services/album';
 import { upcomingKeyDate, nextKeyDate } from '../services/keyDates';
@@ -88,7 +88,6 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
   const album = useAlbum();
   const envies = useBucketStore((s) => s.items);
   const prayers = usePrayerStore((s) => s.topics);
-  const customQuestions = useCustomContentStore((s) => s.questions);
   const customDefis = useCustomContentStore((s) => s.defis);
   useBulleData();
 
@@ -158,9 +157,6 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
   const jeux = jeuxAMoi();
 
   const answers = dailyAnswers();
-  const qdjStatus = answers[me]
-    ? other && answers[other] ? 'Vos deux réponses sont là' : 'Ta réponse est posée'
-    : other && answers[other] ? `${other} a répondu, à toi !` : undefined;
   const late = waitingForMe().length;
   const done = defiDone();
   const defiStatus = Object.values(done).every(Boolean) ? 'Relevé tous les deux' : done[me] ? `Fait pour toi, et ${other} ?` : other && done[other] ? `${other} l'a relevé. Et toi ?` : undefined;
@@ -355,9 +351,6 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
       <section className="stack-sm">
         <h2 className="section-title">Aussi aujourd'hui</h2>
         {plante[0] && <TodayCard icon={<PlanteDessin size={34} />} color={CONTEXT.instants} label={NOM} text={plante[0].k === 'eau' ? 'Elle a peut-être soif' : TACHES[plante[0].k].nom} onClick={onPlante} />}
-        {fillOf(jour) < 1 && <TodayCard icon={<MessageCircleHeart size={18} />} color={CONTEXT.adeux} label="La question du jour" status={qdjStatus}
-          text={questionOfDay(day, customQuestions.filter((q) => !q.theme.startsWith('__')).map((q) => q.question))}
-          onClick={() => onNavigate('adeux', 'question-du-jour')} />}
         {answers[me] && late > 0 && <TodayCard icon={<MessageCircleHeart size={18} />} color={CONTEXT.adeux} label={`${other} a répondu`}
           text={late > 1 ? `${late} questions des jours passés` : "Une question d'un jour passé"} status="Si tu veux y répondre" onClick={() => onNavigate('adeux', 'question-du-jour')} />}
         <TodayCard icon={<Target size={18} />} color={CONTEXT.adeux} label="Le défi de la semaine" status={defiStatus}

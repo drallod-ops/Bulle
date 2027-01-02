@@ -9,7 +9,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import * as api from '../services/api';
 import type { Souvenir } from '../services/api';
 import { useAlbum, albumPhotoUrl, loadAlbum } from '../services/album';
-import { getPlayers } from '../services/settings';
+import { gestionnaire, getPlayers } from '../services/settings';
 import { useMemoryStore } from '../stores/memoryStore';
 import { Button } from './UI';
 
@@ -159,7 +159,7 @@ export const ImportTheCouple: React.FC = () => {
   // « Stiv » va au prénom qui commence par « St », sinon au premier.
   const guess = useMemo(() => {
     if (!players) return null;
-    const stiv = players.find((p) => p.toLowerCase().startsWith('st')) || players[0];
+    const stiv = gestionnaire(players);
     const tee = players.find((p) => p !== stiv)!;
     return swap ? { Stiv: tee, Tee: stiv } : { Stiv: stiv, Tee: tee };
   }, [players, swap]);
