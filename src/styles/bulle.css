@@ -3,7 +3,7 @@
 /* ═══ La bulle ═════════════════════════════════════════════════ */
 .bub-wrap { position: relative; width: var(--s); height: var(--s); margin: 0 auto; }
 body { --shine: 0.85; }
-body[data-theme='soiree'] { --shine: 0.28; }
+body:is([data-theme='soiree'], [data-theme='sousbois']) { --shine: 0.28; }
 .bub {
   position: absolute; inset: 0; border-radius: 50%; overflow: hidden; border: none; padding: 0; font: inherit; color: var(--ink);
   background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--surface) 90%, transparent) 45%, color-mix(in srgb, var(--a) 26%, var(--surface)) 100%);

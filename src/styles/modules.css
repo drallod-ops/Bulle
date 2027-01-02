@@ -150,8 +150,8 @@
 @keyframes souffle { 0%, 100% { transform: scale(0.8); } 50% { transform: scale(1.3); } }
 
 /* Thème soirée : la prière garde un fond profond, lisible et doux la nuit. */
-body[data-theme='soiree'] .pray-screen { background: #4B343E; }
-body[data-theme='soiree'] .pray-actions button:last-child { color: #4B343E !important; }
+body:is([data-theme='soiree'], [data-theme='sousbois']) .pray-screen { background: #4B343E; }
+body:is([data-theme='soiree'], [data-theme='sousbois']) .pray-actions button:last-child { color: #4B343E !important; }
 
 .soiree-photo { width: 100%; max-height: 30dvh; object-fit: cover; border-radius: 18px; }
 
@@ -238,7 +238,7 @@ body[data-theme='soiree'] .pray-actions button:last-child { color: #4B343E !impo
 .codes .x { background: #2A1D16; box-shadow: none; color: #FBF6EE; }
 .codes .trouve { background: var(--context-instants); box-shadow: none; color: var(--on-tone); animation: pop 0.3s ease-out; }
 .codes .fatal { box-shadow: inset 0 0 0 4px var(--context-adeux); }
-body[data-theme='soiree'] .codes .x { background: #0B0705; box-shadow: inset 0 0 0 1.5px #6B5546; }
+body:is([data-theme='soiree'], [data-theme='sousbois']) .codes .x { background: #0B0705; box-shadow: inset 0 0 0 1.5px #6B5546; }
 .codes-legende { display: flex; justify-content: center; gap: 16px; margin: 0; font-size: 14.5px; color: var(--muted); }
 .codes-legende span { display: flex; align-items: center; gap: 6px; }
 .codes-legende i { width: 14px; height: 14px; border-radius: 5px; background: var(--border); }
@@ -337,7 +337,7 @@ p { text-wrap: pretty; }
 /* Petits textes colorés : un peu plus foncés le jour, plus clairs le soir. */
 .link-btn:not(.quiet) { color: color-mix(in srgb, var(--context-adeux) 84%, var(--ink)); }
 .chip-accent, .today-label, .answer-who { color: color-mix(in srgb, var(--tone, var(--context-adeux)) 80%, var(--ink)); }
-body[data-theme='soiree'] .segmented button.on { background: #57443A; }
+body:is([data-theme='soiree'], [data-theme='sousbois']) .segmented button.on { background: color-mix(in srgb, var(--ink) 21%, var(--paper2)); }
 .consigne { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.35; text-align: center; }
 
 /* Les jeux : l'action principale reste en bas, sous le pouce. */
@@ -359,5 +359,5 @@ body[data-theme='soiree'] .segmented button.on { background: #57443A; }
 .sheet button:not(.link-btn, .icon-btn) { min-height: 42px; }
 .quiz-body > .fin { justify-content: center; padding-bottom: 12vh; }
 .pense-btn { color: color-mix(in srgb, var(--context-adeux) 80%, var(--ink)); }
-body[data-theme='soiree'] .retro-card { background: color-mix(in srgb, var(--context-adeux) 66%, #000); }
+body:is([data-theme='soiree'], [data-theme='sousbois']) .retro-card { background: color-mix(in srgb, var(--context-adeux) 66%, #000); }
 @media (max-width: 350px) { .game-grid.duo .game-tile { gap: 8px; padding: 10px 8px; } .game-grid.duo .game-icon { width: 46px; height: 46px; } }

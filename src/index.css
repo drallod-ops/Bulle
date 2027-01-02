@@ -62,6 +62,57 @@ body[data-theme='soiree'] {
   --context-libre: #B5A08C;
 }
 
+/* Bord de mer : sable clair et brume, bleu pétrole, corail, bois flotté. */
+body[data-theme='mer'] {
+  --paper: #E6EEEF;
+  --paper2: #D3E0E2;
+  --surface: #FAFCFB;
+  --ink: #1D2F38;
+  --muted: #50646C;
+  --border: #C0D2D5;
+  --accent: #2A5D72;
+  --accent-ink: #FAFCFB;
+  --rust: #B4432F;
+  --wood1: #D2C8B6;
+  --wood2: #C2B6A1;
+  --wood3: #DCD3C3;
+  --wood-ink: #22313A;
+  --rug1: #CFDDDE;
+  --rug2: #5E8796;
+  --on-tone: #FAFCFB;
+  --context-adeux: #B4432F;
+  --context-envies: #8C6420;
+  --context-priere: #6C5A84;
+  --context-instants: #2E6A7A;
+  --context-libre: #6B7A80;
+}
+
+/* Sous-bois : sombre, vert sapin, miel et terre cuite. */
+body[data-theme='sousbois'] {
+  color-scheme: dark;
+  --paper: #131C17;
+  --paper2: #203027;
+  --surface: #1B2720;
+  --ink: #ECE9D9;
+  --muted: #A6B09D;
+  --border: #35463B;
+  --accent: #D3AC5A;
+  --accent-ink: #131C17;
+  --rust: #E28462;
+  --wood1: #4A3B2A;
+  --wood2: #3D3022;
+  --wood3: #544432;
+  --wood-ink: #ECE9D9;
+  --rug1: #2A3A30;
+  --rug2: #7C6A3C;
+  --on-tone: #131C17;
+  --context-adeux: #E28462;
+  --context-envies: #D3AC5A;
+  --context-priere: #C594A6;
+  --context-instants: #93B884;
+  --context-libre: #A9AE98;
+}
+
 body[data-theme='papier'] {
   --paper: #F7F3EC;
   --paper2: #EDE8DF;

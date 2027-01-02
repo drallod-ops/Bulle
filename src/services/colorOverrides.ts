@@ -46,6 +46,8 @@ export function applyStoredOverrides() {
   });
 
   const currentTheme = (body.getAttribute('data-theme') as ThemeName) || 'papier';
+  // Les couleurs réglées pour un thème ne débordent pas sur le suivant.
+  THEME_VARS.forEach((v) => body.style.removeProperty(cssVarForThemeKey(v)));
   const themeOverrides = overrides.themes[currentTheme];
   if (themeOverrides) {
     Object.entries(themeOverrides).forEach(([key, value]) => {

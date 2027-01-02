@@ -27,9 +27,10 @@ import { pullSharedSettingsToLocal } from './services/settings';
 import { SetupScreen, AccountModal, SyncBadge } from './components/Account';
 import { extractPhotoMetadata, reverseGeocodeCity } from './services/photoService';
 import { BucketItem, PrayerTopic, Memory } from './types';
-import { T, CONTEXT, SOURCE_COLORS, SOURCE_LABELS, ThemeName, THEME_ORDER, applyTheme, chooseTheme, getStoredTheme } from './theme';
+import { T, CONTEXT, SOURCE_COLORS, SOURCE_LABELS, ThemeName, THEME_LABELS, THEME_ORDER, applyTheme, chooseTheme, getStoredTheme } from './theme';
 import { applyStoredOverrides } from './services/colorOverrides';
 import { ImmichPicker } from './components/ImmichPicker';
+import { showNotice } from './stores/undoStore';
 import { todayKey } from './services/time';
 import { LiveInvite } from './components/LiveInvite';
 import { OfflineBanner } from './components/OfflineBanner';
@@ -117,6 +118,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
     const next = THEME_ORDER[(THEME_ORDER.indexOf(theme) + 1) % THEME_ORDER.length];
     chooseTheme(next);
     setTheme(next);
+    showNotice(`Thème : ${THEME_LABELS[next]}`, undefined, undefined, 1800);
   };
 
   // Stores

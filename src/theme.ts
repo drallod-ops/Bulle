@@ -38,12 +38,14 @@ export const DEFAULT_CONTEXT_COLORS = {
 };
 export const DEFAULT_RADIUS = { radius: 18, radiusMd: 14, radiusSm: 999 };
 
-export type ThemeName = 'salon' | 'soiree' | 'papier';
-export const THEME_ORDER: ThemeName[] = ['salon', 'soiree', 'papier'];
+export type ThemeName = 'salon' | 'mer' | 'papier' | 'soiree' | 'sousbois';
+export const THEME_ORDER: ThemeName[] = ['salon', 'mer', 'papier', 'soiree', 'sousbois'];
 export const THEME_LABELS: Record<ThemeName, string> = {
   salon: 'Salon',
   soiree: 'Soirée',
   papier: 'Papier',
+  mer: 'Bord de mer',
+  sousbois: 'Sous-bois',
 };
 
 // Palette de base par thème (valeurs par défaut, définies aussi dans
@@ -55,6 +57,8 @@ export const DEFAULT_THEME_PALETTES: Record<ThemeName, Record<ThemeVar, string>>
   salon: { paper: '#F3EADC', paper2: '#E9DCC7', surface: '#FBF6EE', ink: '#33241B', muted: '#73604F', border: '#DECDB3', accent: '#3F5E47' },
   soiree: { paper: '#211813', paper2: '#2D221B', surface: '#2A2019', ink: '#F2E7D8', muted: '#B8A08A', border: '#45362B', accent: '#7FA588' },
   papier: { paper: '#F7F3EC', paper2: '#EDE8DF', surface: '#FFFFFF', ink: '#2E2B27', muted: '#736C61', border: '#E4DED2', accent: '#5C7A64' },
+  mer: { paper: '#E6EEEF', paper2: '#D3E0E2', surface: '#FAFCFB', ink: '#1D2F38', muted: '#50646C', border: '#C0D2D5', accent: '#2A5D72' },
+  sousbois: { paper: '#131C17', paper2: '#203027', surface: '#1B2720', ink: '#ECE9D9', muted: '#A6B09D', border: '#35463B', accent: '#D3AC5A' },
 };
 
 // Couleur automatique d'un instant selon ce à quoi il est lié — jamais

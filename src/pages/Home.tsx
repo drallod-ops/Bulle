@@ -286,7 +286,7 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
       {!newSeen && (
         <section className="news">
           <h2 className="section-title">Nouveau dans Bulle</h2>
-          <p className="muted ink">Bulle se lit et se touche plus facilement : textes plus grands, boutons plus larges. Les jeux s'ouvrent en grand et directement (les règles sont sous le « ? »), et une partie en cours ne se ferme plus par erreur.</p>
+          <p className="muted ink">Bulle se lit et se touche plus facilement : textes plus grands, boutons plus larges. Les jeux s'ouvrent en grand et directement (les règles sont sous le « ? »), et une partie en cours ne se ferme plus par erreur. Et deux nouveaux thèmes sous la palette : Bord de mer et Sous-bois.</p>
           <button className="link-btn" style={{ alignSelf: 'flex-start', padding: '6px 0' }} onClick={() => { writeLocal(NEW_KEY, NEW_VERSION); setNewSeen(true); }}>Compris</button>
         </section>
       )}
