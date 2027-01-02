@@ -39,7 +39,7 @@ button.bub:active { scale: 0.96; }
 
 .bub-skies { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10%; }
 .bub-sky { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 36%; }
-.bub-sky small { font-size: 13px; font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bub-sky small { font-size: 14px; font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bub-ico { width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--surface) 78%, transparent); color: var(--ink); }
 .bub-sky:not(.none) .bub-ico { animation: pop 0.45s ease-out; }
 .bub-sky.none .bub-ico { border: 2px dashed color-mix(in srgb, var(--muted) 55%, transparent); color: var(--muted); font-size: 20px; font-weight: 700; }
@@ -72,7 +72,7 @@ button.bub:active { scale: 0.96; }
 .gestes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .gestes button {
   display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 11px 4px 10px; cursor: pointer;
-  background: var(--paper); border: none; border-radius: var(--radius-md); font: inherit; font-size: 13.5px; font-weight: 600; color: var(--ink);
+  background: var(--paper); border: none; border-radius: var(--radius-md); font: inherit; font-size: 14.5px; font-weight: 600; color: var(--ink);
 }
 .gestes button:active { scale: 0.97; }
 .gestes svg { color: var(--context-adeux); }
@@ -89,7 +89,7 @@ button.bub:active { scale: 0.96; }
 
 .mini {
   position: relative; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center;
-  font-size: 13px; font-weight: 600; color: var(--muted); border: 1.5px dashed var(--border);
+  font-size: 14px; font-weight: 600; color: var(--muted); border: 1.5px dashed var(--border);
 }
 .mini img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .mini-n { position: relative; font-variant-numeric: tabular-nums; }
@@ -112,7 +112,7 @@ button.bub:active { scale: 0.96; }
   background: none; border: none; padding: 4px 2px;
 }
 .pensee svg { animation: beat 1.8s ease-in-out infinite; }
-.pensee small { font-weight: 500; color: var(--muted); font-size: 13px; }
+.pensee small { font-weight: 500; color: var(--muted); font-size: 14px; }
 
 .retro-card {
   position: relative; display: flex; align-items: center; gap: 14px; width: 100%; overflow: hidden; text-align: left; cursor: pointer; font: inherit;
@@ -164,8 +164,8 @@ button.bub:active { scale: 0.96; }
 .mine .mot-bubble { border-radius: 18px 18px 5px 18px; background: color-mix(in srgb, var(--context-adeux) 17%, var(--surface)); }
 .mot-bubble.sealed { cursor: pointer; font-weight: 700; color: var(--context-adeux); border: 1.5px dashed var(--context-adeux); background: none; }
 .mot-react { position: absolute; right: -8px; bottom: -8px; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--context-adeux); color: var(--on-tone); border: 2px solid var(--paper); }
-.mot-meta { display: flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--muted); padding: 0 4px; }
-.mot-meta .link-btn { padding: 4px 6px; font-size: 12.5px; text-decoration: underline; }
+.mot-meta { display: flex; align-items: center; gap: 4px; font-size: 14px; color: var(--muted); padding: 0 4px; }
+.mot-meta .link-btn { padding: 4px 6px; font-size: 14px; text-decoration: underline; }
 
 .mot-screen { position: fixed; inset: 0; z-index: 1100; display: flex; align-items: center; justify-content: center; padding: 24px; color: var(--ink); background: color-mix(in srgb, var(--rust) 20%, var(--paper)); animation: rise 0.28s ease-out; }
 .mot-close { position: absolute; right: 14px; top: calc(12px + env(safe-area-inset-top)); color: var(--ink); padding: 8px; }
@@ -178,7 +178,7 @@ button.bub:active { scale: 0.96; }
 .mot-letter > p.long { font-size: 19px; line-height: 1.45; }
 .mot-sign { align-self: flex-end; font-weight: 700; color: var(--context-adeux); }
 .mot-reacts { display: flex; gap: 8px; margin-top: 8px; }
-.mot-reacts button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border-radius: var(--radius-md); border: none; background: var(--paper2); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.mot-reacts button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border-radius: var(--radius-md); border: none; background: var(--paper2); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .mot-reacts .on { background: var(--context-adeux); color: var(--on-tone); }
 .mot-reacts .on svg { animation: pop 0.35s ease-out; }
 
@@ -187,7 +187,7 @@ button.bub:active { scale: 0.96; }
 .cal-head .icon-btn { padding: 10px; color: var(--ink); }
 .cal-head .icon-btn:disabled { opacity: 0.25; }
 .cal { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 8px; justify-items: center; }
-.cal-d { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.cal-d { font-size: 14px; font-weight: 700; color: var(--muted); }
 .cal-cell { background: none; border: none; padding: 1px; cursor: pointer; font: inherit; }
 .cal-cell:disabled { opacity: 0.35; cursor: default; }
 .cal-cell .mini:not(.sky):not(.photo):not(.some) { border-color: transparent; }
@@ -238,7 +238,7 @@ button.bub:active { scale: 0.96; }
 /* ═══ Finitions communes ═══════════════════════════════════════ */
 .nav-pill { position: relative; }
 .nav-dot { position: absolute; top: 2px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--rust); box-shadow: 0 0 0 2px var(--wood1); }
-.segmented.four button { font-size: 13.5px; padding: 9px 2px; }
+.segmented.four button { font-size: 14.5px; padding: 9px 2px; }
 .sheet-back { animation: fade 0.2s ease-out; }
 .sheet { animation: sheet-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1); }
 @keyframes sheet-in { from { transform: translateY(60px); } to { transform: none; } }

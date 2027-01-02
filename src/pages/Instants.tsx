@@ -198,7 +198,7 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <label className="chercher">
           <Search size={16} />
-          <input type="search" placeholder="Un mot, un lieu, un prénom…" value={searchTerm} onChange={(e) => { setSearchTerm(e.target.value); setTopMode('bibliotheque'); }} />
+          <input type="search" placeholder="Un mot, un lieu…" value={searchTerm} onChange={(e) => { setSearchTerm(e.target.value); setTopMode('bibliotheque'); }} />
         </label>
         <button className="icon-btn" onClick={onJours} aria-label="Nos jours, le calendrier" title="Nos jours" style={{ color: CONTEXT.instants }}><CalendarHeart size={23} /></button>
         <button
@@ -206,8 +206,8 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
           title="Créer un instant"
           aria-label="Créer un instant"
           style={{
-            width: 36, height: 36, borderRadius: '50%', border: 'none',
-            background: CONTEXT.instants, color: '#fff', cursor: 'pointer',
+            width: 44, height: 44, borderRadius: '50%', border: 'none',
+            background: CONTEXT.instants, color: 'var(--on-tone)', cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
           }}
         >
@@ -238,9 +238,9 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
             >
               <History size={20} color={CONTEXT.instants} style={{ flexShrink: 0 }} />
               <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <span style={{ fontSize: 13, fontWeight: 700, color: CONTEXT.instants }}>{anniversary[0].label}</span>
+                <span style={{ fontSize: 14, fontWeight: 700, color: CONTEXT.instants }}>{anniversary[0].label}</span>
                 <span style={{ fontSize: 15, lineHeight: 1.35 }}>{anniversary[0].m.title || clip(anniversary[0].m.text, 90)}</span>
-                {anniversary.length > 1 && <span style={{ fontSize: 13, color: T.muted }}>Et {anniversary.length - 1} autre{anniversary.length > 2 ? 's' : ''} ce jour-là</span>}
+                {anniversary.length > 1 && <span style={{ fontSize: 14, color: T.muted }}>Et {anniversary.length - 1} autre{anniversary.length > 2 ? 's' : ''} ce jour-là</span>}
               </span>
               {memoryPhotos(anniversary[0].m)[0] && <img src={memoryPhotos(anniversary[0].m)[0]} alt="" style={{ width: 52, height: 52, borderRadius: 10, objectFit: 'cover', flexShrink: 0 }} />}
             </button>
@@ -260,19 +260,19 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
 
           <div style={{ display: 'flex', gap: 6, justifyContent: 'space-between' }}>
             <div style={{ display: 'flex', gap: 6 }}>
-              <ModeButton active={viewMode === 'recents'} icon={<Clock size={14} />} label="Plus récents" onClick={() => setViewMode('recents')} />
+              <ModeButton active={viewMode === 'recents'} icon={<Clock size={14} />} label="Récents" onClick={() => setViewMode('recents')} />
               <ModeButton active={viewMode === 'chrono'} icon={chronoDesc && viewMode === 'chrono' ? <ArrowUp size={14} /> : <CalendarDays size={14} />}
-                label={viewMode === 'chrono' && chronoDesc ? 'Jusqu’au début' : 'Depuis le début'}
+                label={viewMode === 'chrono' && chronoDesc ? 'Vers le passé' : 'Du début'}
                 onClick={() => (viewMode === 'chrono' ? setChronoDesc((d) => !d) : setViewMode('chrono'))} />
             </div>
             <button
               onClick={() => setShowFilters(true)}
               style={{
-                display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 20,
+                display: 'flex', alignItems: 'center', gap: 5, minHeight: 42, padding: '6px 12px', borderRadius: 21,
                 border: `1px solid ${activeFilterCount > 0 ? CONTEXT.instants : T.border}`,
                 background: activeFilterCount > 0 ? CONTEXT.instants : 'transparent',
-                color: activeFilterCount > 0 ? '#fff' : T.muted,
-                fontSize: 13, fontFamily: T.font, fontWeight: 600, cursor: 'pointer',
+                color: activeFilterCount > 0 ? 'var(--on-tone)' : T.muted,
+                fontSize: 14, fontFamily: T.font, fontWeight: 600, cursor: 'pointer',
               }}
             >
               <SlidersHorizontal size={13} />
@@ -294,43 +294,7 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
               {viewMode === 'chrono' && monthOf(memory) !== (idx > 0 ? monthOf(filtered[idx - 1]) : '') && (
                 <MonthHeader month={monthOf(memory)} items={filtered.filter((m) => monthOf(m) === monthOf(memory))} onOpen={setSelectedMemory} />
               )}
-              {isRecit(memory) ? (
-                <RecitCard key={memory.id} memory={memory} onOpen={() => setSelectedMemory(memory)} onActions={() => setActionMemory(memory)} />
-              ) : (
-              <Card
-                key={memory.id}
-                onClick={() => setSelectedMemory(memory)}
-                onContextMenu={(e) => { e.preventDefault(); setActionMemory(memory); }}
-                style={{ cursor: 'pointer', borderLeft: `4px solid ${SOURCE_COLORS[memory.source]}` }}
-              >
-                <LongPressWrapper onLongPress={() => setActionMemory(memory)}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    {memoryPhotos(memory)[0] && (
-                      <img src={memoryPhotos(memory)[0]} alt="" style={{ width: 48, height: 48, borderRadius: 10, objectFit: 'cover', marginRight: 12, flexShrink: 0 }} />
-                    )}
-                    <div style={{ flex: 1 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4, flexWrap: 'wrap' }}>
-                        <span style={{ width: 6, height: 6, borderRadius: '50%', background: SOURCE_COLORS[memory.source], flexShrink: 0 }} />
-                        <p style={{ fontSize: 13, color: T.muted, margin: 0 }}>
-                          {new Date(memory.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
-                        </p>
-                        {memory.source !== 'manual' && (
-                          <span style={{ fontSize: 13, color: SOURCE_COLORS[memory.source], background: `${SOURCE_COLORS[memory.source]}1A`, borderRadius: 20, padding: '2px 8px', fontWeight: 600 }}>
-                            {SOURCE_LINK_LABELS[memory.source]}
-                          </span>
-                        )}
-                      </div>
-                      <p style={{ margin: 0, fontSize: 14, fontWeight: 500, lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{memory.text}</p>
-                    </div>
-                    {memory.favorite && (
-                      <div style={{ marginLeft: 12, flexShrink: 0 }}>
-                        <Star size={14} fill={CONTEXT.envies} color={CONTEXT.envies} />
-                      </div>
-                    )}
-                  </div>
-                </LongPressWrapper>
-              </Card>
-              )}
+              <RecitCard memory={memory} onOpen={() => setSelectedMemory(memory)} onActions={() => setActionMemory(memory)} />
               </React.Fragment>
             ))}
           </div>
@@ -345,7 +309,7 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
 
       <button
         onClick={openTrash}
-        style={{ background: 'none', border: 'none', color: T.muted, fontSize: 13, fontFamily: T.font, cursor: 'pointer', padding: '4px 0' }}
+        style={{ background: 'none', border: 'none', color: T.muted, fontSize: 14, fontFamily: T.font, cursor: 'pointer', minHeight: 44 }}
       >
         <Trash2 size={12} style={{ marginRight: 4, verticalAlign: 'middle' }} />
         Corbeille
@@ -437,13 +401,13 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
 
       <Modal isOpen={showTrash} onClose={() => setShowTrash(false)} title="Corbeille">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <p style={{ fontSize: 13, color: T.muted, margin: 0 }}>
+          <p style={{ fontSize: 14, color: T.muted, margin: 0 }}>
             Les instants supprimés restent ici 30 jours avant suppression définitive.
           </p>
-          {trashed.length === 0 && <p style={{ fontSize: 13, color: T.muted }}>La corbeille est vide.</p>}
+          {trashed.length === 0 && <p style={{ fontSize: 14, color: T.muted }}>La corbeille est vide.</p>}
           {trashed.map((m) => (
             <Card key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 10, opacity: 0.75 }}>
-              <p style={{ flex: 1, fontSize: 13, margin: 0 }}>{m.text}</p>
+              <p style={{ flex: 1, fontSize: 14, margin: 0 }}>{m.text}</p>
               <button onClick={() => restore(m.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4 }} title="Restaurer">
                 <Undo2 size={16} color={T.sage} />
               </button>
@@ -481,7 +445,7 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
       <Modal isOpen={showFilters} onClose={() => setShowFilters(false)} title="Filtres">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           <div>
-            <p style={{ fontSize: 13, color: T.muted, margin: '0 0 8px 0' }}>Catégorie</p>
+            <p style={{ fontSize: 14, color: T.muted, margin: '0 0 8px 0' }}>Catégorie</p>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {FILTERS.map((f) => (
                 <Button key={f.id} size="sm" variant={sourceFilter === f.id ? 'primary' : 'ghost'} onClick={() => setSourceFilter(f.id)}>
@@ -493,7 +457,7 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
 
           {collections.length > 0 && (
             <div>
-              <p style={{ fontSize: 13, color: T.muted, margin: '0 0 8px 0' }}>Collection</p>
+              <p style={{ fontSize: 14, color: T.muted, margin: '0 0 8px 0' }}>Collection</p>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <Button size="sm" variant={!collectionFilter ? 'primary' : 'ghost'} onClick={() => setCollectionFilter(null)}>
                   Toutes
@@ -509,7 +473,7 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
 
           {locations.length > 0 && (
             <div>
-              <p style={{ fontSize: 13, color: T.muted, margin: '0 0 8px 0' }}>Lieu</p>
+              <p style={{ fontSize: 14, color: T.muted, margin: '0 0 8px 0' }}>Lieu</p>
               <select
                 value={locationFilter}
                 onChange={(e) => setLocationFilter(e.target.value)}
@@ -527,20 +491,20 @@ export const InstantsPage: React.FC<InstantsPageProps> = ({ onCreateClick, onEdi
           )}
 
           <div>
-            <p style={{ fontSize: 13, color: T.muted, margin: '0 0 8px 0' }}>Période</p>
+            <p style={{ fontSize: 14, color: T.muted, margin: '0 0 8px 0' }}>Période</p>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               <input
                 type="date"
                 value={dateFrom}
                 onChange={(e) => setDateFrom(e.target.value)}
-                style={{ flex: 1, border: `1px solid ${T.border}`, borderRadius: T.radiusMd, padding: '10px 12px', fontFamily: T.font, fontSize: 13, color: T.ink, background: T.surface }}
+                style={{ flex: 1, border: `1px solid ${T.border}`, borderRadius: T.radiusMd, padding: '10px 12px', fontFamily: T.font, fontSize: 14, color: T.ink, background: T.surface }}
               />
-              <span style={{ color: T.muted, fontSize: 13 }}>à</span>
+              <span style={{ color: T.muted, fontSize: 14 }}>à</span>
               <input
                 type="date"
                 value={dateTo}
                 onChange={(e) => setDateTo(e.target.value)}
-                style={{ flex: 1, border: `1px solid ${T.border}`, borderRadius: T.radiusMd, padding: '10px 12px', fontFamily: T.font, fontSize: 13, color: T.ink, background: T.surface }}
+                style={{ flex: 1, border: `1px solid ${T.border}`, borderRadius: T.radiusMd, padding: '10px 12px', fontFamily: T.font, fontSize: 14, color: T.ink, background: T.surface }}
               />
             </div>
           </div>
@@ -582,10 +546,10 @@ const ModeButton: React.FC<{ active: boolean; icon: React.ReactNode; label: stri
   <button
     onClick={onClick}
     style={{
-      display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 20,
+      display: 'flex', alignItems: 'center', gap: 6, minHeight: 42, padding: '6px 12px', borderRadius: 21,
       border: `1px solid ${active ? CONTEXT.instants : T.border}`,
       background: active ? CONTEXT.instants : 'transparent',
-      color: active ? '#fff' : T.muted, fontSize: 13, fontFamily: T.font, fontWeight: 600, cursor: 'pointer',
+      color: active ? 'var(--on-tone)' : T.muted, fontSize: 14, fontFamily: T.font, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap',
     }}
   >
     {icon}
@@ -635,28 +599,29 @@ const RecitCard: React.FC<{ memory: Memory; onOpen: () => void; onActions: () =>
           <div style={{ position: 'relative', flexShrink: 0, width: 76, height: 76, borderRadius: 10, overflow: 'hidden', background: T.paper2 }}>
             <img src={photos[0]} alt="" loading="lazy" onError={hideBroken} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
             {photos.length > 1 && (
-              <span style={{ position: 'absolute', right: 4, bottom: 4, background: 'rgba(51,36,27,0.65)', color: '#FBF6EE', fontSize: 11, fontWeight: 700, borderRadius: 8, padding: '1px 6px' }}>
+              <span style={{ position: 'absolute', right: 4, bottom: 4, background: 'rgba(51,36,27,0.65)', color: '#FBF6EE', fontSize: 12, fontWeight: 700, borderRadius: 8, padding: '1px 6px' }}>
                 {photos.length}
               </span>
             )}
           </div>
         )}
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-          <p style={{ fontSize: 12, color: T.muted, margin: 0 }}>
+          <p style={{ fontSize: 13, color: T.muted, margin: 0 }}>
             {new Date(memory.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
             {memory.location ? ` · ${memory.location}` : ''}
             {memory.favorite && <Star size={12} fill={CONTEXT.envies} color={CONTEXT.envies} style={{ verticalAlign: -1, marginLeft: 6 }} />}
             <EmoSigns id={memory.id} />
           </p>
-          {memory.title && <p style={{ fontFamily: T.display, fontSize: 16, fontWeight: 700, margin: 0, lineHeight: 1.2 }}>{memory.title}</p>}
+          {memory.title && <p style={{ fontFamily: T.display, fontSize: 17, fontWeight: 700, margin: 0, lineHeight: 1.2 }}>{memory.title}</p>}
           <p style={{
-            margin: 0, fontSize: 14, lineHeight: 1.35, color: T.ink,
-            display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
+            margin: 0, fontSize: 15, lineHeight: 1.4, color: T.ink,
+            display: '-webkit-box', WebkitLineClamp: memory.title ? 2 : 3, WebkitBoxOrient: 'vertical', overflow: 'hidden',
           }}>{memory.text}</p>
-          {authors.length > 0 && (
+          {(authors.length > 0 || memory.source !== 'manual') && (
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 2, flexWrap: 'wrap' }}>
               {authors.map((a) => <NameChip key={a} name={a} />)}
-              {authors.length > 1 && <span style={{ fontSize: 12, color: T.muted }}>{authors.length} versions</span>}
+              {authors.length > 1 && <span style={{ fontSize: 13, color: T.muted }}>{authors.length} versions</span>}
+              {memory.source !== 'manual' && <span style={{ fontSize: 13, color: T.muted }}>{SOURCE_LINK_LABELS[memory.source]}</span>}
             </div>
           )}
         </div>
@@ -669,7 +634,7 @@ const RecitCard: React.FC<{ memory: Memory; onOpen: () => void; onActions: () =>
 /** Liste des journées à raconter (photos de l'album, pas encore de récit). */
 const ToTellList: React.FC<{ days: { day: string; photos: { id: string }[] }[]; onRaconter: (day: string) => void }> = ({ days, onRaconter }) => (
   <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-    <p style={{ fontSize: 13, color: T.muted, margin: 0 }}>Les journées de l'album TS avec plusieurs photos, pas encore racontées.</p>
+    <p style={{ fontSize: 14, color: T.muted, margin: 0 }}>Les journées de l'album TS avec plusieurs photos, pas encore racontées.</p>
     {days.map(({ day, photos }) => (
       <Card key={day} onClick={() => onRaconter(day)} style={{ cursor: 'pointer', padding: 10, display: 'flex', gap: 10, alignItems: 'center' }}>
         <div style={{ display: 'flex', gap: 3, flexShrink: 0 }}>
@@ -681,7 +646,7 @@ const ToTellList: React.FC<{ days: { day: string; photos: { id: string }[] }[]; 
           <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: T.ink }}>
             {new Date(`${day}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
           </p>
-          <p style={{ margin: 0, fontSize: 13, color: T.muted }}>{photos.length} photos · Raconter</p>
+          <p style={{ margin: 0, fontSize: 14, color: T.muted }}>{photos.length} photos · Raconter</p>
         </div>
         <ChevronRight size={18} color={T.muted} />
       </Card>
@@ -698,7 +663,7 @@ const MonthHeader: React.FC<{ month: string; items: Memory[]; onOpen: (m: Memory
   const withPhoto = items.filter((m) => memoryPhotos(m)[0]).slice(0, 12);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 6 }}>
-      <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: T.muted, textTransform: 'capitalize', letterSpacing: 0.2 }}>
+      <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: T.muted, textTransform: 'capitalize', letterSpacing: 0.2 }}>
         {label} <span style={{ fontWeight: 500 }}>· {items.length}</span>
       </p>
       {withPhoto.length > 1 && (

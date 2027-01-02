@@ -6,7 +6,8 @@ import { Ecran, primary, type KeepFn } from './Ecran';
 import { CHRONO_CATEGORIES, PERSONNAGES } from '../services/adeuxContent';
 import { addPerso, listPerso, removePerso } from '../services/parties';
 import { useCustomContentStore } from '../stores/customContentStore';
-import { useBulleData } from '../services/bulle';
+import { readLocal, useBulleData, writeLocal } from '../services/bulle';
+import { useEcranAllume } from '../services/ecranAllume';
 import { playersOrDefault } from '../services/settings';
 import { pickFresh } from '../services/random';
 import { CONTEXT } from '../theme';
@@ -32,6 +33,16 @@ const THEMES: { titre: string; liste: { id: string; nom: string; mots: string[] 
   { titre: 'Des mots', liste: Object.entries(CHRONO_CATEGORIES).map(([nom, mots]) => ({ id: `m:${nom}`, nom, mots })) },
 ];
 const MODES = [{ id: 'front', nom: 'Sur le front' }, { id: 'main', nom: 'En main' }] as const;
+
+/** Les réglages de la dernière partie, gardés sur ce téléphone. */
+const REGLAGES = 'bulle_timesup';
+function derniers(): { mode: 'front' | 'main'; cats: string[]; duree: number } {
+  let r: { mode?: string; cats?: unknown; duree?: number } = {};
+  try { r = JSON.parse(readLocal(REGLAGES) || '{}') || {}; } catch { /* réglages de départ */ }
+  const connus = THEMES.flatMap((g) => g.liste.map((c) => c.id));
+  const cats = (Array.isArray(r.cats) ? r.cats : []).filter((c): c is string => connus.includes(c) || (c === A_NOUS && listPerso().length > 0));
+  return { mode: r.mode === 'main' ? 'main' : 'front', cats: cats.length ? cats : [THEMES[0].liste[0].id], duree: DUREES.includes(r.duree as number) ? r.duree as number : 60 };
+}
 
 type Phase = 'reglages' | 'pose' | 'compte' | 'jeu' | 'bilan' | 'fin';
 interface Carte { t: string; ok: boolean }
@@ -59,11 +70,12 @@ export const QuiSuisJe: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({ 
     ...gens.map((p) => ({ id: p.id, t: p.t, retirer: () => { removePerso(p.id); } })),
     ...questions.filter((q) => q.theme === '__mot').map((q) => ({ id: q.id, t: q.question, retirer: () => { deleteQuestion(q.id); } })),
   ];
-  const [mode, setMode] = useState<'front' | 'main'>('front');
+  const [avant] = useState(derniers);
+  const [mode, setMode] = useState(avant.mode);
   const enMain = mode === 'main';
   const [phase, setPhase] = useState<Phase>('reglages');
-  const [cats, setCats] = useState<string[]>([THEMES[0].liste[0].id]);
-  const [duree, setDuree] = useState(60);
+  const [cats, setCats] = useState(avant.cats);
+  const [duree, setDuree] = useState(avant.duree);
   const [who, setWho] = useState(0);
   const [scores, setScores] = useState<Record<string, number>>({ [players[0]]: 0, [players[1]]: 0 });
   const [played, setPlayed] = useState(0);
@@ -177,15 +189,8 @@ export const QuiSuisJe: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({ 
     return () => clearTimeout(id);
   }, [manuel, flash]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // L'écran ne s'éteint pas pendant qu'il est sur le front.
-  useEffect(() => {
-    if (!enJeu) return;
-    let lock: { release: () => Promise<void> } | null = null;
-    let fini = false;
-    (navigator as unknown as { wakeLock?: { request: (t: string) => Promise<{ release: () => Promise<void> }> } }).wakeLock?.request('screen')
-      .then((l) => { if (fini) l.release().catch(() => undefined); else lock = l; }).catch(() => undefined);
-    return () => { fini = true; lock?.release().catch(() => undefined); };
-  }, [enJeu]);
+  useEcranAllume(enJeu);
+  useEffect(() => { writeLocal(REGLAGES, JSON.stringify({ mode, cats, duree })); }, [mode, cats, duree]);
 
   useEffect(() => {
     if (phase !== 'compte') return;
@@ -279,7 +284,7 @@ export const QuiSuisJe: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({ 
 
   if (phase === 'bilan') {
     return (
-      <Ecran title="Time's Up" onBack={() => setPhase('reglages')} k="bilan">
+      <Ecran title="Time's Up" onBack={() => valider(false)} k="bilan">
         <div className="stack">
           {bons > 0 && <Confetti />}
           <p className="fin-title">{bons ? `${bons} trouvé${bons > 1 ? 's' : ''} pour ${guesser}` : 'Rien trouvé, mais quel spectacle'}</p>
@@ -295,8 +300,10 @@ export const QuiSuisJe: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({ 
               </div>
             </>
           )}
-          <Button full size="lg" style={primary} onClick={() => valider(false)}>Au tour de {helper}</Button>
-          {played % 2 === 1 && <button className="link-btn quiet" onClick={() => valider(true)}>Terminer la partie</button>}
+          <div className="bas">
+            {played % 2 === 1 && <button className="link-btn quiet" onClick={() => valider(true)}>Terminer la partie</button>}
+            <Button full size="lg" style={primary} onClick={() => valider(false)}>Au tour de {helper}</Button>
+          </div>
         </div>
       </Ecran>
     );
@@ -305,7 +312,7 @@ export const QuiSuisJe: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({ 
   const basculer = (c: string) => { if (c === A_NOUS && !perso.length) { setAjout(true); return; } setCats(cats.includes(c) ? cats.filter((x) => x !== c) : [...cats, c]); };
   const ajouter = () => { if (!nom.trim()) return; addPerso(nom); setNom(''); if (!cats.includes(A_NOUS)) setCats([...cats, A_NOUS]); };
   return (
-    <Ecran title="Time's Up" onBack={onClose} k="reglages">
+    <Ecran title="Time's Up" onBack={onClose} enCours={played > 0} k="reglages">
       <div className="stack">
         {played > 0 && <div className="score-strip">{players.map((n) => <div key={n} className="score-cell"><span className="name">{n}</span><span className="pts">{scores[n]}</span></div>)}</div>}
         <p className="soiree-label" style={{ margin: 0 }}>Le téléphone, on le tient comment ?</p>
@@ -339,7 +346,7 @@ export const QuiSuisJe: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({ 
           <span><ArrowUp size={20} /><b>Vers le haut</b>trouvé</span>
           <span><ArrowDown size={20} /><b>Vers le bas</b>on passe</span>
         </div>}
-        <Button full size="lg" disabled={!pool.length} style={pool.length ? primary : undefined} onClick={lancer}>C'est parti, {guesser}</Button>
+        <div className="bas"><Button full size="lg" disabled={!pool.length} style={pool.length ? primary : undefined} onClick={lancer}>{pool.length ? `C'est parti, ${guesser}` : 'Choisis au moins un thème'}</Button></div>
       </div>
     </Ecran>
   );

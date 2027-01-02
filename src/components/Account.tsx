@@ -197,7 +197,7 @@ const KeyDatesEditor: React.FC = () => {
         <div key={`${d.date}-${d.label}`} className="row" style={{ justifyContent: 'space-between' }}>
           <span><strong>{d.label}</strong> <span className="muted small">{formatDate(d.date)}</span></span>
           {d.label === 'Ensemble' ? (
-            <span className="muted small">depuis le Sofa</span>
+            <span className="muted small">depuis l'accueil</span>
           ) : (
             <button className="icon-btn" aria-label={`Retirer ${d.label}`} onClick={() => update(list.filter((x) => x !== d))}><X size={16} /></button>
           )}

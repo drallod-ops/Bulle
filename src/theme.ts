@@ -30,9 +30,9 @@ export const CONTEXT = {
 // Valeurs par défaut (utilisées par l'éditeur de couleurs pour l'état
 // initial et le bouton "Réinitialiser").
 export const DEFAULT_CONTEXT_COLORS = {
-  adeux: '#C4532F',
+  adeux: '#B94B28',
   priere: '#85596A',
-  envies: '#B37A2C',
+  envies: '#A06A22',
   instants: '#4E6E55',
   libre: '#8F7A66',
 };
@@ -54,7 +54,7 @@ export type ThemeVar = (typeof THEME_VARS)[number];
 export const DEFAULT_THEME_PALETTES: Record<ThemeName, Record<ThemeVar, string>> = {
   salon: { paper: '#F3EADC', paper2: '#E9DCC7', surface: '#FBF6EE', ink: '#33241B', muted: '#73604F', border: '#DECDB3', accent: '#3F5E47' },
   soiree: { paper: '#211813', paper2: '#2D221B', surface: '#2A2019', ink: '#F2E7D8', muted: '#B8A08A', border: '#45362B', accent: '#7FA588' },
-  papier: { paper: '#F7F3EC', paper2: '#EDE8DF', surface: '#FFFFFF', ink: '#2E2B27', muted: '#736C61', border: '#E4DED2', accent: '#6F8C76' },
+  papier: { paper: '#F7F3EC', paper2: '#EDE8DF', surface: '#FFFFFF', ink: '#2E2B27', muted: '#736C61', border: '#E4DED2', accent: '#5C7A64' },
 };
 
 // Couleur automatique d'un instant selon ce à quoi il est lié — jamais

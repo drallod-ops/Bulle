@@ -61,7 +61,7 @@ const LAST_SEEN_KEY = 'bulle_last_seen';
 const PENSEE_KEY = 'bulle_pensee_vue';
 const RETRO_KEY = 'bulle_retro_vue';
 const NEW_KEY = 'bulle_nouveautes_vues';
-const NEW_VERSION = 'petunia';
+const NEW_VERSION = 'confort';
 
 // « Du nouveau » reste affiché le temps d'une visite, même en passant d'un onglet à l'autre.
 // Au-delà d'une demi-heure, c'est une nouvelle visite.
@@ -160,10 +160,10 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
   const answers = dailyAnswers();
   const qdjStatus = answers[me]
     ? other && answers[other] ? 'Vos deux réponses sont là' : 'Ta réponse est posée'
-    : other && answers[other] ? `${other} a répondu, à toi !` : 'Quand tu veux';
+    : other && answers[other] ? `${other} a répondu, à toi !` : undefined;
   const late = waitingForMe().length;
   const done = defiDone();
-  const defiStatus = Object.values(done).every(Boolean) ? 'Relevé tous les deux' : done[me] ? `Fait pour toi, et ${other} ?` : other && done[other] ? `${other} l'a relevé. Et toi ?` : 'Si ça vous tente';
+  const defiStatus = Object.values(done).every(Boolean) ? 'Relevé tous les deux' : done[me] ? `Fait pour toi, et ${other} ?` : other && done[other] ? `${other} l'a relevé. Et toi ?` : undefined;
 
   // ─── La bulle du jour ─────────────────────────────────────
   const jours = useJours('');
@@ -290,7 +290,7 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
       {!newSeen && (
         <section className="news">
           <h2 className="section-title">Nouveau dans Bulle</h2>
-          <p className="muted ink">Pétunia a sa page ! Touche son icône, en haut de l'accueil : Bulle vous dit quand l'arroser, la nourrir ou la rempoter. Et dans le moment du jour, les cartes et les questions, une tape à gauche revient, une tape à droite avance.</p>
+          <p className="muted ink">Bulle se lit et se touche plus facilement : textes plus grands, boutons plus larges. Les jeux s'ouvrent en grand et directement (les règles sont sous le « ? »), et une partie en cours ne se ferme plus par erreur.</p>
           <button className="link-btn" style={{ alignSelf: 'flex-start', padding: '6px 0' }} onClick={() => { writeLocal(NEW_KEY, NEW_VERSION); setNewSeen(true); }}>Compris</button>
         </section>
       )}
@@ -354,7 +354,7 @@ export const HomePage: React.FC<HomeProps> = ({ onNavigate, theme, onCycleTheme,
 
       <section className="stack-sm">
         <h2 className="section-title">Aussi aujourd'hui</h2>
-        {plante[0] && <TodayCard icon={<PlanteDessin size={34} />} color={CONTEXT.instants} label={NOM} text={plante[0].k === 'eau' ? 'Elle a peut-être soif' : TACHES[plante[0].k].nom} status="Quand vous voulez" onClick={onPlante} />}
+        {plante[0] && <TodayCard icon={<PlanteDessin size={34} />} color={CONTEXT.instants} label={NOM} text={plante[0].k === 'eau' ? 'Elle a peut-être soif' : TACHES[plante[0].k].nom} onClick={onPlante} />}
         {fillOf(jour) < 1 && <TodayCard icon={<MessageCircleHeart size={18} />} color={CONTEXT.adeux} label="La question du jour" status={qdjStatus}
           text={questionOfDay(day, customQuestions.filter((q) => !q.theme.startsWith('__')).map((q) => q.question))}
           onClick={() => onNavigate('adeux', 'question-du-jour')} />}

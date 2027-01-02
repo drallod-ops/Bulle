@@ -98,7 +98,7 @@ export const DessineJeDevine: React.FC<{ onClose: () => void; onKeep?: KeepFn }>
       <div className="quiz-top">
         <button className="icon-btn" aria-label="Retour" onClick={() => (view.v === 'dessiner' ? setQuit(true) : back())}><ArrowLeft size={24} /></button>
         <span className="quiz-top-title">Dessine, je devine</span>
-        <span style={{ width: 32 }} />
+        <span style={{ width: 44 }} />
       </div>
       {quit && (
         <div className="live-end" style={{ margin: '0 18px 8px' }}>
@@ -176,6 +176,7 @@ const ChoixMot: React.FC<{ onPick: (word: string, cat: string) => void }> = ({ o
 
 const Planche: React.FC<{ word: string; cat: string; other: string; onSend: (s: Trait[]) => void }> = ({ word, other, onSend }) => {
   const [s, setS] = useState<Trait[]>([]);
+  const [efface, setEfface] = useState<Trait[]>([]); // « Tout effacer » se rattrape avec « Annuler »
   const [now, setNow] = useState<Trait | null>(null);
   const live = useRef<Trait | null>(null); // les gestes rapides arrivent plus vite que l'affichage
   const [color, setColor] = useState(0);
@@ -205,7 +206,7 @@ const Planche: React.FC<{ word: string; cat: string; other: string; onSend: (s: 
   const up = () => {
     const t = live.current;
     live.current = null;
-    if (t) setS((all) => [...all, t]);
+    if (t) { setS((all) => [...all, t]); setEfface([]); }
     setNow(null);
   };
   return (
@@ -226,8 +227,8 @@ const Planche: React.FC<{ word: string; cat: string; other: string; onSend: (s: 
           {SIZES.map((w, i) => <button key={w} className={size === i ? 'on' : ''} aria-label={['Fin', 'Moyen', 'Gros'][i]} aria-pressed={size === i} onClick={() => setSize(i)}><i style={{ width: 5 + i * 6, height: 5 + i * 6 }} /></button>)}
         </div>
         <div className="row">
-          <button disabled={!s.length} aria-label="Annuler le dernier trait" onClick={() => setS((all) => all.slice(0, -1))}><Undo2 size={19} /></button>
-          <button disabled={!s.length} aria-label="Tout effacer" onClick={() => setS([])}><Trash2 size={18} /></button>
+          <button disabled={!s.length && !efface.length} aria-label={efface.length ? 'Retrouver le dessin effacé' : 'Annuler le dernier trait'} onClick={() => { if (efface.length) { setS(efface); setEfface([]); } else setS((all) => all.slice(0, -1)); }}><Undo2 size={19} /></button>
+          <button disabled={!s.length} aria-label="Tout effacer" onClick={() => { setEfface(s); setS([]); }}><Trash2 size={18} /></button>
         </div>
       </div>
       {full && <p className="muted small center">La feuille est pleine. Envoie, ou retire un trait.</p>}

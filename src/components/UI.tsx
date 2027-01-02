@@ -166,10 +166,10 @@ const Sheet: React.FC<{ onClose: () => void; title?: string; locked?: boolean; c
         aria-modal="true"
       >
         <div aria-hidden="true" style={{ width: 38, height: 5, borderRadius: 3, background: T.border, margin: '0 auto 12px' }} />
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
           {title ? <h2 style={{ margin: 0, fontSize: 21, fontWeight: 700 }}>{title}</h2> : <span />}
           {!locked && (
-            <button onClick={onClose} aria-label="Fermer" className="icon-btn" style={{ marginTop: -2 }}>
+            <button onClick={onClose} aria-label="Fermer" className="icon-btn" style={{ margin: '-4px -10px -4px 0' }}>
               <X size={20} />
             </button>
           )}
@@ -191,7 +191,7 @@ export const ErrorBanner: React.FC<{ message: string }> = ({ message }) => (
       border: '1px solid #F5C6C0',
       borderRadius: 10,
       padding: '10px 14px',
-      fontSize: 13.5,
+      fontSize: 14.5,
       color: '#C0392B',
     }}
   >
@@ -200,7 +200,7 @@ export const ErrorBanner: React.FC<{ message: string }> = ({ message }) => (
 );
 
 export const Spinner: React.FC<{ label?: string }> = ({ label }) => (
-  <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '24px 0', color: T.muted, fontSize: 13 }}>
+  <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '24px 0', color: T.muted, fontSize: 14 }}>
     <div
       style={{
         width: 16,
@@ -246,7 +246,7 @@ export const Toast: React.FC<{
         justifyContent: 'space-between',
         gap: 12,
         fontFamily: T.font,
-        fontSize: 13,
+        fontSize: 14,
         boxShadow: '0 4px 16px rgba(0,0,0,0.18)',
       }}
     >
@@ -257,7 +257,7 @@ export const Toast: React.FC<{
             onAction();
             onDismiss();
           }}
-          style={{ background: 'none', border: 'none', color: T.sage, fontWeight: 700, cursor: 'pointer', fontFamily: T.font, fontSize: 13 }}
+          style={{ background: 'none', border: 'none', color: T.sage, fontWeight: 700, cursor: 'pointer', fontFamily: T.font, fontSize: 14 }}
         >
           {actionLabel}
         </button>

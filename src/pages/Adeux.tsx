@@ -47,17 +47,23 @@ import { jeuxAMoi } from '../services/parties';
 import { Soiree } from '../components/Soiree';
 import { Confetti, FinDePartie } from '../components/Fete';
 import { dessinsToGuess } from '../services/ensemble';
-import { useBulleData } from '../services/bulle';
+import { readLocal, useBulleData, writeLocal } from '../services/bulle';
+import { Ecran } from '../components/Ecran';
 
 type Prefill = { text: string; source_id: string; photo?: File };
 type FinishFn = (summary?: string, result?: SessionResult) => void;
 interface ExperienceProps {
   onFinish: FinishFn;
   onCreateMemoryFor?: (prefill: Prefill) => void;
+  /** Une partie est en cours : on demande avant de quitter. */
+  onLock: (locked: boolean) => void;
 }
 
 /** Déjà sur l'accueil : ils s'ouvrent ici, sans apparaître dans la liste. */
 const SUR_ACCUEIL = ['question-du-jour', 'defi-semaine'];
+/** Jeux déjà ouverts sur ce téléphone. */
+const CONNUS = 'bulle_jeux_connus';
+const connus = (): string[] => { try { return JSON.parse(readLocal(CONNUS) || '[]'); } catch { return []; } };
 /** Jeux qui ont leur propre écran, hors de la fenêtre commune. */
 const PLEIN_ECRAN = ['tu-preferes', 'dessine', 'noms-de-code', 'histoire', 'onde', 'patate', 'qui-suis-je'];
 const gameName = (id: string) =>
@@ -88,6 +94,8 @@ export const AdeuxPage: React.FC<{ onCreateMemoryFor?: (prefill: Prefill) => voi
   const [duree, setDuree] = useState<Duree | 'tout'>('tout');
   // Toucher un jeu ouvre sa petite fiche (les règles en une phrase), avec « Jouer ».
   const [peek, setPeek] = useState<string | null>(null);
+  // La fiche ne s'ouvre que la première fois ; ensuite on joue tout de suite (les règles restent sous le « ? »).
+  const jouer = (id: string) => { writeLocal(CONNUS, JSON.stringify([...new Set([...connus(), id])])); setPeek(null); setActiveId(id); };
   const peeked = DEFAULT_GAMES.find((g) => g.id === peek);
   const logSession = useGameStore((s) => s.logSession);
   const games = DEFAULT_GAMES.filter((g) => !SUR_ACCUEIL.includes(g.id)).filter((g) => duree === 'tout' || g.duree.includes(duree));
@@ -144,15 +152,15 @@ export const AdeuxPage: React.FC<{ onCreateMemoryFor?: (prefill: Prefill) => voi
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 4 }}>
         <div className="filters scroll" style={{ flex: 1, minWidth: 0 }} aria-label="Vous avez combien de temps ?">
           {(['tout', 'rapide', 'moyen', 'soiree'] as const).map((d) => (
-            <button key={d} className={duree === d ? 'on' : ''} onClick={() => setDuree(d)} style={{ whiteSpace: 'nowrap', padding: '6px 12px', fontSize: 13 }}>
-              {({ tout: 'Tout', rapide: '2 min', moyen: '10 min', soiree: 'Une soirée' } as const)[d]}
+            <button key={d} className={duree === d ? 'on' : ''} onClick={() => setDuree(d)} style={{ whiteSpace: 'nowrap', padding: '6px 12px' }}>
+              {({ tout: 'Tout', rapide: '2 min', moyen: '10 min', soiree: 'Soirée' } as const)[d]}
             </button>
           ))}
         </div>
         <button className="icon-btn" aria-label="Un jeu au hasard" title="Au hasard"
           onClick={() => setPeek(pickRandom(games.filter((g) => g.id !== 'tri-questions' && g.id !== peek).map((g) => g.id)))}
-          style={{ flexShrink: 0, width: 38, height: 38, borderRadius: 12, border: 'none', cursor: 'pointer', background: CONTEXT.adeux, color: 'var(--on-tone)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Dices size={18} />
+          style={{ flexShrink: 0, width: 44, height: 44, borderRadius: 14, border: 'none', cursor: 'pointer', background: CONTEXT.adeux, color: 'var(--on-tone)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Dices size={21} />
         </button>
       </div>
 
@@ -163,7 +171,7 @@ export const AdeuxPage: React.FC<{ onCreateMemoryFor?: (prefill: Prefill) => voi
             {g.list.map((game) => {
               const n = badge(game.id);
               return (
-                <button key={game.id} className="game-tile" onClick={() => setPeek(game.id)}>
+                <button key={game.id} className="game-tile" onClick={() => (connus().includes(game.id) ? setActiveId(game.id) : setPeek(game.id))}>
                   {n > 0 && <span className="turn-badge" aria-label={`${n} en attente`}>{n}</span>}
                   <span className="game-icon"><GameIcon id={game.id} /></span>
                   <span className="game-name">{game.name}</span>
@@ -181,7 +189,7 @@ export const AdeuxPage: React.FC<{ onCreateMemoryFor?: (prefill: Prefill) => voi
             <p className="fin-title">{peeked.name}</p>
             <p className="moment-text">{peeked.description}</p>
             <p className="muted small center">{peeked.duree.map((d) => DUREE_LABELS[d]).join(' ou ').toLowerCase()} · {peeked.id === 'souvenirs' ? 'en direct, chacun son téléphone' : peeked.distance ? 'chacun quand il veut' : 'un téléphone pour deux'}</p>
-            <PrimaryBtn size="lg" onClick={() => { setActiveId(peeked.id); setPeek(null); }}>Jouer</PrimaryBtn>
+            <PrimaryBtn size="lg" onClick={() => jouer(peeked.id)}>{peeked.id === 'tri-questions' ? "C'est parti" : 'Jouer'}</PrimaryBtn>
           </div>
         )}
       </Modal>
@@ -215,6 +223,7 @@ function joursRestants(): string {
 }
 
 // ─── Briques communes ────────────────────────────────────────
+/** Question du jour et défi dans une petite fenêtre ; les jeux en plein écran, pour ne pas les fermer d'un doigt à côté. */
 const ExperienceModal: React.FC<{ activeId: string | null; onClose: () => void; onDone: FinishFn; onCreateMemoryFor?: (p: Prefill) => void; joined?: LiveGame | null; triKind: TriKind }> = ({
   triKind, activeId, onClose, onDone, onCreateMemoryFor, joined,
 }) => {
@@ -227,11 +236,12 @@ const ExperienceModal: React.FC<{ activeId: string | null; onClose: () => void; 
     if (result?.scores && Object.values(result.scores).some((v) => v > 0)) setFin({ summary, result });
     else onClose();
   };
-  const props = { onFinish: finish, onCreateMemoryFor };
   const [locked, setLocked] = useState(false);
-  return (
-    <Modal isOpen={!!game} onClose={onClose} title={fin ? undefined : game?.name} locked={locked}>
-      {fin && game ? (
+  const props = { onFinish: finish, onCreateMemoryFor, onLock: setLocked };
+  if (!game) return null;
+  const contenu = (
+    <>
+      {fin ? (
         <FinDePartie scores={fin.result.scores!} coop={fin.result.mode === 'coop'} onReplay={() => { setFin(null); setRound((n) => n + 1); }} onClose={onClose}
           onKeep={onCreateMemoryFor && (() => { onClose(); onCreateMemoryFor({ text: `Une partie de « ${game.name} »`, source_id: game.id }); })} />
       ) : <React.Fragment key={round}>
@@ -240,11 +250,14 @@ const ExperienceModal: React.FC<{ activeId: string | null; onClose: () => void; 
       {activeId === 'tri-questions' && <TriQuestions initial={triKind} />}
       {activeId === 'qui-connait-mieux' && <QuiConnait {...props} />}
       {activeId === 'verset' && <VersetACompleter {...props} />}
-      {activeId === 'souvenirs' && <NosSouvenirs key={joined?.id || 'souv'} {...props} joined={joined} onLock={setLocked} />}
+      {activeId === 'souvenirs' && <NosSouvenirs key={joined?.id || 'souv'} {...props} joined={joined} />}
       {activeId === 'je-pense' && <JePense {...props} />}
       </React.Fragment>}
-    </Modal>
+    </>
   );
+  return SUR_ACCUEIL.includes(game.id)
+    ? <Modal isOpen onClose={onClose} title={game.name}>{contenu}</Modal>
+    : <Ecran title={game.name} onBack={onClose} enCours={locked && !fin}>{contenu}</Ecran>;
 };
 
 function useScores() {
@@ -269,7 +282,7 @@ const KeepMoment: React.FC<{ onCreateMemoryFor?: (p: Prefill) => void; prefill: 
   onCreateMemoryFor ? <button className="link-btn" onClick={() => onCreateMemoryFor(prefill)}>Garder cet instant</button> : null;
 
 const PrimaryBtn: React.FC<React.ComponentProps<typeof Button>> = ({ style, ...rest }) => (
-  <Button full {...rest} style={{ background: CONTEXT.adeux, color: 'var(--on-tone)', ...style }} />
+  <Button full size="lg" {...rest} style={rest.disabled ? undefined : { background: CONTEXT.adeux, color: 'var(--on-tone)', ...style }} />
 );
 
 /**
@@ -279,7 +292,7 @@ const PrimaryBtn: React.FC<React.ComponentProps<typeof Button>> = ({ style, ...r
 const GameFooter: React.FC<{ nextLabel: string; onNext: () => void; nextDisabled?: boolean; onEnd: () => void; endLabel?: string }> = ({
   nextLabel, onNext, nextDisabled, onEnd, endLabel = 'Terminer la partie',
 }) => (
-  <div className="stack-sm">
+  <div className="bas">
     <PrimaryBtn onClick={onNext} disabled={nextDisabled}>{nextLabel}</PrimaryBtn>
     <button className="link-btn quiet" onClick={onEnd}>{endLabel}</button>
   </div>
@@ -515,10 +528,9 @@ const TriQuestions: React.FC<{ initial?: TriKind }> = ({ initial = 'questions' }
   };
 
   const switcher = (
-    <div className="row" role="tablist" aria-label="Que trier ?">
+    <div className="segmented" role="tablist" aria-label="Que trier ?">
       {(Object.keys(TRI) as TriKind[]).map((k) => (
-        <button key={k} role="tab" aria-selected={kind === k} className={kind === k ? 'chip-accent grow' : 'link-btn quiet grow'}
-          style={{ border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: '8px 6px', borderRadius: 999, fontWeight: 700, fontSize: 14, whiteSpace: 'nowrap' }}
+        <button key={k} role="tab" aria-selected={kind === k} className={kind === k ? 'on' : ''}
           onClick={() => { setKind(k); setView('tri'); setDx(0); setAdded(null); }}>
           {TRI[k].label} ({TRI[k].toSort(me).length})
         </button>
@@ -579,7 +591,7 @@ const TriQuestions: React.FC<{ initial?: TriKind }> = ({ initial = 'questions' }
             }}
             className="prompt-box big"
           >
-            {kind !== 'questions' && current.tag && <span className="chip-accent" style={{ display: 'inline-block', marginBottom: 12, fontSize: 13 }}>{current.tag}</span>}
+            {kind !== 'questions' && current.tag && <span className="chip-accent" style={{ display: 'inline-block', marginBottom: 12, fontSize: 14 }}>{current.tag}</span>}
             <span style={{ display: 'block' }}>{current.text}</span>
           </div>
           <p className="muted small center">Glisse à droite pour garder, à gauche pour écarter.</p>
@@ -587,7 +599,7 @@ const TriQuestions: React.FC<{ initial?: TriKind }> = ({ initial = 'questions' }
             <Button full variant="secondary" onClick={() => decide(false)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
               <X size={18} /> Écarter
             </Button>
-            <PrimaryBtn onClick={() => decide(true)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: 'var(--accent)' }}>
+            <PrimaryBtn size="md" onClick={() => decide(true)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: 'var(--accent)' }}>
               <Check size={18} /> Garder
             </PrimaryBtn>
           </div>
@@ -647,7 +659,7 @@ const DefiSemaine: React.FC<ExperienceProps> = ({ onCreateMemoryFor }) => {
           <button key={name} className={`choice${ok ? ' good' : ''}`} disabled={name !== me} onClick={() => { setDefiDone(!ok); bump(); }}
             style={{ opacity: name !== me && !ok ? 0.7 : 1 }}>
             {ok ? <Check size={15} style={{ verticalAlign: -2 }} /> : null} {name}
-            <span className="muted small" style={{ display: 'block' }}>{ok ? 'relevé' : name === me ? 'Toucher quand c’est fait' : 'pas encore'}</span>
+            <span className="muted small" style={{ display: 'block' }}>{ok ? 'relevé' : name === me ? 'C’est fait ?' : 'pas encore'}</span>
           </button>
         ))}
       </div>
@@ -709,15 +721,10 @@ const QuiConnait: React.FC<ExperienceProps> = ({ onFinish, onCreateMemoryFor }) 
         ))}
       </div>
       <div className="stack tape" {...tape}>
-      <span className="chip-accent" style={{ alignSelf: 'flex-start' }}>{current.theme}</span>
-      <p className="prompt-box">{current.question}</p>
-      <p className="muted small">{current.theme === ET_SI_THEME ? 'Pas de bonne réponse : imaginez ensemble.' : "Chacun répond en secret, puis vous comparez. Ou l'un devine la réponse de l'autre."}</p>
+      <span className="chip-accent" style={{ alignSelf: 'center' }}>{current.theme}</span>
+      <p className="phrase" key={at}>{current.question}</p>
+      <p className="muted center">{current.theme === ET_SI_THEME ? 'Pas de bonne réponse : imaginez ensemble.' : "Chacun répond en secret, puis vous comparez. Ou l'un devine la réponse de l'autre."}</p>
       </div>
-      <GameFooter
-        nextLabel="Question suivante"
-        onNext={apres}
-        onEnd={() => onFinish(`À propos de toi, ${count} question${count > 1 ? 's' : ''}`)}
-      />
       <KeepMoment onCreateMemoryFor={onCreateMemoryFor} prefill={{ text: `« ${current.question} »`, source_id: 'qui-connait-mieux' }} />
       {showAdd ? (
         <div className="stack-sm divider">
@@ -732,6 +739,11 @@ const QuiConnait: React.FC<ExperienceProps> = ({ onFinish, onCreateMemoryFor }) 
       ) : (
         <button className="link-btn quiet" onClick={() => setShowAdd(true)}>+ Ajouter votre propre question</button>
       )}
+      <GameFooter
+        nextLabel="Question suivante"
+        onNext={apres}
+        onEnd={() => onFinish(`À propos de toi, ${count} question${count > 1 ? 's' : ''}`)}
+      />
     </div>
   );
 };
@@ -873,7 +885,7 @@ const escapeRe = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const hideWord = (text: string, word: string) =>
   text.replace(new RegExp(`(^|[^\\p{L}])${escapeRe(word)}(?![\\p{L}])`, 'u'), (_m, before) => `${before}_____`);
 
-const VersetACompleter: React.FC<ExperienceProps> = ({ onFinish }) => {
+const VersetACompleter: React.FC<ExperienceProps> = ({ onFinish, onLock }) => {
   const draw = () => {
     const ref = pickFresh('versets', VERSETS.map((v) => v.ref))!;
     const verset = VERSETS.find((v) => v.ref === ref)!;
@@ -892,6 +904,7 @@ const VersetACompleter: React.FC<ExperienceProps> = ({ onFinish }) => {
   const [played, setPlayed] = useState(0);
   const [, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
+  useEffect(() => { onLock(played > 0); return () => onLock(false); }, [played > 0, onLock]); // eslint-disable-line react-hooks/exhaustive-deps
   const { verset, mode } = round;
   const correct = mode === 'ref' ? verset.ref : mode === 'mot' ? verset.word : `${verset.word} · ${verset.ref}`;
 
@@ -926,7 +939,7 @@ const VersetACompleter: React.FC<ExperienceProps> = ({ onFinish }) => {
   return (
     <div className="stack">
       <div className="score-strip"><div className="score-cell"><span className="name">Trouvés ensemble</span><span className="pts">{found} / {played}</span></div></div>
-      <p className="muted">{{ mot: 'Quel mot manque ?', ref: 'Quelle est la référence ?', deux: 'Quel mot manque, et quelle est la référence ?' }[mode]}</p>
+      <p className="consigne">{{ mot: 'Quel mot manque ?', ref: 'Quelle est la référence ?', deux: 'Quel mot manque, et quelle est la référence ?' }[mode]}</p>
       <blockquote className="verse">
         {shown}
         {(answer || mode === 'mot') && <cite>{round.verset.ref}</cite>}
@@ -939,9 +952,8 @@ const VersetACompleter: React.FC<ExperienceProps> = ({ onFinish }) => {
           <button key={o} className={`choice${answer ? (o === correct ? ' good' : o === answer ? ' bad' : '') : ''}`} onClick={() => choose(o)}>{o}</button>
         ))}
       </div>}
-      {answer && <p className="ink center" style={{ margin: 0, fontWeight: 600 }}>{answer === correct ? 'Bien joué !' : `${presque ? 'Un sur deux ! ' : ''}C'était « ${mode === 'deux' ? verset.word : correct} »${mode === 'deux' ? `, ${verset.ref}` : ''}.`}</p>}
+      {answer && <p className="ink center" role="status" style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>{answer === correct ? 'Bien joué !' : `${presque ? 'Un sur deux ! ' : ''}C'était « ${mode === 'deux' ? verset.word : correct} »${mode === 'deux' ? `, ${verset.ref}` : ''}.`}</p>}
       <GameFooter nextLabel="Verset suivant" nextDisabled={!answer} onNext={() => { setRound(draw()); setAnswer(null); setChoix({}); }} onEnd={end} />
-      <p className="muted small center">Louis Segond 1910</p>
     </div>
   );
 };
@@ -999,7 +1011,7 @@ function useSouvenirPool(): Pool {
   return { status: 'album', items };
 }
 
-const NosSouvenirs: React.FC<ExperienceProps & { joined?: LiveGame | null; onLock: (locked: boolean) => void }> = ({ joined, onFinish, onLock }) => {
+const NosSouvenirs: React.FC<ExperienceProps & { joined?: LiveGame | null }> = ({ joined, onFinish, onLock }) => {
   const pool = useSouvenirPool();
   const available = useLiveAvailable();
   const [game, setGame] = useState<LiveGame | null>(joined ?? null);
@@ -1096,7 +1108,6 @@ const SouvenirsRemote: React.FC<LiveCtx & { items: Memory[] }> = ({ game, me, ot
     const round = makeSouvenirRound(m, items, seen);
     if (round) { setMissing(null); next(round); } else setMissing(m);
   };
-  const [ending, setEnding] = useState(false);
   // L'écran vient de changer : on ignore les appuis pendant un court instant.
   const changed = useRef({ key: '', at: 0 });
   const key = `${game.n}${game.revealed}`;
@@ -1110,13 +1121,6 @@ const SouvenirsRemote: React.FC<LiveCtx & { items: Memory[] }> = ({ game, me, ot
 
   return (
     <div className="stack" onClickCapture={guard}>
-      {ending ? (
-        <div className="live-end">
-          <span>Arrêter la partie pour vous deux ?</span>
-          <button className="link-btn quiet" onClick={() => setEnding(false)}>Continuer</button>
-          <button className="link-btn" onClick={end}>Arrêter</button>
-        </div>
-      ) : <button className="link-btn quiet live-stop" onClick={() => setEnding(true)}>Arrêter la partie</button>}
       <div className="segmented">
         {(Object.keys(SOUVENIR_LABELS) as SouvenirMode[]).map((m) => (
           <button key={m} className={(iAmReady && proposed ? proposed : r.mode) === m ? 'on' : ''} disabled={!game.revealed || iAmReady} onClick={() => goTo(m)}>{SOUVENIR_LABELS[m]}</button>
@@ -1132,7 +1136,7 @@ const SouvenirsRemote: React.FC<LiveCtx & { items: Memory[] }> = ({ game, me, ot
         question="Où était-ce ?" right={r.right} photo={r.photo}
         options={r.options.map((o) => ({ value: o, label: o }))} />}
       {/* Toujours au même endroit, dès le début de la manche. */}
-      <div className="live-bar">
+      <div className="bas">
         <p className="muted small center">{status || '\u00a0'}</p>
         <Button full disabled={!game.revealed || iAmReady} onClick={() => goTo(otherReady && proposed ? proposed : r.mode)}
           style={game.revealed && !iAmReady ? { background: CONTEXT.adeux, color: 'var(--on-tone)' } : undefined}>
@@ -1247,7 +1251,7 @@ const JE_PENSE_HINTS = [
   'Est-ce vivant ?',
 ];
 
-const JePense: React.FC<ExperienceProps> = ({ onFinish, onCreateMemoryFor }) => {
+const JePense: React.FC<ExperienceProps> = ({ onFinish, onCreateMemoryFor, onLock }) => {
   const perso = useMemo(() => persoJePense(), []);
   const ideas = useMemo(() => [...perso.map(([, i]) => i), ...JE_PENSE_ITEMS], [perso]);
   const catOf = (i: string) => perso.find(([, x]) => x === i)?.[0] || categoryOf(i);
@@ -1260,6 +1264,7 @@ const JePense: React.FC<ExperienceProps> = ({ onFinish, onCreateMemoryFor }) => 
   const [questions, setQuestions] = useState(0);
   const [lastThinker, setLastThinker] = useState<string | null>(null);
   const guesser = thinker ? players.find((p) => p !== thinker)! : '';
+  useEffect(() => { onLock(rounds > 0 || phase === 'guess'); return () => onLock(false); }, [rounds > 0, phase, onLock]); // eslint-disable-line react-hooks/exhaustive-deps
   const hints = useMemo(() => shuffle(JE_PENSE_HINTS).slice(0, 3), [phase === 'guess']);
   const points = Math.max(1, 10 - questions);
   const end = () => onFinish(rounds ? `Je pense à…, ${rounds} manche${rounds > 1 ? 's' : ''}` : undefined, hasPoints ? { scores } : undefined);
@@ -1280,7 +1285,7 @@ const JePense: React.FC<ExperienceProps> = ({ onFinish, onCreateMemoryFor }) => 
 
       {phase === 'who' && (
         <>
-          <p className="muted">Qui fait deviner ?</p>
+          <p className="consigne">Qui fait deviner ?</p>
           <div className="row">
             {players.map((p) => (
               <button key={p} className={`choice${lastThinker && p !== lastThinker ? ' selected' : ''}`} onClick={() => { setThinker(p); setPhase('pass'); }}>
@@ -1302,7 +1307,7 @@ const JePense: React.FC<ExperienceProps> = ({ onFinish, onCreateMemoryFor }) => 
 
       {phase === 'what' && (
         <>
-          <p className="muted">{thinker}, à quoi vas-tu faire penser {guesser} ?</p>
+          <p className="consigne">{thinker}, à quoi vas-tu faire penser {guesser} ?</p>
           <PrimaryBtn onClick={() => startGuess(null)}>J'ai mon idée en tête</PrimaryBtn>
           <Button variant="secondary" full onClick={() => { setThree(shuffle(ideas).slice(0, 3)); setPhase('pick'); }}>
             Choisir parmi 3 idées
@@ -1313,7 +1318,7 @@ const JePense: React.FC<ExperienceProps> = ({ onFinish, onCreateMemoryFor }) => 
 
       {phase === 'pick' && (
         <>
-          <p className="muted">Touche celle que tu fais deviner.</p>
+          <p className="consigne">Touche celle que tu fais deviner.</p>
           <div className="stack-sm">
             {three.map((t) => (
               <button key={t} className="choice" onClick={() => startGuess(t)}>
@@ -1332,8 +1337,8 @@ const JePense: React.FC<ExperienceProps> = ({ onFinish, onCreateMemoryFor }) => 
           <p className="muted">{guesser} pose des questions fermées (oui ou non). Moins il en faut, plus ça rapporte.</p>
           <div className="row wrap">{hints.map((h) => <span key={h} className="chip">{h}</span>)}</div>
           <Button variant="secondary" full onClick={() => setQuestions((q) => q + 1)}>Question posée ({questions})</Button>
-          <GameFooter nextLabel={`${guesser} a trouvé ! (+${points})`} onNext={() => finishRound(true)} onEnd={() => finishRound(false)} endLabel="Abandonner ce sujet" />
           <KeepMoment onCreateMemoryFor={onCreateMemoryFor} prefill={{ text: `« Je pense à… »${item ? ` ${item}` : ''}`, source_id: 'je-pense' }} />
+          <GameFooter nextLabel={`${guesser} a trouvé ! (+${points})`} onNext={() => finishRound(true)} onEnd={() => finishRound(false)} endLabel="Abandonner ce sujet" />
         </>
       )}
     </div>

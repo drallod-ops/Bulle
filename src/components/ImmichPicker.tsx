@@ -61,7 +61,7 @@ export const ImmichPicker: React.FC<{ day: string; selected: string[]; onChange:
                 {i >= 0 && (
                   <span style={{
                     position: 'absolute', top: 3, right: 3, width: 18, height: 18, borderRadius: '50%', background: 'var(--accent)', color: 'var(--accent-ink)',
-                    fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center',
                   }}>
                     {i + 1}
                   </span>

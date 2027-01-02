@@ -1,3 +1,4 @@
+import { useEcranAllume } from '../services/ecranAllume';
 import React, { useEffect, useState } from 'react';
 import { ChevronLeft, Heart, HandHeart, MessageCircleHeart, Dices, Sparkles, Timer, X, Split, Image as ImageIcon, EyeOff, ListChecks, type LucideIcon } from 'lucide-react';
 import { Button } from './UI';
@@ -92,6 +93,7 @@ export const Soiree: React.FC<{ onClose: () => void; onKeep?: (p: { text: string
   const [length, setLength] = useState<Length>('moyen');
   const [mood, setMood] = useState<Mood>('melange');
   const players = playersOrDefault();
+  useEcranAllume();
   useEffect(() => { if (p) writeLocal(KEY, JSON.stringify({ ...p, at: Date.now() })); }, [p]);
   const [shown, setShown] = useState(-1); // mission secrète découverte (numéro de carte)
 

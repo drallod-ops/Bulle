@@ -473,7 +473,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
           <ImmichPicker day={draftDate} selected={draftImmich} onChange={(ids, city) => { setDraftImmich(ids); if (city && !draftLocation.trim()) setDraftLocation(city); }} />
 
           <div>
-            <label style={{ fontSize: 13, color: T.muted, display: 'block', marginBottom: 8 }}>
+            <label style={{ fontSize: 14, color: T.muted, display: 'block', marginBottom: 8 }}>
               Photo du téléphone (optionnelle)
             </label>
             {draftPhotoPreview ? (
@@ -514,7 +514,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
                   borderRadius: T.radius,
                   padding: '16px',
                   color: T.muted,
-                  fontSize: 13,
+                  fontSize: 14,
                   cursor: 'pointer',
                 }}
               >
@@ -579,7 +579,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
           </div>
 
           <div>
-            <label style={{ fontSize: 13, color: T.muted, display: 'block', marginBottom: 8 }}>
+            <label style={{ fontSize: 14, color: T.muted, display: 'block', marginBottom: 8 }}>
               Lié à...
             </label>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -592,8 +592,8 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
                     borderRadius: 20,
                     border: draftSource === s ? `1px solid ${SOURCE_COLORS[s]}` : `1px solid ${T.border}`,
                     background: draftSource === s ? SOURCE_COLORS[s] : 'transparent',
-                    color: draftSource === s ? '#fff' : T.muted,
-                    fontSize: 13,
+                    color: draftSource === s ? 'var(--on-tone)' : T.muted,
+                    fontSize: 14,
                     fontFamily: T.font,
                     fontWeight: 600,
                     cursor: 'pointer',

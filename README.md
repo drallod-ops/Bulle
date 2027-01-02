@@ -17,6 +17,8 @@ Sur le téléphone, un bandeau « Nouvelle version de Bulle » apparaît quand l
 
 **Pétunia** (icône en haut de l'accueil) : palmier d'Arec. Le calendrier (arrosage selon la saison et vos réponses, toilette, engrais d'avril à septembre, rempotage au printemps, photo tous les six mois) est dans `server/plante.js`, partagé par l'appli et le serveur. Rappel à 18 h 30 à vous deux, sur la vraie Bulle.
 
+Confort : pas de texte sous 13 px, zones à toucher d'environ 44 px (bloc « Confort » de `src/styles/modules.css`), ponctuation jamais seule à la ligne (`src/services/typo.ts`). Les jeux s'ouvrent en plein écran avec `Ecran` : action principale en bas (classe `bas`), règles sous le « ? », confirmation avant de quitter une partie (`enCours`), écran gardé allumé (`src/services/ecranAllume.ts`). La fiche d'un jeu ne s'affiche que la première fois sur chaque téléphone.
+
 Gestes (`src/services/tape.ts`) : comme dans une story, une tape à gauche revient et une tape à droite avance (moment du jour, soirée, À propos de toi, Cozy, temps de prière, photos). Le zoom, l'appui long et la sélection de texte sont coupés, sauf dans les champs et les récits (classe `copiable`).
 
 Le dossier `server/` remplace l'Apps Script sur le serveur maison : même API (`ping`, `bootstrap`, `batch`, `uploadPhoto`…), données dans `db.json`, photos sur disque. Les parties et les scores ne sont plus enregistrés.

@@ -276,7 +276,7 @@ export const ImportTheCouple: React.FC = () => {
                 {report.missing.map((m, i) => (
                   <figure key={i} style={{ margin: 0, width: 72 }}>
                     {m.thumb && <img src={m.thumb} alt="" style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 8, display: 'block' }} />}
-                    <figcaption className="muted" style={{ fontSize: 10, lineHeight: 1.2, marginTop: 2 }}>
+                    <figcaption className="muted" style={{ fontSize: 12, lineHeight: 1.2, marginTop: 2 }}>
                       {new Date(m.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: '2-digit' })}
                     </figcaption>
                   </figure>

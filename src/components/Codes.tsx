@@ -48,18 +48,22 @@ export const NomsDeCode: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({
   const finie = !!g && !e!.w;
   useEffect(() => { if (finie && partie) markVue(partie.id); }, [finie, partie?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const regles = (
+    <div className="codes-regles">
+      <p><b>1.</b> 25 mots sur la table. Chacun a sa grille secrète, avec 9 mots à faire deviner à l'autre.</p>
+      <p><b>2.</b> Tu donnes un seul mot comme indice, pour en faire deviner un ou plusieurs. {other} les retourne, puis te donne un indice à son tour.</p>
+      <p><b>3.</b> Un mot neutre arrête le tour. Un piège fait perdre la partie.</p>
+      <p><b>4.</b> Trouvez les 15 mots en {TOURS} tours.</p>
+    </div>
+  );
+
   if (!g || !e) {
     return (
       <Ecran title={TITRE} onBack={onClose} k="accueil">
         <div className="stack">
           <p className="fin-title">Vous êtes dans la même équipe</p>
-          <div className="codes-regles">
-            <p><b>1.</b> 25 mots sur la table. Chacun a sa grille secrète, avec 9 mots à faire deviner à l'autre.</p>
-            <p><b>2.</b> Tu donnes un seul mot comme indice, pour en faire deviner un ou plusieurs. {other} les retourne, puis te donne un indice à son tour.</p>
-            <p><b>3.</b> Un mot neutre arrête le tour. Un piège fait perdre la partie.</p>
-            <p><b>4.</b> Trouvez les 15 mots en {TOURS} tours.</p>
-          </div>
-          <Button full size="lg" style={primary} onClick={() => setNeuve(nouvelleGrille())}>Commencer une partie</Button>
+          {regles}
+          <div className="bas"><Button full size="lg" style={primary} onClick={() => setNeuve(nouvelleGrille())}>Commencer une partie</Button></div>
         </div>
       </Ecran>
     );
@@ -88,7 +92,7 @@ export const NomsDeCode: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({
     const gagne = e.phase === 'gagne';
     const n = g.t.length;
     return (
-      <Ecran title={TITRE} onBack={onClose} k="fin">
+      <Ecran title={TITRE} onBack={onClose} regles={regles} k="fin">
         <div className="stack">
           {gagne && <Confetti />}
           <p className="fin-title">{gagne ? 'Mission accomplie !' : e.tour > TOURS ? 'Raté, de peu' : 'Aïe, un piège !'}</p>
@@ -126,7 +130,7 @@ export const NomsDeCode: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({
   // ─── À moi de donner un indice ───
   if (aMoi && e.phase === 'indice') {
     return (
-      <Ecran title={TITRE} onBack={onClose} k={etape}>
+      <Ecran title={TITRE} onBack={onClose} regles={regles} k={etape}>
         <div className="stack">
           {compte}
           {rate !== undefined && <p className="codes-consigne"><b>« {mot(rate)} » était neutre.</b> Le tour s'arrête, à toi de donner un indice.</p>}
@@ -159,7 +163,7 @@ export const NomsDeCode: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({
     const choix = sel[0];
     const deja = t?.g.length || 0;
     return (
-      <Ecran title={TITRE} onBack={onClose} k={etape}>
+      <Ecran title={TITRE} onBack={onClose} regles={regles} k={etape}>
         <div className="stack">
           {compte}
           {bulle}
@@ -180,7 +184,7 @@ export const NomsDeCode: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({
 
   // ─── J'attends l'autre ───
   return (
-    <Ecran title={TITRE} onBack={onClose} k={etape}>
+    <Ecran title={TITRE} onBack={onClose} regles={regles} k={etape}>
       <div className="stack">
         {compte}
         {e.phase === 'indice' ? <p className="codes-consigne"><Hourglass size={16} style={{ verticalAlign: -3, marginRight: 6 }} />{other} cherche un indice pour toi. Tu peux fermer.</p> : <>{bulle}<p className="codes-consigne"><Hourglass size={16} style={{ verticalAlign: -3, marginRight: 6 }} />À {other} de deviner. Tu peux fermer.</p></>}

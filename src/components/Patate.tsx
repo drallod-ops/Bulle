@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Flame } from 'lucide-react';
+import { Flame, X } from 'lucide-react';
 import { Button } from './UI';
 import { FinDePartie } from './Fete';
 import { Ecran, primary, type KeepFn } from './Ecran';
 import { PATATES } from '../services/adeuxContent';
 import { playersOrDefault } from '../services/settings';
 import { pickFresh } from '../services/random';
+import { useEcranAllume } from '../services/ecranAllume';
 
 const MANCHES = 3;
 type Phase = 'pret' | 'jeu' | 'boum' | 'fin';
@@ -56,6 +57,11 @@ export const Patate: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({ onC
     return () => clearTimeout(id);
   }, [phase]);
 
+  // Une double tape ne rend pas la patate à la même personne.
+  const passee = useRef(0);
+  const passer = () => { if (Date.now() - passee.current < 400) return; passee.current = Date.now(); setWho(1 - holder.current); };
+  useEcranAllume(phase === 'jeu');
+
   const start = () => {
     try { audio.current ||= new AudioContext(); audio.current.resume().catch(() => undefined); } catch { /* sans son */ }
     setPhase('jeu');
@@ -66,16 +72,19 @@ export const Patate: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({ onC
 
   if (phase === 'jeu') {
     return (
-      <button className={`patate ${who ? 'them' : 'me'}`} onClick={() => setWho(1 - who)} aria-label={`Passer à ${players[1 - who]}`}>
+      <div className="patate-page">
+      <button className="icon-btn patate-x" aria-label="Arrêter la manche" onClick={() => setPhase('pret')}><X size={26} /></button>
+      <button className={`patate ${who ? 'them' : 'me'}`} onPointerDown={passer} onClick={(e) => e.detail === 0 && passer()} aria-label={`Passer à ${players[1 - who]}`}>
         <span className="patate-theme">{theme}</span>
         <span className="patate-bulle" key={who}><Flame size={74} /></span>
         <strong key={`n${who}`}>{players[who]}</strong>
         <span>Une réponse, puis touche l'écran pour passer à {players[1 - who]}</span>
       </button>
+      </div>
     );
   }
   return (
-    <Ecran title="La patate chaude" onBack={onClose} k={phase + theme}>
+    <Ecran title="La patate chaude" onBack={onClose} enCours={phase !== 'fin' && Object.values(scores).some((n) => n > 0)} k={phase + theme}>
       <div className="stack">
         {phase === 'fin' ? (
           <FinDePartie scores={scores} onReplay={() => { setScores({ [players[0]]: 0, [players[1]]: 0 }); setTheme(other(theme)); setPhase('pret'); }} onClose={onClose}
@@ -87,8 +96,10 @@ export const Patate: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({ onC
               <>
                 <p className="moment-text">{players[who]} commence. Donnez une réponse chacun, sans jamais répéter. Ne gardez pas le téléphone trop longtemps…</p>
                 <p className="phrase">{theme}</p>
-                <Button full size="lg" style={primary} onClick={start}>Allumer la mèche</Button>
-                <button className="link-btn quiet" onClick={() => setTheme(other(theme))}>Changer de thème</button>
+                <div className="bas">
+                  <button className="link-btn quiet" onClick={() => setTheme(other(theme))}>Changer de thème</button>
+                  <Button full size="lg" style={primary} onClick={start}>Allumer la mèche</Button>
+                </div>
               </>
             ) : (
               <div className="attente boum">

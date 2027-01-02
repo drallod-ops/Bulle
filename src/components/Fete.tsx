@@ -29,7 +29,7 @@ export const FinDePartie: React.FC<{ scores: Record<string, number>; coop?: bool
       ) : (
         <Button full variant="secondary" onClick={() => setGage(pickFresh('gages', GAGES))} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}><Gift size={17} /> Un gage tout doux pour {loser} ?</Button>
       ))}
-      <Button full onClick={onReplay} style={{ background: CONTEXT.adeux, color: 'var(--on-tone)' }}>Rejouer</Button>
+      <Button full size="lg" onClick={onReplay} style={{ background: CONTEXT.adeux, color: 'var(--on-tone)' }}>Rejouer</Button>
       <div className="row">
         {onKeep && <button className="link-btn grow" onClick={onKeep}>Garder cet instant</button>}
         <button className="link-btn quiet grow" onClick={onClose}>Fermer</button>

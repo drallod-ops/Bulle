@@ -64,7 +64,7 @@ export const Onde: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({ onClo
     setV(Math.round(Math.min(100, Math.max(0, 100 * (1 - Math.atan2(Math.max(0, y), x) / Math.PI)))));
   };
   return (
-    <Ecran title="L'aiguille" onBack={onClose} k={`${tour}`}>
+    <Ecran title="L'aiguille" onBack={onClose} enCours={tour > 0 || phase === 'deviner' || phase === 'resultat'} k={`${tour}`}>
       <div className="stack">
         <p className="muted small center" style={{ margin: 0 }}>Tour {tour + 1} sur {TOURS} · {total} point{total > 1 ? 's' : ''}</p>
         <p className="fin-title">{phase === 'passer' ? `Le téléphone est pour ${a}` : phase === 'cible' ? `${a}, donne un indice` : phase === 'deviner' ? `${b}, règle l'aiguille` : ['Raté, mais avec style', '', 'Pas loin !', 'Tout près !', 'En plein dedans !'][pts]}</p>
@@ -76,10 +76,10 @@ export const Onde: React.FC<{ onClose: () => void; onKeep?: KeepFn }> = ({ onClo
           <circle cx="160" cy="160" r="13" className="axe" />
         </svg>
         <div className="poles"><span>{left}</span><span>{right}</span></div>
-        {phase === 'passer' && <><p className="moment-text">{b}, regarde ailleurs : {a} va voir où se cache la cible.</p><Button full size="lg" style={primary} onClick={() => setPhase('cible')}>Voir la cible</Button><button className="link-btn quiet" onClick={swap}>Changer de thème</button></>}
-        {phase === 'cible' && <><p className="moment-text">Dis à voix haute une chose, un lieu, un plat, un souvenir… qui se placerait là.</p><Button full size="lg" style={primary} onClick={() => setPhase('deviner')}>C'est dit, je cache</Button></>}
-        {phase === 'deviner' && <><input type="range" className="onde-range" min={0} max={100} value={v} onChange={(e) => setV(Number(e.target.value))} aria-label={`Entre ${left} et ${right}`} /><Button full size="lg" style={primary} onClick={() => { setTotal(total + pts); setPhase('resultat'); }}>C'est là !</Button></>}
-        {phase === 'resultat' && <>{pts === 4 && <Confetti />}<p className="muted center">{pts ? `${pts} points de plus pour vous deux.` : 'Et maintenant, il faut vous expliquer.'}</p><Button full size="lg" style={primary} onClick={next}>{tour + 1 === TOURS ? 'Voir le résultat' : 'Tour suivant'}</Button></>}
+        {phase === 'passer' && <><p className="moment-text">{b}, regarde ailleurs : {a} va voir où se cache la cible.</p><div className="bas"><button className="link-btn quiet" onClick={swap}>Changer de thème</button><Button full size="lg" style={primary} onClick={() => setPhase('cible')}>Voir la cible</Button></div></>}
+        {phase === 'cible' && <><p className="moment-text">Dis à voix haute une chose, un lieu, un plat, un souvenir… qui se placerait là.</p><div className="bas"><Button full size="lg" style={primary} onClick={() => setPhase('deviner')}>C'est dit, je cache</Button></div></>}
+        {phase === 'deviner' && <><p className="moment-text">Fais glisser l'aiguille là où {a} place son indice.</p><input type="range" className="onde-range" min={0} max={100} value={v} onChange={(e) => setV(Number(e.target.value))} aria-label={`Entre ${left} et ${right}`} /><div className="bas"><Button full size="lg" style={primary} onClick={() => { setTotal(total + pts); setPhase('resultat'); }}>C'est là !</Button></div></>}
+        {phase === 'resultat' && <>{pts === 4 && <Confetti />}<p className="muted center">{pts ? `${pts} points de plus pour vous deux.` : 'Et maintenant, il faut vous expliquer.'}</p><div className="bas"><Button full size="lg" style={primary} onClick={next}>{tour + 1 === TOURS ? 'Voir le résultat' : 'Tour suivant'}</Button></div></>}
       </div>
     </Ecran>
   );

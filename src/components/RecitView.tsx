@@ -19,7 +19,7 @@ export const NameChip: React.FC<{ name?: string }> = ({ name }) => {
   const tone = idx === 1 ? CONTEXT.priere : CONTEXT.instants;
   return (
     <span style={{
-      alignSelf: 'flex-start', fontSize: 12, fontWeight: 700, padding: '3px 9px', borderRadius: 999,
+      alignSelf: 'flex-start', fontSize: 13, fontWeight: 700, padding: '3px 9px', borderRadius: 999,
       color: tone, background: `color-mix(in srgb, ${tone} 14%, transparent)`,
     }}>
       {name}
@@ -87,7 +87,7 @@ export const RecitView: React.FC<{ memory: Memory; onToggleFavorite: () => void;
         {memory.source === 'thecouple' ? (
           <p className="muted small" style={{ margin: 0 }}>Écrit dans The Couple</p>
         ) : memory.source !== 'manual' && (
-          <p style={{ fontSize: 13, color: SOURCE_COLORS[memory.source], fontWeight: 600, margin: 0 }}>{SOURCE_LINK_LABELS[memory.source]}</p>
+          <p style={{ fontSize: 14, color: SOURCE_COLORS[memory.source], fontWeight: 600, margin: 0 }}>{SOURCE_LINK_LABELS[memory.source]}</p>
         )}
       </div>
 
@@ -197,7 +197,7 @@ const PhotoZoom: React.FC<{ photos: string[]; index: number; onChange: (i: numbe
       <img src={photos[index]} alt="" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', WebkitTouchCallout: 'none' } as React.CSSProperties}
         onClick={(e) => e.stopPropagation()} />
       {photos.length > 1 && (
-        <span style={{ position: 'absolute', bottom: 'calc(20px + env(safe-area-inset-bottom))', left: 0, right: 0, textAlign: 'center', color: '#fff', fontSize: 13, opacity: 0.8 }}>
+        <span style={{ position: 'absolute', bottom: 'calc(20px + env(safe-area-inset-bottom))', left: 0, right: 0, textAlign: 'center', color: '#fff', fontSize: 14, opacity: 0.8 }}>
           {index + 1} / {photos.length}
         </span>
       )}

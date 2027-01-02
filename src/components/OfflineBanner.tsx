@@ -13,7 +13,7 @@ export const OfflineBanner: React.FC = () => {
   return (
     <div role="status" style={{
       display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center',
-      padding: '6px 14px', fontSize: 13, lineHeight: 1.3, textAlign: 'center',
+      padding: '6px 14px', fontSize: 14, lineHeight: 1.3, textAlign: 'center',
       background: 'var(--paper2)', color: 'var(--muted)', borderBottom: '1px solid var(--border)',
     }}>
       <CloudOff size={14} style={{ flexShrink: 0 }} />

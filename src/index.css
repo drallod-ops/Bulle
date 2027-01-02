@@ -28,7 +28,7 @@ body[data-theme='salon'] {
   --border: #DECDB3;
   --accent: #3F5E47;     /* le canapé */
   --accent-ink: #FBF6EE;
-  --rust: #C4532F;       /* la touche rouge orangé */
+  --rust: #B94B28;       /* la touche rouge orangé */
   --wood1: #C99D69;      /* lames du lino */
   --wood2: #B78953;
   --wood3: #D2A877;
@@ -69,9 +69,9 @@ body[data-theme='papier'] {
   --ink: #2E2B27;
   --muted: #736C61;
   --border: #E4DED2;
-  --accent: #6F8C76;
+  --accent: #5C7A64;
   --accent-ink: #FFFFFF;
-  --rust: #C4532F;
+  --rust: #B94B28;
   --wood1: #EDE8DF;
   --wood2: #E4DED2;
   --wood3: #F1ECE4;
@@ -96,8 +96,8 @@ body {
   --radius-md: 14px;
   --radius-sm: 999px;
   --on-tone: #FBF6EE; /* texte posé sur une couleur de rubrique */
-  --context-adeux: #C4532F;    /* rouge orangé */
-  --context-envies: #B37A2C;   /* miel, comme le bois */
+  --context-adeux: #B94B28;    /* rouge orangé */
+  --context-envies: #A06A22;   /* miel, comme le bois */
   --context-priere: #85596A;   /* vieux rose brun */
   --context-instants: #4E6E55; /* vert canapé, plus clair */
   --context-libre: #8F7A66;
